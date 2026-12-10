@@ -1,12 +1,12 @@
 import 'server-only';
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, ne, or } from 'drizzle-orm';
 import { createMeetingCode } from '@/lib/meeting-code';
 import type { Database } from './db';
-import { meeting, user, type MeetingKind } from './db/schema';
+import { meeting, meetingVisit, user, type MeetingKind } from './db/schema';
 
 const CODE_ATTEMPTS = 5;
 
-export type MeetingRecord = { code: string; title: string; kind: MeetingKind; hostId: string; hostName: string };
+export type MeetingRecord = { id: string; code: string; title: string; kind: MeetingKind; hostId: string; hostName: string };
 
 /** Inserts a meeting under a fresh code, trying again in the rare case the code is taken. */
 export async function createMeeting(
@@ -28,7 +28,14 @@ export async function createMeeting(
 
 export async function findMeeting(db: Database, code: string): Promise<MeetingRecord | null> {
   const [row] = await db
-    .select({ code: meeting.code, title: meeting.title, kind: meeting.kind, hostId: meeting.hostId, hostName: user.name })
+    .select({
+      id: meeting.id,
+      code: meeting.code,
+      title: meeting.title,
+      kind: meeting.kind,
+      hostId: meeting.hostId,
+      hostName: user.name,
+    })
     .from(meeting)
     .innerJoin(user, eq(user.id, meeting.hostId))
     .where(eq(meeting.code, code))
@@ -55,6 +62,48 @@ export async function upcomingMeetings(db: Database, hostId: string, now: Date, 
     .orderBy(asc(meeting.startsAt))
     .limit(limit);
   return rows.filter((row): row is UpcomingMeeting => row.startsAt !== null);
+}
+
+/** Joining puts a meeting on your list of earlier ones; joining again moves it to the top. */
+export async function noteJoin(db: Database, meetingId: string, userId: string, now: Date): Promise<void> {
+  await db
+    .insert(meetingVisit)
+    .values({ meetingId, userId, firstJoinedAt: now, lastJoinedAt: now })
+    .onConflictDoUpdate({ target: [meetingVisit.meetingId, meetingVisit.userId], set: { lastJoinedAt: now } });
+}
+
+/** `hostName` is set only when someone else hosted. */
+export type PreviousMeeting = { code: string; title: string; joinedAt: Date; hostName: string | null };
+
+/**
+ * Meetings you joined, most recent first. Your own room is left out, being one click away, and so
+ * are your scheduled meetings that are still listed as coming up.
+ */
+export async function previousMeetings(db: Database, userId: string, now: Date, limit = 6): Promise<PreviousMeeting[]> {
+  const rows = await db
+    .select({
+      code: meeting.code,
+      title: meeting.title,
+      joinedAt: meetingVisit.lastJoinedAt,
+      hostId: meeting.hostId,
+      hostName: user.name,
+    })
+    .from(meetingVisit)
+    .innerJoin(meeting, eq(meeting.id, meetingVisit.meetingId))
+    .innerJoin(user, eq(user.id, meeting.hostId))
+    .where(
+      and(
+        eq(meetingVisit.userId, userId),
+        or(
+          ne(meeting.hostId, userId),
+          eq(meeting.kind, 'instant'),
+          and(eq(meeting.kind, 'scheduled'), lt(meeting.startsAt, new Date(now.getTime() - STILL_UPCOMING_MS))),
+        ),
+      ),
+    )
+    .orderBy(desc(meetingVisit.lastJoinedAt))
+    .limit(limit);
+  return rows.map(({ hostId, hostName, ...row }) => ({ ...row, hostName: hostId === userId ? null : hostName }));
 }
 
 /** Every person has one room with a link that never changes. */

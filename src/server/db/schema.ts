@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 const createdAt = () => timestamp('created_at').notNull().defaultNow();
 const updatedAt = () =>
@@ -100,6 +100,25 @@ export const meeting = pgTable(
   ],
 );
 
+/** Who joined which meeting, and when they last did: the list of earlier meetings on Home. */
+export const meetingVisit = pgTable(
+  'meeting_visit',
+  {
+    meetingId: text('meeting_id')
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    firstJoinedAt: timestamp('first_joined_at').notNull(),
+    lastJoinedAt: timestamp('last_joined_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.meetingId, table.userId] }),
+    index('meeting_visit_user_idx').on(table.userId, table.lastJoinedAt),
+  ],
+);
+
 export type RecordingStatus = 'uploading' | 'ready';
 
 export const recording = pgTable(
@@ -120,4 +139,4 @@ export const recording = pgTable(
   (table) => [index('recording_owner_idx').on(table.ownerId)],
 );
 
-export const schema = { user, session, account, verification, rateLimit, meeting, recording };
+export const schema = { user, session, account, verification, rateLimit, meeting, meetingVisit, recording };

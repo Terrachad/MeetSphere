@@ -3,7 +3,7 @@
 import { scheduleProblem, type ScheduleInput, type ScheduleProblem } from '@/lib/schedule-rules';
 import { callsConfigured, createCallPass, endCall, muteMicrophone, removeFromCall, type CallPass } from './calls';
 import { getDb } from './db';
-import { createMeeting, findMeeting } from './meetings';
+import { createMeeting, findMeeting, noteJoin } from './meetings';
 import { withinLimit } from './rate-limit';
 import { getViewer } from './session';
 
@@ -36,12 +36,15 @@ export type CallPassResult = CallPass | { error: 'calls-off' | 'signed-out' | 'n
 
 /** Asked for at the moment someone joins, never while a page renders. */
 export async function getCallPass(code: string): Promise<CallPassResult> {
-  if (!callsConfigured()) return { error: 'calls-off' };
   const viewer = await getViewer();
   if (!viewer) return { error: 'signed-out' };
   const db = await getDb();
   if (!(await withinLimit(db, `call-pass:${viewer.id}`, PASSES_PER_MINUTE, 60_000))) return { error: 'too-many' };
-  if (!(await findMeeting(db, code))) return { error: 'not-found' };
+  const meeting = await findMeeting(db, code);
+  if (!meeting) return { error: 'not-found' };
+  // Asking to join is what makes it a meeting you were in, whether or not calls are set up here.
+  if (!viewer.isGuest) await noteJoin(db, meeting.id, viewer.id, new Date());
+  if (!callsConfigured()) return { error: 'calls-off' };
   return createCallPass(viewer, code);
 }
 
