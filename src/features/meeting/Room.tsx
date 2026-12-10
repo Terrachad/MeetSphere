@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CameraIcon, CameraOffIcon, CheckIcon, CopyIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon } from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
@@ -12,7 +12,8 @@ import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
-import { useRecording } from './useRecording';
+import { useRecording, type RecordingSources } from './useRecording';
+import { splitName } from '@/lib/names';
 
 const COPIED_FOR_MS = 1400;
 
@@ -119,11 +120,37 @@ function useSeats(count: number, withScreen: boolean) {
 }
 
 export function Room({ code, isHost }: { code: string; isHost: boolean }) {
-  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat } = useCall();
+  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
   const { gridRef, seats, spotlight } = useSeats(others.length + 1, Boolean(sharer || call.yourScreen));
-  const recorder = useRecording(code);
+  // Everyone's picture, for drawing the room into a recording.
+  const videos = useRef(new Map<string, HTMLVideoElement>());
+  const screenVideo = useRef<HTMLVideoElement | null>(null);
+  const keepScreenVideo = useCallback((element: HTMLVideoElement | null) => {
+    screenVideo.current = element;
+  }, []);
+  const sources = useRef<RecordingSources>({ scene: () => ({ tiles: [], screen: null }), voices: () => [] });
+  useEffect(() => {
+    sources.current = {
+      scene: () => ({
+        tiles: [
+          ...others.map((person) => ({
+            video: videos.current.get(person.id) ?? null,
+            cameraOn: person.cameraOn,
+            nameLines: splitName(person.name),
+            live: false,
+          })),
+          { video: yourVideo(), cameraOn: media.camOn, nameLines: yourNameLines, live: true },
+        ],
+        screen: screenVideo.current ? { video: screenVideo.current, label: '' } : null,
+      }),
+      voices: () => [...(media.micOn ? (media.stream?.getAudioTracks() ?? []) : []), ...call.remoteVoices()],
+    };
+  });
+  const recorder = useRecording(code, sources, call.announceRecording);
+  // The host may record anyone; others only themselves, while they are alone.
+  const canRecord = isHost || others.length === 0;
   const voiceOf = useRemoteVoices(call.levelOf);
   // You sit last, after everyone already here.
   const mine = seats[others.length];
@@ -143,6 +170,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
           <b>{meeting.title.join(' ')}</b>
           {joinedAt && <Elapsed since={joinedAt} />}
           {recorder.recording && <span className={styles.recording}>Recording</span>}
+          {!recorder.recording && call.recordingBy && <span className={styles.recording}>{call.recordingBy} is recording</span>}
         </p>
         {call.status === 'connected' && (
           <div className={styles.actions}>
@@ -159,8 +187,12 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             style={{ left: mine.x, top: mine.y, width: mine.width, height: mine.height }}
           />
         )}
-        {spotlight && sharer?.screen && <ScreenTile rect={spotlight} remote={sharer.screen} label={`${sharer.name}’s screen`} />}
-        {spotlight && !sharer && call.yourScreen && <ScreenTile rect={spotlight} local={call.yourScreen} label="Your screen" />}
+        {spotlight && sharer?.screen && (
+          <ScreenTile rect={spotlight} remote={sharer.screen} label={`${sharer.name}’s screen`} onVideo={keepScreenVideo} />
+        )}
+        {spotlight && !sharer && call.yourScreen && (
+          <ScreenTile rect={spotlight} local={call.yourScreen} label="Your screen" onVideo={keepScreenVideo} />
+        )}
         {others.map((person, index) =>
           seats[index] ? (
             <RemoteTile
@@ -168,6 +200,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
               person={person}
               rect={seats[index]}
               voiceRef={voiceOf(person.id)}
+              onVideo={(element) => (element ? videos.current.set(person.id, element) : videos.current.delete(person.id))}
               hostOf={isHost && call.status === 'connected' ? code : undefined}
             />
           ) : null,
@@ -214,8 +247,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
               <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
             </button>
           )}
-          {/* Recording captures only your own picture so far, so it is offered only while you are alone. */}
-          {(others.length === 0 || recorder.recording) && (
+          {(canRecord || recorder.recording) && (
             <button
               type="button"
               className={styles.record}

@@ -21,14 +21,25 @@ function useAttached<E extends HTMLMediaElement>(track: RemoteTrack | null) {
   return element;
 }
 
-type RemoteTileProps = { person: RemotePerson; rect: Rect; voiceRef: Ref<HTMLElement>; hostOf?: string };
+type RemoteTileProps = {
+  person: RemotePerson;
+  rect: Rect;
+  voiceRef: Ref<HTMLElement>;
+  hostOf?: string;
+  /** Receives the picture element, for drawing this person into a recording. */
+  onVideo?: (element: HTMLVideoElement | null) => void;
+};
 
 /**
  * Someone else in the call: their picture, or their name in the middle when their camera is off.
  * `hostOf` is the meeting code when you host it, which shows your controls for this person.
  */
-export function RemoteTile({ person, rect, voiceRef, hostOf }: RemoteTileProps) {
+export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
+  useEffect(() => {
+    onVideo?.(video.current);
+    return () => onVideo?.(null);
+  }, [onVideo, video]);
   const audio = useAttached<HTMLAudioElement>(person.audio);
   return (
     <div

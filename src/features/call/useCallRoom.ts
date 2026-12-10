@@ -35,6 +35,14 @@ export type RemotePerson = {
   screen: RemoteTrack | null;
 };
 
+function sendNotice(room: Room, notice: Notice, to?: string[]) {
+  return room.localParticipant.publishData(encoder.encode(JSON.stringify(notice)), {
+    reliable: true,
+    topic: NOTICE_TOPIC,
+    destinationIdentities: to,
+  });
+}
+
 function describe(participant: RemoteParticipant): RemotePerson {
   const camera = participant.getTrackPublication(Track.Source.Camera);
   const mic = participant.getTrackPublication(Track.Source.Microphone);
@@ -59,6 +67,11 @@ function quietly(promise: Promise<unknown> | undefined) {
   void promise?.catch(() => undefined);
 }
 
+const NOTICE_TOPIC = 'notice';
+type Notice = { recording: boolean };
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
 const PEOPLE_EVENTS = [
   RoomEvent.ParticipantConnected,
   RoomEvent.ParticipantDisconnected,
@@ -78,6 +91,9 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const [status, setStatus] = useState<CallStatus>('solo');
   const [people, setPeople] = useState<RemotePerson[]>([]);
   const [yourScreen, setYourScreen] = useState<MediaStreamTrack | null>(null);
+  /** The name of whoever is recording this call, when it isn't you. */
+  const [recordingBy, setRecordingBy] = useState<string | null>(null);
+  const yourRecording = useRef(false);
   const wanted = useRef(media);
   useEffect(() => {
     wanted.current = media;
@@ -107,6 +123,18 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         published.current = {};
         setPeople([]);
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
+      });
+      room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+        if (topic !== NOTICE_TOPIC || !participant) return;
+        const notice = JSON.parse(decoder.decode(payload)) as Notice;
+        setRecordingBy(notice.recording ? participant.name || 'Someone' : null);
+      });
+      room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+        setRecordingBy((name) => (name !== null && participant.name === name ? null : name));
+      });
+      // Someone who joins while you record is told straight away.
+      room.on(RoomEvent.ParticipantConnected, (participant) => {
+        if (yourRecording.current) quietly(sendNotice(room, { recording: true }, [participant.identity]));
       });
       room.on(RoomEvent.TrackMuted, (publication, participant) => {
         const yourMic = participant === room.localParticipant && publication.source === Track.Source.Microphone;
@@ -172,10 +200,29 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     const room = roomRef.current;
     roomRef.current = null;
     published.current = {};
+    yourRecording.current = false;
     setPeople([]);
+    setRecordingBy(null);
     setStatus('solo');
     quietly(room?.disconnect(false));
   }, [stopSharing]);
+
+  /** Tells everyone in the call that you started or stopped recording. */
+  const announceRecording = useCallback((recording: boolean) => {
+    yourRecording.current = recording;
+    const room = roomRef.current;
+    if (room) quietly(sendNotice(room, { recording }));
+  }, []);
+
+  /** Everyone else's microphone, for mixing into a recording. */
+  const remoteVoices = useCallback((): MediaStreamTrack[] => {
+    const room = roomRef.current;
+    if (!room) return [];
+    return [...room.remoteParticipants.values()].flatMap((participant) => {
+      const track = participant.getTrackPublication(Track.Source.Microphone)?.track;
+      return track ? [track.mediaStreamTrack] : [];
+    });
+  }, []);
 
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
 
@@ -200,7 +247,19 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     };
   }, []);
 
-  return { status, people, connect, disconnect, levelOf, yourScreen, shareScreen, stopSharing };
+  return {
+    status,
+    people,
+    connect,
+    disconnect,
+    levelOf,
+    yourScreen,
+    shareScreen,
+    stopSharing,
+    recordingBy,
+    announceRecording,
+    remoteVoices,
+  };
 }
 
 export type CallRoom = ReturnType<typeof useCallRoom>;

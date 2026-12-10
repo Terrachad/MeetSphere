@@ -13,14 +13,14 @@ describe('call passes', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it('lets one person into one meeting, to send and receive media and nothing more', async () => {
+  it('lets one person into one meeting, to send and receive media and notices, and nothing more', async () => {
     const pass = await createCallPass({ id: 'person-1', name: 'Олена Шевченко' }, 'abc-defg-hjk');
     expect(pass.url).toBe('wss://example.livekit.test');
 
     const claims = await new TokenVerifier(KEY, SECRET).verify(pass.token);
     expect(claims.sub).toBe('person-1');
     expect(claims.name).toBe('Олена Шевченко');
-    expect(claims.video).toMatchObject({ room: 'abc-defg-hjk', roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false });
+    expect(claims.video).toMatchObject({ room: 'abc-defg-hjk', roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
     expect(claims.video?.roomAdmin).toBeFalsy();
     expect(claims.exp! - claims.nbf!).toBeLessThanOrEqual(3600);
   });

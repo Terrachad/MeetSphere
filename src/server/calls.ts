@@ -14,12 +14,12 @@ export function callsConfigured(): boolean {
   return settings() !== null;
 }
 
-/** A pass into one meeting's call: join, send and receive media, nothing else. */
+/** A pass into one meeting's call: join, send and receive media and room notices, nothing else. */
 export async function createCallPass(person: { id: string; name: string }, meetingCode: string): Promise<CallPass> {
   const config = settings();
   if (!config) throw new Error('LiveKit is not configured');
   const token = new AccessToken(config.key, config.secret, { identity: person.id, name: person.name, ttl: PASS_LIFETIME });
-  token.addGrant({ room: meetingCode, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false });
+  token.addGrant({ room: meetingCode, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
   return { url: config.url, token: await token.toJwt() };
 }
 
