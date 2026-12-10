@@ -20,9 +20,14 @@
   color: var(--dim);
 }
 
+.join {
+  width: min(620px, 100%);
+  margin-top: 56px;
+}
+
 .back {
   display: inline-block;
-  margin-top: 44px;
+  margin-top: 56px;
   font-size: 15px;
   color: var(--fg);
   text-decoration: none;

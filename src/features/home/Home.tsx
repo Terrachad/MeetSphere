@@ -2,13 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
 import { FocusSwitch } from '@/components/FocusSwitch';
-import { ArrowRightIcon } from '@/components/icons';
+import { JoinForm } from '@/components/JoinForm';
 import { NameTag } from '@/components/NameTag';
 import { useCall } from '@/features/call/CallProvider';
 import { authClient } from '@/lib/auth-client';
-import { parseMeetingCode } from '@/lib/meeting-code';
 import { startInstantMeeting } from '@/server/meeting-actions';
 import type { Viewer } from '@/server/session';
 import { Clock } from './Clock';
@@ -35,20 +33,11 @@ export function Home({ viewer, meetings, room, focus }: HomeProps) {
   const router = useRouter();
   const member = viewer && !viewer.isGuest ? viewer : null;
   const { phase, open } = useCall();
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState(false);
 
   const startMeeting = () => {
     if (!member) return router.push('/sign-in?next=/');
     // The meeting is created while the camera prompt is up, so the server never holds up the opening.
     void open({ title: ['New', 'meeting'], code: newMeetingCode() });
-  };
-
-  const joinMeeting = (event: FormEvent) => {
-    event.preventDefault();
-    const parsed = parseMeetingCode(code);
-    setCodeError(!parsed);
-    if (parsed) router.push(`/m/${parsed}`);
   };
 
   const signOut = async () => {
@@ -90,34 +79,7 @@ export function Home({ viewer, meetings, room, focus }: HomeProps) {
         </p>
       </section>
 
-      <form className={styles.join} onSubmit={joinMeeting} noValidate>
-        <label htmlFor="meeting-code" className={styles.label}>
-          Join with a link or code
-        </label>
-        <div className={styles.field} data-error={codeError}>
-          <input
-            id="meeting-code"
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setCodeError(false);
-            }}
-            placeholder="abc-defg-hjk"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={codeError}
-            aria-describedby={codeError ? 'meeting-code-error' : undefined}
-          />
-          <button type="submit" aria-label="Join meeting" className={styles.go}>
-            <ArrowRightIcon size={22} />
-          </button>
-        </div>
-        {codeError && (
-          <p id="meeting-code-error" className={styles.error}>
-            That doesn’t look like a meeting link or code.
-          </p>
-        )}
-      </form>
+      <JoinForm className={styles.join} />
 
       <section className={styles.side}>
         <YourRoom code={room} />
