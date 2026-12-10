@@ -98,7 +98,7 @@ Recording happens in the browser: the whole room, every tile in the same layout 
 Works now:
 
 - Accounts with email and password, and guests who join a meeting with just a name
-- Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving
+- Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving. Tiles take the shape of the space, from 16:9 down to 4:3 on a computer, so a few people fill the screen's height
 - Screen sharing, shown whole at its own shape with everyone else in a column beside it
 - Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
 - Pinning someone to the big frame, on your screen only, and a speaker view that gives it to whoever is talking

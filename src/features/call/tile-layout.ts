@@ -1,25 +1,28 @@
 export type Rect = { x: number; y: number; width: number; height: number };
 
 const VIDEO_ASPECT = 16 / 9;
+/** The tallest a tile may get on a wide screen: a 16:9 picture loses a quarter of its width, never a face. */
+const WIDE_SCREEN_TALLEST = 4 / 3;
 /** The tallest a tile may get: a phone camera held upright. */
 const UPRIGHT_ASPECT = 9 / 16;
 
 /**
  * Places `count` video tiles inside `area`, choosing the arrangement that gives the largest tiles.
- * On a wide area tiles keep a 16:9 shape. On an upright one, such as a phone, they take the shape of
- * the space they get, from 16:9 down to 9:16, so one person fills the screen rather than a letterbox.
- * The block of tiles is centred; a short last row is centred too.
+ * Tiles take the shape of the space they get, from 16:9 down to 4:3 on a wide area, so three people
+ * in a row fill the height instead of sitting in a band, and down to 9:16 on an upright one, such as a
+ * phone, so one person fills the screen rather than a letterbox. The block of tiles is centred; a
+ * short last row is centred too.
  */
 export function layoutTiles(count: number, area: Rect, gap = 12, aspect?: number): Rect[] {
   if (count <= 0 || area.width <= 0 || area.height <= 0) return [];
-  const fixed = aspect ?? (area.height > area.width ? null : VIDEO_ASPECT);
+  const tallest = area.height > area.width ? UPRIGHT_ASPECT : WIDE_SCREEN_TALLEST;
 
   let best = { columns: 1, width: 0, height: 0 };
   for (let columns = 1; columns <= count; columns++) {
     const rows = Math.ceil(count / columns);
     const maxWidth = (area.width - gap * (columns - 1)) / columns;
     const maxHeight = (area.height - gap * (rows - 1)) / rows;
-    const shape = fixed ?? Math.min(VIDEO_ASPECT, Math.max(UPRIGHT_ASPECT, maxWidth / maxHeight));
+    const shape = aspect ?? Math.min(VIDEO_ASPECT, Math.max(tallest, maxWidth / maxHeight));
     const width = Math.min(maxWidth, maxHeight * shape);
     const height = width / shape;
     if (width * height > best.width * best.height) best = { columns, width, height };
