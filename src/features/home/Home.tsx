@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { FocusSwitch } from '@/components/FocusSwitch';
 import { ArrowRightIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { useCall } from '@/features/call/CallProvider';
@@ -20,9 +21,14 @@ async function newMeetingCode(): Promise<string> {
   return result.code;
 }
 
-type HomeProps = { viewer: Viewer | null; meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[] } | null };
+type HomeProps = {
+  viewer: Viewer | null;
+  meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[] } | null;
+  /** Black and white when on, colour when off. */
+  focus: boolean;
+};
 
-export function Home({ viewer, meetings }: HomeProps) {
+export function Home({ viewer, meetings, focus }: HomeProps) {
   const router = useRouter();
   const member = viewer && !viewer.isGuest ? viewer : null;
   const { phase, open } = useCall();
@@ -112,6 +118,7 @@ export function Home({ viewer, meetings }: HomeProps) {
 
       {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} />}
 
+      <FocusSwitch initial={focus} className={styles.focus} />
       <Clock className={styles.clock} />
     </main>
   );

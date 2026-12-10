@@ -3,6 +3,7 @@ import { Archivo, Roboto_Flex } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Wordmark } from '@/components/Wordmark';
 import { CallProvider } from '@/features/call/CallProvider';
+import { readFocus } from '@/server/focus';
 import { getViewer } from '@/server/session';
 import './globals.css';
 
@@ -26,9 +27,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const viewer = await getViewer();
+  const [viewer, focus] = await Promise.all([getViewer(), readFocus()]);
   return (
-    <html lang="en" className={`${archivo.variable} ${cyrillic.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${cyrillic.variable}`} data-focus={focus ? 'on' : 'off'}>
       <body>
         <CallProvider viewer={viewer}>
           <Wordmark />

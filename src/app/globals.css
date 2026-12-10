@@ -10,7 +10,10 @@
   --faint: rgba(242, 241, 238, 0.28);
   --line: rgba(242, 241, 238, 0.12);
   --bar-rest: rgba(242, 241, 238, 0.2);
+  --page: #000;
   --tile: #0b0b0b;
+  /* Panels that open over pictures, like the reaction tray. */
+  --surface: #0b0b0b;
   /* Under the labels on a camera picture, so white type reads over a bright room. */
   --tile-shade: linear-gradient(to bottom, rgba(0, 0, 0, 0.34), transparent 26%, transparent 64%, rgba(0, 0, 0, 0.5));
   --blue: #3372ff;
@@ -50,6 +53,15 @@
   color-scheme: dark;
 }
 
+/* Focus off: the warm light behind pages and behind anyone whose camera is off. Calls keep a black room,
+   so pictures are seen in true colour. */
+:root[data-focus='off'] {
+  --warm: linear-gradient(155deg in oklab, #673d30 0%, #5c2c48 48%, #4e1863 100%);
+  --page: var(--warm) fixed;
+  --tile: var(--warm);
+  --surface: #2a1424;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -58,7 +70,7 @@ html,
 body {
   height: 100%;
   margin: 0;
-  background: #000;
+  background: var(--page);
   color: var(--fg);
 }
 

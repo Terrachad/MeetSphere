@@ -27,7 +27,7 @@
   align-items: center;
   gap: 2px;
   padding: 6px;
-  background: var(--tile);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
   animation: open var(--t-hover) var(--ease-settle) both;

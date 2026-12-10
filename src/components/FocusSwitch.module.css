@@ -1,0 +1,20 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.switch:hover,
+.switch[aria-checked='true'] {
+  color: var(--fg);
+}
+
+@media (max-width: 640px) {
+  .switch {
+    font-size: 13px;
+  }
+}

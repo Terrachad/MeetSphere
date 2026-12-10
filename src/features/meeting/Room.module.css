@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-room);
+  background: #000;
   animation: appear var(--t-room-in) var(--ease-fade) var(--t-room-in-delay) both;
   transition: opacity var(--t-room-out) var(--ease-fade);
 }

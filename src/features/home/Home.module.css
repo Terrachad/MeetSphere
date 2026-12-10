@@ -108,6 +108,13 @@
   font-size: 14px;
 }
 
+/* Above the clock; on a phone, at the end of the join field's label. */
+.focus {
+  position: absolute;
+  right: var(--edge);
+  bottom: 150px;
+}
+
 .clock {
   position: absolute;
   right: var(--edge);
@@ -150,6 +157,10 @@
 
   .field input {
     font-size: 26px;
+  }
+
+  .focus {
+    bottom: 98px;
   }
 
   /* One line even on a 360px phone, in the room under the field. */

@@ -137,3 +137,13 @@ export function ArrowRightIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** A frame half filled: black and white, or colour. */
+export function FocusIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.6" {...STROKE} />
+      <path d="M6 18V6h6v12Z" />
+    </Icon>
+  );
+}
