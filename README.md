@@ -45,12 +45,13 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 
 ```
 src/
-  app/                   routes: Home, /sign-in, /room, a meeting at /m/[code], /api/auth
+  app/                   routes: Home, /sign-in, /schedule, /room, a meeting at /m/[code], /api/auth
   components/            Wordmark, NameTag, ToggleButton, icons
   features/auth/         the sign-in and create-account form
   features/call/         camera and mic, the moving frame, the point, motion values, tile layout
   features/home/         start a meeting, join with a code, clock
-  features/meeting/      lobby and room
+  features/meeting/      lobby, room and recording
+  features/schedule/     the schedule form
   lib/                   meeting codes, name splitting, time, sign-in rules
   server/                database, sessions, meetings
 drizzle/                 SQL migrations
@@ -61,8 +62,17 @@ The camera frame and the point live in the root layout (`CallProvider`), so they
 
 Starting a meeting creates it on the server while the camera prompt is still open, so the opening never waits on the network.
 
+Recording happens in the browser: the room is drawn into a canvas at 30 frames a second, paced by a worker so a hidden tab keeps recording, and saved with `MediaRecorder` as MP4 where the browser supports it, WebM otherwise.
+
 ## Status
 
-Works now, on one machine: creating an account and signing in, starting a meeting, your own room with a link that never changes, opening a meeting by code or link (unknown codes are refused), the camera check, mic and camera toggles with Ctrl D and Ctrl E, the room, and leaving. Signed out, a meeting link leads to sign-in and back.
+Works now, on one machine:
 
-Next: calls between people (LiveKit), joining as a guest with just a name, scheduling, and recording in the browser to Cloudflare R2. Until calls are wired, the room holds only you.
+- Accounts with email and password, and guests who join a meeting with just a name
+- Starting a meeting, scheduling one with a title and time, and a list of what's coming up on Home with copyable links
+- Your own room, with a link that never changes
+- Opening a meeting by code or link; unknown codes are refused
+- The camera check, mic and camera toggles (Ctrl D, Ctrl E), the room, and leaving
+- Recording the room to a video file on your computer
+
+Next: calls between people (LiveKit), then uploading recordings to Cloudflare R2. Until calls are wired, the room holds only you.
