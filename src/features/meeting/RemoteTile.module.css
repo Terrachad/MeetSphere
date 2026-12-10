@@ -78,7 +78,8 @@
 }
 
 .tile:hover .controls,
-.tile:focus-within .controls {
+.tile:focus-within .controls,
+.controls:has([aria-pressed='true']) {
   opacity: 1;
 }
 

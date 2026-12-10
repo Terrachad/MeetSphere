@@ -55,9 +55,12 @@
   position: absolute;
   right: var(--edge);
   top: 38px;
+  display: flex;
+  gap: 30px;
 }
 
-.copy {
+.copy,
+.view {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -67,7 +70,9 @@
   transition: color var(--t-hover) var(--ease-fade);
 }
 
-.copy:hover {
+.copy:hover,
+.view:hover,
+.view[aria-pressed='true'] {
   color: var(--fg);
 }
 

@@ -164,7 +164,8 @@ test('only the host gets host controls', async ({ browser }) => {
   const { host, guest } = await hostAndGuest(browser);
   const hostSeenByGuest = tileOf(guest, PEOPLE.latin);
   await hostSeenByGuest.hover();
-  await expect(hostSeenByGuest.getByRole('button')).toHaveCount(0);
+  await expect(hostSeenByGuest.getByRole('button', { name: /^(mute|remove)$/i })).toHaveCount(0);
+  await expect(hostSeenByGuest.getByRole('button', { name: 'Pin' })).toBeVisible();
   await expect(guest.getByRole('button', { name: 'End for everyone' })).toHaveCount(0);
 
   await host.close();
@@ -285,4 +286,50 @@ test('a reaction rises on everyone’s screen, and a raised hand shows on your t
 
   await host.close();
   await guest.close();
+});
+
+const widthOf = async (page: Page, name: string) => (await tileOf(page, name).boundingBox())?.width ?? 0;
+
+async function aThirdPerson(browser: Browser, code: string, name: string, { muted = false } = {}) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/m/${code}`);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'lobby');
+  if (muted) await page.getByRole('button', { name: /mic on/i }).click();
+  await page.getByLabel(/your name/i).fill(name);
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  return page;
+}
+
+test('pinning someone gives them the big frame on your screen only, and unpinning gives it back', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  const mei = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
+
+  await tileOf(host, PEOPLE.oneWord).hover();
+  await tileOf(host, PEOPLE.oneWord).getByRole('button', { name: 'Pin' }).click();
+  await expect.poll(async () => (await widthOf(host, PEOPLE.oneWord)) / (await widthOf(host, PEOPLE.cyrillic))).toBeGreaterThan(2);
+  // Nobody else's room changes.
+  await expect.poll(async () => (await widthOf(guest, PEOPLE.oneWord)) / (await widthOf(guest, PEOPLE.latin))).toBeCloseTo(1, 1);
+
+  await tileOf(host, PEOPLE.oneWord).getByRole('button', { name: 'Unpin' }).click();
+  await expect.poll(async () => (await widthOf(host, PEOPLE.oneWord)) / (await widthOf(host, PEOPLE.cyrillic))).toBeCloseTo(1, 1);
+
+  for (const page of [host, guest, mei]) await page.close();
+});
+
+test('speaker view gives the big frame to whoever is talking', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  // Chrome's stand-in microphone plays a tone, so the guest is talking; Mei is muted.
+  const mei = await aThirdPerson(browser, code, PEOPLE.oneWord, { muted: true });
+  await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
+
+  await host.getByRole('button', { name: 'Speaker view' }).click();
+  await expect(host.getByRole('button', { name: 'Speaker view' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await widthOf(host, PEOPLE.cyrillic)) / (await widthOf(host, PEOPLE.oneWord)), { timeout: 20_000 }).toBeGreaterThan(2);
+
+  await host.getByRole('button', { name: 'Speaker view' }).click();
+  await expect.poll(async () => (await widthOf(host, PEOPLE.cyrillic)) / (await widthOf(host, PEOPLE.oneWord))).toBeCloseTo(1, 1);
+
+  for (const page of [host, guest, mei]) await page.close();
 });

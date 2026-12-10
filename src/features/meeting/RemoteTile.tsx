@@ -28,13 +28,16 @@ type RemoteTileProps = {
   hostOf?: string;
   /** Receives the picture element, for drawing this person into a recording. */
   onVideo?: (element: HTMLVideoElement | null) => void;
+  /** Pinned to the big frame, on your screen only. */
+  pinned: boolean;
+  onPin: (pin: boolean) => void;
 };
 
 /**
  * Someone else in the call: their picture, or their name in the middle when their camera is off.
  * `hostOf` is the meeting code when you host it, which shows your controls for this person.
  */
-export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo }: RemoteTileProps) {
+export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, pinned, onPin }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
   useEffect(() => {
     onVideo?.(video.current);
@@ -54,6 +57,11 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo }: RemoteTi
       <div className={styles.corner}>
         {person.handRaised && <span>Hand raised</span>}
         {!person.micOn && <span className={styles.muted}>Muted</span>}
+        <span className={styles.controls}>
+          <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
+            {pinned ? 'Unpin' : 'Pin'}
+          </button>
+        </span>
         {hostOf && (
           <span className={styles.controls}>
             {person.micOn && (

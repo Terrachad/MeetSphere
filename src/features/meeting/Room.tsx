@@ -33,6 +33,19 @@ const YOU_ENDED = 'You ended the meeting for everyone.';
 const OVER: CallStatus[] = ['replaced', 'removed', 'ended'];
 
 const CONFIRM_FOR_MS = 3000;
+/** How long someone must be the loudest before speaker view moves them to the big frame. */
+const SPEAKER_HOLD_MS = 1200;
+
+/** Whoever has been loudest for a moment. Silence keeps the last one, so the frame doesn't empty between sentences. */
+function useHeldSpeaker(loudest: string | null) {
+  const [held, setHeld] = useState<string | null>(null);
+  useEffect(() => {
+    if (!loudest || loudest === held) return;
+    const timer = window.setTimeout(() => setHeld(loudest), held ? SPEAKER_HOLD_MS : 0);
+    return () => window.clearTimeout(timer);
+  }, [loudest, held]);
+  return held;
+}
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
@@ -108,10 +121,10 @@ function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promis
 }
 
 /**
- * Everyone's place in the grid, and the shared screen's when there is one.
- * Your camera frame is the stage, which travels onto the last seat.
+ * Everyone's place in the grid, and the big frame's when there is one: a shared screen, at its own
+ * shape, or a pinned or speaking person. Your camera frame is the stage, which travels onto the last seat.
  */
-function useSeats(count: number, withScreen: boolean, screenAspect: number | undefined) {
+function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number | undefined) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null; origin: { x: number; y: number } }>({
     seats: [],
@@ -127,8 +140,8 @@ function useSeats(count: number, withScreen: boolean, screenAspect: number | und
       const area = { x: 0, y: 0, width, height };
       const origin = { x: left, y: top };
       setLayout(
-        withScreen
-          ? { ...layoutWithSpotlight(count, area, undefined, screenAspect), origin }
+        withSpotlight
+          ? { ...layoutWithSpotlight(count, area, undefined, spotlightAspect), origin }
           : { seats: layoutTiles(count, area), spotlight: null, origin },
       );
     };
@@ -136,7 +149,7 @@ function useSeats(count: number, withScreen: boolean, screenAspect: number | und
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [count, withScreen, screenAspect]);
+  }, [count, withSpotlight, spotlightAspect]);
 
   return { gridRef, ...layout };
 }
@@ -145,11 +158,22 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
+  const screenShared = Boolean(sharer || call.yourScreen);
   const [screenAspect, setScreenAspect] = useState<number>();
+  // A shared screen takes the big frame first, then whoever you pinned, then, in speaker view, whoever talks.
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [speakerView, setSpeakerView] = useState(false);
+  const speaker = useHeldSpeaker(speakerView ? (call.speakers[0] ?? null) : null);
+  const featured = screenShared
+    ? null
+    : (others.find((person) => person.id === pinned) ??
+      (speakerView ? others.find((person) => person.id === speaker) : undefined) ??
+      null);
+  const strip = featured ? others.filter((person) => person !== featured) : others;
   const { gridRef, seats, spotlight, origin } = useSeats(
-    others.length + 1,
-    Boolean(sharer || call.yourScreen),
-    screenAspect,
+    strip.length + 1,
+    screenShared || featured !== null,
+    screenShared ? screenAspect : undefined,
   );
   // Everyone's picture, for drawing the room into a recording.
   const videos = useRef(new Map<string, HTMLVideoElement>());
@@ -184,7 +208,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   }, [recordingNow, canRecord, stopRecording]);
   const voiceOf = useRemoteVoices(call.levelOf);
   // You sit last, after everyone already here.
-  const mine = seats[others.length];
+  const mine = seats[strip.length];
 
   useEffect(() => {
     reseat();
@@ -192,8 +216,9 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
 
   const seatOf = (from: string | null): OverlaySeat | null => {
     if (from === null) return mine ? { rect: mine, cameraOn: media.camOn } : null;
-    const index = others.findIndex((person) => person.id === from);
-    return seats[index] ? { rect: seats[index], cameraOn: others[index]!.cameraOn } : null;
+    if (featured?.id === from && spotlight) return { rect: spotlight, cameraOn: featured.cameraOn };
+    const index = strip.findIndex((person) => person.id === from);
+    return seats[index] ? { rect: seats[index], cameraOn: strip[index]!.cameraOn } : null;
   };
 
   // A running recording is saved before the call closes, never lost.
@@ -217,6 +242,16 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         </p>
         {call.status === 'connected' && (
           <div className={styles.actions}>
+            {others.length > 0 && (
+              <button
+                type="button"
+                className={styles.view}
+                aria-pressed={speakerView}
+                onClick={() => setSpeakerView(!speakerView)}
+              >
+                Speaker view
+              </button>
+            )}
             <CopyLinkButton />
           </div>
         )}
@@ -248,18 +283,22 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             onShape={setScreenAspect}
           />
         )}
-        {others.map((person, index) =>
-          seats[index] ? (
+        {others.map((person) => {
+          // Everyone keeps one tile, so moving into the big frame and back is a move, not a swap.
+          const rect = person === featured ? spotlight : seats[strip.indexOf(person)];
+          return rect ? (
             <RemoteTile
               key={person.id}
               person={person}
-              rect={seats[index]}
+              rect={rect}
               voiceRef={voiceOf(person.id)}
               onVideo={(element) => (element ? videos.current.set(person.id, element) : videos.current.delete(person.id))}
               hostOf={isHost && call.status === 'connected' ? code : undefined}
+              pinned={pinned === person.id}
+              onPin={(pin) => setPinned(pin ? person.id : null)}
             />
-          ) : null,
-        )}
+          ) : null;
+        })}
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
             {(isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??

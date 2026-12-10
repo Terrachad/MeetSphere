@@ -103,6 +103,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const yourState = useRef<PersonState>(NOTHING_TO_SAY);
   const [yourHand, setYourHand] = useState(false);
   const [reactions, setReactions] = useState<ShownReaction[]>([]);
+  // Everyone else who is talking right now, loudest first.
+  const [speakers, setSpeakers] = useState<string[]>([]);
   const reactionKey = useRef(0);
   const wanted = useRef(media);
   useEffect(() => {
@@ -136,6 +138,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     setStates(new Map());
     setYourHand(false);
     setReactions([]);
+    setSpeakers([]);
   }, [stopSharing]);
 
   const refreshPeople = useCallback(() => {
@@ -162,6 +165,9 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         if (roomRef.current !== room) return; // we left on purpose
         forget();
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
+      });
+      room.on(RoomEvent.ActiveSpeakersChanged, (active) => {
+        setSpeakers(active.filter((speaker) => speaker !== room.localParticipant).map((speaker) => speaker.identity));
       });
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
         if (!participant) return;
@@ -308,23 +314,44 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     };
   }, []);
 
-  return {
-    status,
-    people,
-    connect,
-    disconnect,
-    levelOf,
-    yourScreen,
-    shareScreen,
-    stopSharing,
-    recordingBy,
-    announceRecording,
-    remoteVoices,
-    yourHand,
-    raiseHand,
-    reactions,
-    sendReaction,
-  };
+  return useMemo(
+    () => ({
+      status,
+      people,
+      connect,
+      disconnect,
+      levelOf,
+      yourScreen,
+      shareScreen,
+      stopSharing,
+      recordingBy,
+      announceRecording,
+      remoteVoices,
+      yourHand,
+      raiseHand,
+      reactions,
+      sendReaction,
+      speakers,
+    }),
+    [
+      status,
+      people,
+      connect,
+      disconnect,
+      levelOf,
+      yourScreen,
+      shareScreen,
+      stopSharing,
+      recordingBy,
+      announceRecording,
+      remoteVoices,
+      yourHand,
+      raiseHand,
+      reactions,
+      sendReaction,
+      speakers,
+    ],
+  );
 }
 
 export type CallRoom = ReturnType<typeof useCallRoom>;
