@@ -183,3 +183,36 @@ test('a shared screen takes the main space for everyone, and stopping gives it b
   await host.close();
   await guest.close();
 });
+
+test('the host records everyone, and everyone is told, including people who join later', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Record' })).toHaveCount(0);
+
+  await host.getByRole('button', { name: 'Record' }).click();
+  await expect(guest.getByText(`${PEOPLE.latin} is recording`)).toBeVisible();
+
+  const late = await (await browser.newContext()).newPage();
+  await late.goto(`/m/${code}`);
+  await late.getByLabel(/your name/i).fill(PEOPLE.oneWord);
+  await late.keyboard.press('Enter');
+  await expect(late.getByText(`${PEOPLE.latin} is recording`)).toBeVisible();
+
+  await host.waitForTimeout(2000);
+  await host.getByRole('button', { name: /stop recording/i }).click();
+  await expect(guest.getByText(`${PEOPLE.latin} is recording`)).toHaveCount(0);
+  await expect(host.getByText(/Saved to your recordings\.|saved to this computer/)).toBeVisible({ timeout: 30_000 });
+
+  // Leave nothing behind in the bucket.
+  if (await host.getByText('Saved to your recordings.').count()) {
+    await host.goto('/recordings');
+    const row = host.locator('[data-recording]').first();
+    await row.getByRole('button', { name: 'Delete' }).click();
+    await row.getByRole('button', { name: 'Click again to delete' }).click();
+    await expect(host.locator('[data-recording]')).toHaveCount(0);
+  }
+
+  await host.close();
+  await guest.close();
+  await late.close();
+});
