@@ -102,3 +102,56 @@ test('joining from a second window takes over from the first, which says why', a
 
   await context.close();
 });
+
+test('the host can mute someone, and they are told', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  const guestTile = tileOf(host, PEOPLE.cyrillic);
+  await guestTile.hover();
+  await guestTile.getByRole('button', { name: 'Mute' }).click();
+
+  await expect(guestTile.getByText('Muted')).toBeVisible();
+  await expect(guest.getByRole('button', { name: /mic off/i })).toBeVisible();
+  await expect(guest.getByText('The host muted your mic.')).toBeVisible();
+  await guest.getByRole('button', { name: /mic off/i }).click();
+  await expect(guest.getByText('The host muted your mic.')).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
+
+test('the host can remove someone from the call', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  const guestTile = tileOf(host, PEOPLE.cyrillic);
+  await guestTile.hover();
+  await guestTile.getByRole('button', { name: 'Remove' }).click();
+
+  await expect(guest.getByText('The host removed you from the call.')).toBeVisible();
+  await expect(guestTile).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
+
+test('ending the meeting for everyone takes a second click', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  await host.getByRole('button', { name: 'End for everyone' }).click();
+  await expect(guest.getByText('The host ended the meeting.')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Click again to end it for everyone' }).click();
+
+  await expect(guest.getByText('The host ended the meeting.')).toBeVisible();
+
+  await host.close();
+  await guest.close();
+});
+
+test('only the host gets host controls', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  const hostSeenByGuest = tileOf(guest, PEOPLE.latin);
+  await hostSeenByGuest.hover();
+  await expect(hostSeenByGuest.getByRole('button')).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'End for everyone' })).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
