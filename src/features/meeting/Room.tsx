@@ -97,7 +97,7 @@ function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promis
       onClick={() =>
         asking
           ? void endMeetingForEveryone(code)
-              .then(onEnded)
+              .then((result) => ('ok' in result ? onEnded() : undefined))
               .catch(() => undefined)
           : setAsking(true)
       }
