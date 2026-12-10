@@ -20,6 +20,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: '#000000',
   colorScheme: 'dark',
+  // Every screen is laid out to the window's height. On a phone the keyboard shrinks that height,
+  // so buttons at the bottom move up above it instead of hiding underneath.
+  interactiveWidget: 'resizes-content',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
