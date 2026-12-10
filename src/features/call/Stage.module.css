@@ -28,30 +28,6 @@
   opacity: 0;
 }
 
-.cameraNote {
-  position: absolute;
-  inset: 0;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0 24px;
-  margin: 0;
-  color: var(--dim);
-  font-size: 18px;
-  text-align: center;
-}
-
-.stage[data-camera='off'][data-phase='lobby'] .cameraNote {
-  display: flex;
-}
-
-/* With little height, as with a phone keyboard up, the note would sit on the lobby's own text. */
-@media (max-height: 560px) {
-  .stage[data-camera='off'][data-phase='lobby'] .cameraNote {
-    display: none;
-  }
-}
-
 /* In the room your picture gets the same shade as everyone's, arriving with your name. */
 .stage::after {
   content: '';

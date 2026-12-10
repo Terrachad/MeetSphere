@@ -35,7 +35,7 @@ type CallContextValue = {
   seatRef: (element: HTMLElement | null) => void;
   wordmarkRef: (element: HTMLImageElement | null) => void;
   /** A guest's name, shown on their tag before their temporary account exists. */
-  setGuestName: (name: string) => void;
+  setGuestName: (name: string | null) => void;
   /** The camera picture and the name on your tag, for drawing the room into a recording. */
   yourVideo: () => HTMLVideoElement | null;
   yourNameLines: [string, string];
@@ -51,10 +51,10 @@ export function useCall(): CallContextValue {
 
 export const meetingPath = (code: string) => `/m/${code}`;
 
-const CAMERA_NOTE: Record<Exclude<CameraIssue, null> | 'off', string> = {
+export const CAMERA_NOTE: Record<Exclude<CameraIssue, null> | 'off', string> = {
   blocked: 'Camera blocked. Allow it from the address bar, or join with your camera off.',
   missing: 'No camera found. You can still join with your microphone.',
-  off: 'Camera is off.',
+  off: 'Camera is off. People see your name.',
 };
 
 const prefersReducedMotion = () =>
@@ -463,8 +463,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call, mutedByHost, reseat],
   );
 
-  const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;
-
   return (
     <CallContext.Provider value={value}>
       {children}
@@ -476,7 +474,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         aria-hidden="true"
       >
         <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
-        <p className={styles.cameraNote}>{cameraNote}</p>
         <NameTag lines={yourNameLines} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />

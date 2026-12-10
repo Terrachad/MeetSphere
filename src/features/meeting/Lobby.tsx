@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { BlurIcon, BlurOffIcon, CameraIcon, CameraOffIcon, MicIcon, MicOffIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { ToggleButton } from '@/components/ToggleButton';
-import { useCall } from '@/features/call/CallProvider';
+import { CAMERA_NOTE, useCall } from '@/features/call/CallProvider';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import { authClient } from '@/lib/auth-client';
 import { DevicePicker } from './DevicePicker';
@@ -16,7 +16,7 @@ const GUEST_NAME_MAX = 60;
 
 export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
   const router = useRouter();
-  const { meeting, media, join, bindVoice, setGuestName } = useCall();
+  const { meeting, media, join, bindVoice, setGuestName, yourNameLines } = useCall();
   const [name, setName] = useState('');
   const [nameMissing, setNameMissing] = useState(false);
   if (!meeting) return null;
@@ -44,6 +44,12 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
 
   return (
     <section className={styles.lobby} aria-label="Before you join">
+      {!media.camOn && (
+        <div className={styles.you}>
+          <NameTag lines={yourNameLines} as="p" className={styles.yourName} voiceRef={bindVoice} />
+          <p className={styles.cameraNote}>{media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off}</p>
+        </div>
+      )}
       <form className={styles.foot} onSubmit={enter} noValidate>
         <div className={styles.about}>
           <NameTag lines={meeting.title} size="large" as="h1" voiceRef={bindVoice} />
@@ -57,6 +63,8 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
                   onChange={(event) => {
                     setName(event.target.value);
                     setNameMissing(false);
+                    // The picture above shows the name as it is typed.
+                    setGuestName(event.target.value.trim() || null);
                   }}
                   maxLength={GUEST_NAME_MAX}
                   autoComplete="name"
