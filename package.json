@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "check": "tsc --noEmit && eslint . && vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test:calls": "playwright test -c playwright.calls.config.ts"
   },
   "engines": {
     "node": ">=22"

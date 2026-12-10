@@ -1,0 +1,26 @@
+import { defineConfig } from '@playwright/test';
+import { FAKE_MEDIA } from './playwright.config';
+
+const PORT = 3100;
+
+/** Calls between people, through the LiveKit project in .env. Each run uses a few minutes of its free plan. */
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: /calls\.spec/,
+  workers: 1,
+  retries: 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    channel: 'chrome',
+    viewport: { width: 1891, height: 884 },
+    permissions: ['camera', 'microphone'],
+    launchOptions: { args: ['--disable-gpu', '--mute-audio', ...FAKE_MEDIA] },
+  },
+  webServer: {
+    command: `npm run dev -- --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+});

@@ -1,10 +1,14 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 3100;
+const PORT = 3101;
 
 // Chrome's fake devices stand in for a webcam and microphone: a test pattern and a tone.
-const FAKE_MEDIA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+export const FAKE_MEDIA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 
+/**
+ * The everyday suite runs on its own server with calls switched off, so it never uses the LiveKit
+ * account. Calls between people have their own suite: playwright.calls.config.ts.
+ */
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
@@ -19,14 +23,22 @@ export default defineConfig({
     launchOptions: { args: ['--disable-gpu', '--mute-audio', ...FAKE_MEDIA] },
   },
   projects: [
-    { name: 'desktop', testIgnore: /phone\.spec/ },
+    { name: 'desktop', testIgnore: [/phone\.spec/, /calls\.spec/] },
     { name: 'phone', testMatch: /phone\.spec/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
   ],
-  // Development server: sign-in needs BETTER_AUTH_SECRET in production mode, and tests never read .env files.
   webServer: {
-    command: 'npm run dev',
+    command: `npm run dev -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
+    // Empty values override .env, which Next never lets a file do to a variable already set.
+    env: {
+      NEXT_DIST_DIR: '.next-test',
+      LOCAL_DATABASE_DIR: '.data/test-db',
+      BETTER_AUTH_URL: `http://localhost:${PORT}`,
+      LIVEKIT_URL: '',
+      LIVEKIT_API_KEY: '',
+      LIVEKIT_API_SECRET: '',
+    },
   },
 });

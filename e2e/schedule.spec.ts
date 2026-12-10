@@ -31,7 +31,7 @@ test('a time that has passed is refused with a reason', async ({ page }) => {
   await expect(page.locator('form').getByRole('alert')).toHaveText('That time has already passed.');
 });
 
-test('the copy button puts the meeting’s link on the clipboard', async ({ page, context }) => {
+test('the copy button puts the meeting’s link on the clipboard', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/schedule');
   await page.getByLabel('Title').fill('Weekly sync');
@@ -39,7 +39,7 @@ test('the copy button puts the meeting’s link on the clipboard', async ({ page
   await page.getByRole('button', { name: 'Copy the link to Weekly sync' }).click();
   await expect(page.getByText('Copied')).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toMatch(/^http:\/\/localhost:3100\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+  expect(copied).toMatch(new RegExp(`^${baseURL}/m/[a-z]{3}-[a-z]{4}-[a-z]{3}$`));
 });
 
 test('signed out, the schedule page asks you to sign in', async ({ browser }) => {

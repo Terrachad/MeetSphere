@@ -7,7 +7,7 @@ import { schema } from './schema';
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const MIGRATIONS = path.join(process.cwd(), 'drizzle');
-const LOCAL_DATA = path.join(process.cwd(), '.data', 'db');
+const LOCAL_DATA = process.env.LOCAL_DATABASE_DIR ?? path.join(process.cwd(), '.data', 'db');
 
 /** Neon when DATABASE_URL is set. Otherwise a Postgres file on this machine, migrated on first use. */
 async function connect(): Promise<Database> {
