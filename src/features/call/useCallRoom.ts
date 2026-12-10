@@ -69,6 +69,18 @@ function quietly(promise: Promise<unknown> | undefined) {
 
 const NOTICE_TOPIC = 'notice';
 type Notice = { recording: boolean };
+
+/** Anyone in the call can send data, so a notice is checked before it is believed. */
+function readNotice(payload: Uint8Array): Notice | null {
+  try {
+    const value: unknown = JSON.parse(decoder.decode(payload));
+    return typeof value === 'object' && value !== null && typeof (value as Notice).recording === 'boolean'
+      ? { recording: (value as Notice).recording }
+      : null;
+  } catch {
+    return null;
+  }
+}
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -125,9 +137,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
       });
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
-        if (topic !== NOTICE_TOPIC || !participant) return;
-        const notice = JSON.parse(decoder.decode(payload)) as Notice;
-        setRecordingBy(notice.recording ? participant.name || 'Someone' : null);
+        const notice = topic === NOTICE_TOPIC && participant ? readNotice(payload) : null;
+        if (notice) setRecordingBy(notice.recording ? participant!.name || 'Someone' : null);
       });
       room.on(RoomEvent.ParticipantDisconnected, (participant) => {
         setRecordingBy((name) => (name !== null && participant.name === name ? null : name));
