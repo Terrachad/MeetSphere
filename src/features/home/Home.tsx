@@ -83,7 +83,9 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
         <p className={styles.sub} aria-live="polite">
           {phase === 'opening'
             ? 'Allow your camera and microphone to continue.'
-            : 'Your camera opens first. Nobody sees you until you join.'}
+            : member
+              ? 'Your camera opens first. Nobody sees you until you join.'
+              : 'Sign in to start one. Anyone with a link can join, without an account.'}
         </p>
       </section>
 

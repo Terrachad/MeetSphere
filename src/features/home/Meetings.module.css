@@ -45,7 +45,7 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
   color: var(--dim);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .list {
@@ -64,7 +64,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 112px 1fr;
   align-items: baseline;
   padding: 14px 0 15px;
   color: inherit;
@@ -75,7 +75,7 @@
   font-family: var(--font-display);
   font-stretch: 125%;
   font-weight: 800;
-  font-size: 22px;
+  font-size: 26px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -87,14 +87,14 @@
 
 .what b {
   font-weight: 500;
-  font-size: 18px;
+  font-size: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .what span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--dim);
 }
 
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 0 10px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -169,6 +169,19 @@
 
   .row:nth-child(n + 4) {
     display: none;
+  }
+
+  /* The phone keeps the smaller rows, so a long title still shows most of itself. */
+  .open {
+    grid-template-columns: 96px 1fr;
+  }
+
+  .time {
+    font-size: 22px;
+  }
+
+  .what b {
+    font-size: 18px;
   }
 }
 

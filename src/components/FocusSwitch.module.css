@@ -3,7 +3,7 @@
   align-items: center;
   gap: 9px;
   padding: 6px 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
