@@ -157,3 +157,14 @@ export function ChatIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.6" y="5.2" width="16.8" height="15.2" rx="1.6" {...STROKE} />
+      <rect x="3.6" y="5.2" width="16.8" height="4.4" />
+      <rect x="7" y="2.6" width="2.2" height="4.4" />
+      <rect x="14.8" y="2.6" width="2.2" height="4.4" />
+    </Icon>
+  );
+}

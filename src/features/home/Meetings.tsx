@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { CheckIcon, CopyIcon } from '@/components/icons';
+import { useEffect, useRef, useState } from 'react';
+import { CalendarIcon, CheckIcon, CopyIcon } from '@/components/icons';
 import { useMounted } from '@/components/useMounted';
+import { googleCalendarLink } from '@/lib/calendar';
 import { dayLabel } from '@/lib/schedule-rules';
 import styles from './Meetings.module.css';
 
@@ -27,6 +28,56 @@ function CopyLink({ code, title }: { code: string; title: string }) {
       {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
       <span aria-live="polite">{copied ? 'Copied' : ''}</span>
     </button>
+  );
+}
+
+/** Google Calendar, filled in; or a calendar file, which Apple Calendar, Outlook and the rest open. */
+function AddToCalendar({ item }: { item: MeetingItem }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeIfOutside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeIfOutside);
+    return () => document.removeEventListener('pointerdown', closeIfOutside);
+  }, [open]);
+
+  return (
+    <span
+      ref={root}
+      className={styles.calendar}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        className={styles.copy}
+        aria-expanded={open}
+        aria-label={`Add ${item.title} to a calendar`}
+        onClick={() => setOpen(!open)}
+      >
+        <CalendarIcon size={18} />
+      </button>
+      {open && (
+        <span className={styles.menu} role="group" aria-label={`Add ${item.title} to a calendar`}>
+          <a
+            href={googleCalendarLink({ title: item.title, startsAt: new Date(item.at), url: `${window.location.origin}/m/${item.code}` })}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            Google Calendar
+          </a>
+          <a href={`/m/${item.code}/invite`} download onClick={() => setOpen(false)}>
+            Calendar file (.ics)
+          </a>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -68,6 +119,7 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
                     <span>{item.host ? `${day} · ${item.host}` : day}</span>
                   </span>
                 </Link>
+                {view === 'upcoming' && <AddToCalendar item={item} />}
                 <CopyLink code={item.code} title={item.title} />
               </li>
             );

@@ -6,7 +6,16 @@ import { meeting, meetingVisit, user, type MeetingKind } from './db/schema';
 
 const CODE_ATTEMPTS = 5;
 
-export type MeetingRecord = { id: string; code: string; title: string; kind: MeetingKind; hostId: string; hostName: string };
+export type MeetingRecord = {
+  id: string;
+  code: string;
+  title: string;
+  kind: MeetingKind;
+  hostId: string;
+  hostName: string;
+  /** Set for a scheduled meeting. */
+  startsAt: Date | null;
+};
 
 /** Inserts a meeting under a fresh code, trying again in the rare case the code is taken. */
 export async function createMeeting(
@@ -35,6 +44,7 @@ export async function findMeeting(db: Database, code: string): Promise<MeetingRe
       kind: meeting.kind,
       hostId: meeting.hostId,
       hostName: user.name,
+      startsAt: meeting.startsAt,
     })
     .from(meeting)
     .innerJoin(user, eq(user.id, meeting.hostId))

@@ -48,3 +48,31 @@ test('signed out, the schedule page asks you to sign in', async ({ browser }) =>
   await expect(stranger).toHaveURL(/\/sign-in\?next=%2Fschedule/);
   await stranger.close();
 });
+
+test('a scheduled meeting goes into a calendar, through Google or as a calendar file', async ({ page, baseURL }) => {
+  await page.goto('/schedule');
+  await page.getByLabel('Title').fill('Design review');
+  await page.getByRole('button', { name: /schedule/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole('button', { name: 'Add Design review to a calendar' }).click();
+  const menu = page.getByRole('group', { name: 'Add Design review to a calendar' });
+  const google = new URL((await menu.getByRole('link', { name: 'Google Calendar' }).getAttribute('href'))!);
+  expect(google.hostname).toBe('calendar.google.com');
+  expect(google.searchParams.get('text')).toBe('Design review');
+  expect(google.searchParams.get('details')).toMatch(new RegExp(`^Join: ${baseURL}/m/[a-z]{3}-[a-z]{4}-[a-z]{3}$`));
+
+  const file = await page.request.get((await menu.getByRole('link', { name: 'Calendar file (.ics)' }).getAttribute('href'))!);
+  expect(file.headers()['content-type']).toContain('text/calendar');
+  expect(await file.text()).toContain('SUMMARY:Design review');
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+});
+
+test('a meeting that isn’t scheduled has no calendar file', async ({ page }) => {
+  await page.goto('/room');
+  const code = new URL(page.url()).pathname.split('/').pop();
+  expect((await page.request.get(`/m/${code}/invite`)).status()).toBe(404);
+  expect((await page.request.get('/m/not-a-code/invite')).status()).toBe(404);
+});
