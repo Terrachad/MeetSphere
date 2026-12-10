@@ -322,10 +322,14 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
             easing: EASE.travel,
             fill: 'forwards',
           })
-          .finished.then(() => {
-            Object.assign(stage.style, boxStyle(target, TILE_RADIUS));
-            stage.getAnimations().forEach((animation) => animation.cancel());
-          });
+          .finished.then(
+            () => {
+              Object.assign(stage.style, boxStyle(target, TILE_RADIUS));
+              stage.getAnimations().forEach((animation) => animation.cancel());
+            },
+            // A newer move cancelled this one, and places the frame itself.
+            () => undefined,
+          );
       }
 
       // The point means live, so it only leaves the wordmark once others can actually see you.
@@ -364,10 +368,14 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         easing: EASE.travel,
         fill: 'forwards',
       })
-      .finished.then(() => {
-        Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
-        stage.getAnimations().forEach((animation) => animation.cancel());
-      });
+      .finished.then(
+        () => {
+          Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
+          stage.getAnimations().forEach((animation) => animation.cancel());
+        },
+        // A newer move cancelled this one, and places the frame itself.
+        () => undefined,
+      );
     if (call.status === 'connected' || call.status === 'solo') {
       void flyPoint(landingFor(box), { duration: TIMING.reseat, lift: POINT_LIFT.nudge });
     }
