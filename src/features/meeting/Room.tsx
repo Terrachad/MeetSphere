@@ -175,6 +175,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
             {STATUS_LINE[call.status] ??
+              recorder.notice ??
               (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '')}
           </p>
         )}
