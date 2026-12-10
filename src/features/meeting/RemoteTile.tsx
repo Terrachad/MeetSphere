@@ -45,11 +45,11 @@ export function RemoteTile({ person, rect, voiceRef, hostOf }: RemoteTileProps) 
         {hostOf && (
           <span className={styles.controls}>
             {person.micOn && (
-              <button type="button" onClick={() => void muteParticipant(hostOf, person.id)}>
+              <button type="button" onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}>
                 Mute
               </button>
             )}
-            <button type="button" onClick={() => void removeParticipant(hostOf, person.id)}>
+            <button type="button" onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}>
               Remove
             </button>
           </span>

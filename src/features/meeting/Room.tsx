@@ -86,7 +86,7 @@ function EndForEveryone({ code }: { code: string }) {
     <button
       type="button"
       className={styles.end}
-      onClick={() => (asking ? void endMeetingForEveryone(code) : setAsking(true))}
+      onClick={() => (asking ? void endMeetingForEveryone(code).catch(() => undefined) : setAsking(true))}
     >
       {asking ? 'Click again to end it for everyone' : 'End for everyone'}
     </button>

@@ -51,6 +51,14 @@ function describe(participant: RemoteParticipant): RemotePerson {
   };
 }
 
+/**
+ * For signalling whose failure changes nothing: leaving, or telling others a track is muted. A page that
+ * is closing aborts these requests, and the track itself is already switched off locally.
+ */
+function quietly(promise: Promise<unknown> | undefined) {
+  void promise?.catch(() => undefined);
+}
+
 const PEOPLE_EVENTS = [
   RoomEvent.ParticipantConnected,
   RoomEvent.ParticipantDisconnected,
@@ -122,7 +130,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'connected';
       } catch {
         roomRef.current = null;
-        void room.disconnect(false);
+        quietly(room.disconnect(false));
         setStatus('failed');
         return 'failed';
       }
@@ -135,7 +143,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     const current = sharing.current;
     if (!current) return;
     sharing.current = null;
-    if (current.publication.track) void roomRef.current?.localParticipant.unpublishTrack(current.publication.track);
+    if (current.publication.track) quietly(roomRef.current?.localParticipant.unpublishTrack(current.publication.track));
     current.track.stop();
     setYourScreen(null);
   }, []);
@@ -166,7 +174,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     published.current = {};
     setPeople([]);
     setStatus('solo');
-    void room?.disconnect(false);
+    quietly(room?.disconnect(false));
   }, [stopSharing]);
 
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
@@ -174,17 +182,17 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   // Muting through the publication tells everyone else, so they see a name tag rather than a frozen picture.
   useEffect(() => {
     const mic = published.current.mic;
-    if (mic) void (media.micOn ? mic.unmute() : mic.mute());
+    if (mic) quietly(media.micOn ? mic.unmute() : mic.mute());
   }, [media.micOn]);
 
   useEffect(() => {
     const camera = published.current.camera;
-    if (camera) void (media.camOn ? camera.unmute() : camera.mute());
+    if (camera) quietly(media.camOn ? camera.unmute() : camera.mute());
   }, [media.camOn]);
 
   // Closing the tab or unmounting must not leave a ghost in the room.
   useEffect(() => {
-    const goodbye = () => void roomRef.current?.disconnect();
+    const goodbye = () => quietly(roomRef.current?.disconnect());
     window.addEventListener('pagehide', goodbye);
     return () => {
       window.removeEventListener('pagehide', goodbye);
