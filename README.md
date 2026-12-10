@@ -105,6 +105,7 @@ Works now:
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends
 - Host controls: mute someone or everyone, remove someone, lower every raised hand, end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do)
 - Raised hands numbered in the order they went up, once more than one is up
+- Ask to join, where everyone but the host waits in the room until the host lets them in or refuses, and a lock that keeps everyone new out. Both are decided on the server, where the call pass is given
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
