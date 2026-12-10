@@ -1,0 +1,8 @@
+# Deploys from this folder send only what the repository tracks: never secrets or local data.
+.env*
+!.env.example
+.data/
+.next-*/
+test-results/
+playwright-report/
+coverage/

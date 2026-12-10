@@ -5,6 +5,7 @@ import nextEnv from '@next/env';
 import { PutBucketCorsCommand, PutBucketLifecycleConfigurationCommand, S3Client } from '@aws-sdk/client-s3';
 
 const KEEP_DAYS = 30;
+const LIVE_ADDRESS = 'https://meetsphere.vo.digital';
 
 nextEnv.loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
 const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, BETTER_AUTH_URL } = process.env;
@@ -19,7 +20,7 @@ const client = new S3Client({
   credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
 });
 
-const origins = [...new Set(['http://localhost:3100', 'http://localhost:3102', BETTER_AUTH_URL].filter(Boolean))];
+const origins = [...new Set([LIVE_ADDRESS, 'http://localhost:3100', 'http://localhost:3102', BETTER_AUTH_URL].filter(Boolean))];
 
 const lifecycle = new PutBucketLifecycleConfigurationCommand({
   Bucket: R2_BUCKET,
