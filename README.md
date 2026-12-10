@@ -1,6 +1,6 @@
 # MeetSphere
 
-Video meetings that open with your camera.
+Video meetings that open with your camera. Live at **[meetsphere.vo.digital](https://meetsphere.vo.digital)**.
 
 You start a meeting and the blue point in the wordmark opens into your own camera. When you join, that same frame moves into its place in the room, and the point leaves the wordmark to sit after your name: you are live. When you leave, it goes home.
 
@@ -44,6 +44,22 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run r2:setup` | Tell the R2 bucket to delete recordings after 30 days and to accept uploads from the app |
 | `npm run build` | Production build |
+
+## Deploying
+
+The live site runs on Vercel in Frankfurt (`fra1`, set in `vercel.json`), next to the Neon database. Deploys are made from this folder with the Vercel CLI rather than on every push:
+
+```sh
+vercel deploy --prod
+```
+
+`.vercelignore` keeps `.env` and local data out of the upload. The project's production variables are the ones in the table above, with three differences:
+
+- `DATABASE_URL` is Neon's pooled address (the endpoint ID ends in `-pooler`), because Vercel runs many short-lived servers.
+- `BETTER_AUTH_URL` is `https://meetsphere.vo.digital`, and `BETTER_AUTH_SECRET` is a long random string kept only in Vercel.
+- The R2 bucket's CORS policy lists the live address; `npm run r2:setup` prints the policy to paste.
+
+The domain is a CNAME at the registrar to the target Vercel gives for it (`vercel domains inspect meetsphere.vo.digital`).
 
 ## Layout
 
@@ -93,4 +109,4 @@ Works now:
 - A Recordings page to play and delete them
 - Phones: full-height tiles, forms that stay above the keyboard
 
-Next: deploying to Vercel with Neon.
+Deployed on Vercel, with Neon, LiveKit Cloud and Cloudflare R2, all on their free plans.
