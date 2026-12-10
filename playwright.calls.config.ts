@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import { FAKE_MEDIA } from './playwright.config';
 
-const PORT = 3100;
+const PORT = 3102;
 
-/** Calls between people, through the LiveKit project in .env. Each run uses a few minutes of its free plan. */
+/**
+ * Calls between people, through the LiveKit project in .env. Each run uses a few minutes of its free plan.
+ * Its own server and local database, so test accounts never reach the hosted database.
+ */
 export default defineConfig({
   testDir: './e2e',
   testMatch: /calls\.spec/,
@@ -22,5 +25,11 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
+    env: {
+      NEXT_DIST_DIR: '.next-calls',
+      DATABASE_URL: '',
+      LOCAL_DATABASE_DIR: '.data/calls-db',
+      BETTER_AUTH_URL: `http://localhost:${PORT}`,
+    },
   },
 });

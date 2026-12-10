@@ -39,7 +39,7 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `npm run check` | Type check, lint and unit tests |
 | `npm test` | Unit and component tests (Vitest) |
 | `npm run test:e2e` | Browser tests (Playwright) on their own server (port 3101) with calls switched off, using Chrome's fake camera and microphone |
-| `npm run test:calls` | Two-person call tests against the LiveKit project in `.env`; each run uses a few minutes of its free plan |
+| `npm run test:calls` | Two-person call tests against the LiveKit project in `.env` (port 3102, local database); each run uses a few minutes of its free plan |
 | `npm run db:generate` | A new migration after a schema change |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run build` | Production build |
