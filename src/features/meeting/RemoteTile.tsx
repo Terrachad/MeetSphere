@@ -52,6 +52,7 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo }: RemoteTi
       <audio ref={audio} autoPlay />
       <NameTag name={person.name} size="small" className={styles.tag} voiceRef={voiceRef} />
       <div className={styles.corner}>
+        {person.handRaised && <span>Hand raised</span>}
         {!person.micOn && <span className={styles.muted}>Muted</span>}
         {hostOf && (
           <span className={styles.controls}>

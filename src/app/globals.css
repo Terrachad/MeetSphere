@@ -28,6 +28,8 @@
   --t-tag-in: 400ms;
   --t-tag-in-delay: 700ms;
   --t-reseat: 600ms;
+  /* Matches REACTION_SHOWN_MS in src/lib/reactions.ts. */
+  --t-reaction: 1800ms;
 
   --edge: 48px;
   --edge-top: 40px;

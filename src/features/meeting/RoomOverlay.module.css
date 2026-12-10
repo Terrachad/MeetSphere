@@ -1,0 +1,50 @@
+.overlay {
+  position: fixed;
+  z-index: var(--z-mark);
+  pointer-events: none;
+}
+
+.reaction {
+  position: absolute;
+  font-size: 44px;
+  line-height: 1;
+  animation: rise var(--t-reaction) var(--ease-settle) both;
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.7);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-110px) scale(1);
+  }
+}
+
+/* Without motion a reaction simply shows, and goes when its time is up. */
+@media (prefers-reduced-motion: reduce) {
+  .reaction {
+    animation: none !important;
+  }
+}
+
+.hand {
+  position: absolute;
+  translate: -100% 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .reaction {
+    font-size: 34px;
+  }
+}

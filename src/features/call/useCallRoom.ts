@@ -9,8 +9,19 @@ import {
   type RemoteParticipant,
   type RemoteTrack,
 } from 'livekit-client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MAX_REACTIONS_SHOWN, REACTION_SHOWN_MS, type Reaction } from '@/lib/reactions';
 import { getCallPass } from '@/server/meeting-actions';
+import {
+  encodeSignal,
+  hasNews,
+  NOTHING_TO_SAY,
+  readReaction,
+  readState,
+  REACTION_TOPIC,
+  STATE_TOPIC,
+  type PersonState,
+} from './signals';
 
 /**
  * solo: no call service configured, the room is you alone.
@@ -33,14 +44,14 @@ export type RemotePerson = {
   cameraOn: boolean;
   micOn: boolean;
   screen: RemoteTrack | null;
+  handRaised: boolean;
 };
 
-function sendNotice(room: Room, notice: Notice, to?: string[]) {
-  return room.localParticipant.publishData(encoder.encode(JSON.stringify(notice)), {
-    reliable: true,
-    topic: NOTICE_TOPIC,
-    destinationIdentities: to,
-  });
+/** A reaction on screen. `from` is the sender's id, or null for your own. */
+export type ShownReaction = { key: number; from: string | null; reaction: Reaction };
+
+function send(room: Room, topic: string, payload: Uint8Array<ArrayBuffer>, to?: string[]) {
+  return room.localParticipant.publishData(payload, { reliable: true, topic, destinationIdentities: to });
 }
 
 function describe(participant: RemoteParticipant): RemotePerson {
@@ -56,6 +67,7 @@ function describe(participant: RemoteParticipant): RemotePerson {
     cameraOn,
     micOn: Boolean(mic?.track && !mic.isMuted),
     screen: (screen?.track as RemoteTrack | undefined) ?? null,
+    handRaised: false,
   };
 }
 
@@ -66,23 +78,6 @@ function describe(participant: RemoteParticipant): RemotePerson {
 function quietly(promise: Promise<unknown> | undefined) {
   void promise?.catch(() => undefined);
 }
-
-const NOTICE_TOPIC = 'notice';
-type Notice = { recording: boolean };
-
-/** Anyone in the call can send data, so a notice is checked before it is believed. */
-function readNotice(payload: Uint8Array): Notice | null {
-  try {
-    const value: unknown = JSON.parse(decoder.decode(payload));
-    return typeof value === 'object' && value !== null && typeof (value as Notice).recording === 'boolean'
-      ? { recording: (value as Notice).recording }
-      : null;
-  } catch {
-    return null;
-  }
-}
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 const PEOPLE_EVENTS = [
   RoomEvent.ParticipantConnected,
@@ -101,15 +96,25 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const roomRef = useRef<Room | null>(null);
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
-  const [people, setPeople] = useState<RemotePerson[]>([]);
+  const [participants, setPeople] = useState<RemotePerson[]>([]);
   const [yourScreen, setYourScreen] = useState<MediaStreamTrack | null>(null);
-  /** The name of whoever is recording this call, when it isn't you. */
-  const [recordingBy, setRecordingBy] = useState<string | null>(null);
-  const yourRecording = useRef(false);
+  // What everyone else has told us about themselves, and what we tell them.
+  const [states, setStates] = useState<ReadonlyMap<string, PersonState>>(new Map());
+  const yourState = useRef<PersonState>(NOTHING_TO_SAY);
+  const [yourHand, setYourHand] = useState(false);
+  const [reactions, setReactions] = useState<ShownReaction[]>([]);
+  const reactionKey = useRef(0);
   const wanted = useRef(media);
   useEffect(() => {
     wanted.current = media;
   }, [media]);
+
+  /** Puts a reaction on screen for a moment; a burst of them keeps only the newest. */
+  const show = useCallback((from: string | null, reaction: Reaction) => {
+    const key = ++reactionKey.current;
+    setReactions((shown) => [...shown.slice(-(MAX_REACTIONS_SHOWN - 1)), { key, from, reaction }]);
+    window.setTimeout(() => setReactions((shown) => shown.filter((item) => item.key !== key)), REACTION_SHOWN_MS);
+  }, []);
 
   const refreshPeople = useCallback(() => {
     const room = roomRef.current;
@@ -137,15 +142,24 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
       });
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
-        const notice = topic === NOTICE_TOPIC && participant ? readNotice(payload) : null;
-        if (notice) setRecordingBy(notice.recording ? participant!.name || 'Someone' : null);
+        if (!participant) return;
+        const state = topic === STATE_TOPIC ? readState(payload) : null;
+        if (state) setStates((all) => new Map(all).set(participant.identity, state));
+        const reaction = topic === REACTION_TOPIC ? readReaction(payload) : null;
+        if (reaction) show(participant.identity, reaction);
       });
       room.on(RoomEvent.ParticipantDisconnected, (participant) => {
-        setRecordingBy((name) => (name !== null && participant.name === name ? null : name));
+        setStates((all) => {
+          const next = new Map(all);
+          next.delete(participant.identity);
+          return next;
+        });
       });
-      // Someone who joins while you record is told straight away.
+      // Someone who joins while you record, or with your hand up, is told straight away.
       room.on(RoomEvent.ParticipantConnected, (participant) => {
-        if (yourRecording.current) quietly(sendNotice(room, { recording: true }, [participant.identity]));
+        if (hasNews(yourState.current)) {
+          quietly(send(room, STATE_TOPIC, encodeSignal(yourState.current), [participant.identity]));
+        }
       });
       room.on(RoomEvent.TrackMuted, (publication, participant) => {
         const yourMic = participant === room.localParticipant && publication.source === Track.Source.Microphone;
@@ -174,7 +188,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'failed';
       }
     },
-    [onMutedByHost, refreshPeople],
+    [onMutedByHost, refreshPeople, show],
   );
 
   const sharing = useRef<{ track: MediaStreamTrack; publication: LocalTrackPublication } | null>(null);
@@ -211,19 +225,50 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     const room = roomRef.current;
     roomRef.current = null;
     published.current = {};
-    yourRecording.current = false;
+    yourState.current = NOTHING_TO_SAY;
     setPeople([]);
-    setRecordingBy(null);
+    setStates(new Map());
+    setYourHand(false);
+    setReactions([]);
     setStatus('solo');
     quietly(room?.disconnect(false));
   }, [stopSharing]);
 
-  /** Tells everyone in the call that you started or stopped recording. */
-  const announceRecording = useCallback((recording: boolean) => {
-    yourRecording.current = recording;
+  /** Tells everyone in the call what changed about you. */
+  const tell = useCallback((change: Partial<PersonState>) => {
+    yourState.current = { ...yourState.current, ...change };
     const room = roomRef.current;
-    if (room) quietly(sendNotice(room, { recording }));
+    if (room) quietly(send(room, STATE_TOPIC, encodeSignal(yourState.current)));
   }, []);
+
+  const announceRecording = useCallback((recording: boolean) => tell({ recording }), [tell]);
+
+  const raiseHand = useCallback(
+    (up: boolean) => {
+      setYourHand(up);
+      tell({ hand: up });
+    },
+    [tell],
+  );
+
+  const sendReaction = useCallback(
+    (reaction: Reaction) => {
+      show(null, reaction);
+      const room = roomRef.current;
+      if (room) quietly(send(room, REACTION_TOPIC, encodeSignal({ reaction })));
+    },
+    [show],
+  );
+
+  const people = useMemo(
+    () => participants.map((person) => ({ ...person, handRaised: states.get(person.id)?.hand ?? false })),
+    [participants, states],
+  );
+  /** The name of whoever is recording this call, when it isn't you. */
+  const recordingBy = useMemo(
+    () => participants.find((person) => states.get(person.id)?.recording)?.name ?? null,
+    [participants, states],
+  );
 
   /** Everyone else's microphone, for mixing into a recording. */
   const remoteVoices = useCallback((): MediaStreamTrack[] => {
@@ -270,6 +315,10 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     recordingBy,
     announceRecording,
     remoteVoices,
+    yourHand,
+    raiseHand,
+    reactions,
+    sendReaction,
   };
 }
 

@@ -111,6 +111,17 @@ export function CheckIcon(props: IconProps) {
   );
 }
 
+export function ReactIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" {...STROKE} />
+      <rect x="8.4" y="8.5" width="2.3" height="3.4" />
+      <rect x="13.3" y="8.5" width="2.3" height="3.4" />
+      <path d="M7.9 14.1a4.6 4.6 0 0 0 8.2 0" {...STROKE} />
+    </Icon>
+  );
+}
+
 export function ChevronDownIcon(props: IconProps) {
   return (
     <Icon {...props}>

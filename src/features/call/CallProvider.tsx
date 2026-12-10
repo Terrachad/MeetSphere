@@ -28,7 +28,19 @@ type CallContextValue = {
   join: (identity?: Promise<unknown>) => Promise<void>;
   call: Pick<
     CallRoom,
-    'status' | 'people' | 'levelOf' | 'yourScreen' | 'shareScreen' | 'stopSharing' | 'recordingBy' | 'announceRecording' | 'remoteVoices'
+    | 'status'
+    | 'people'
+    | 'levelOf'
+    | 'yourScreen'
+    | 'shareScreen'
+    | 'stopSharing'
+    | 'recordingBy'
+    | 'announceRecording'
+    | 'remoteVoices'
+    | 'yourHand'
+    | 'raiseHand'
+    | 'reactions'
+    | 'sendReaction'
   > & { mutedByHost: boolean };
   /** Moves your frame and the point to your seat after the room's layout changes. */
   reseat: () => void;
@@ -447,11 +459,15 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         recordingBy: call.recordingBy,
         announceRecording: call.announceRecording,
         remoteVoices: call.remoteVoices,
+        yourHand: call.yourHand,
+        raiseHand: call.raiseHand,
+        reactions: call.reactions,
+        sendReaction: call.sendReaction,
         mutedByHost,
       },
       reseat,
     }),
-    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, call.yourScreen, call.shareScreen, call.stopSharing, call.recordingBy, call.announceRecording, call.remoteVoices, mutedByHost, reseat],
+    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, call.yourScreen, call.shareScreen, call.stopSharing, call.recordingBy, call.announceRecording, call.remoteVoices, call.yourHand, call.raiseHand, call.reactions, call.sendReaction, mutedByHost, reseat],
   );
 
   const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;

@@ -12,6 +12,8 @@ import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
+import { ReactionTray } from './ReactionTray';
+import { RoomOverlay, type OverlaySeat } from './RoomOverlay';
 import { useRecording, type RecordingSources } from './useRecording';
 import { splitName } from '@/lib/names';
 
@@ -100,15 +102,24 @@ function EndForEveryone({ code }: { code: string }) {
  */
 function useSeats(count: number, withScreen: boolean) {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null }>({ seats: [], spotlight: null });
+  const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null; origin: { x: number; y: number } }>({
+    seats: [],
+    spotlight: null,
+    origin: { x: 0, y: 0 },
+  });
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
     const measure = () => {
-      const { width, height } = grid.getBoundingClientRect();
+      const { left, top, width, height } = grid.getBoundingClientRect();
       const area = { x: 0, y: 0, width, height };
-      setLayout(withScreen ? layoutWithSpotlight(count, area) : { seats: layoutTiles(count, area), spotlight: null });
+      const origin = { x: left, y: top };
+      setLayout(
+        withScreen
+          ? { ...layoutWithSpotlight(count, area), origin }
+          : { seats: layoutTiles(count, area), spotlight: null, origin },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -123,7 +134,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
-  const { gridRef, seats, spotlight } = useSeats(others.length + 1, Boolean(sharer || call.yourScreen));
+  const { gridRef, seats, spotlight, origin } = useSeats(others.length + 1, Boolean(sharer || call.yourScreen));
   // Everyone's picture, for drawing the room into a recording.
   const videos = useRef(new Map<string, HTMLVideoElement>());
   const screenVideo = useRef<HTMLVideoElement | null>(null);
@@ -162,6 +173,12 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   useEffect(() => {
     reseat();
   }, [mine?.x, mine?.y, mine?.width, mine?.height, reseat]);
+
+  const seatOf = (from: string | null): OverlaySeat | null => {
+    if (from === null) return mine ? { rect: mine, cameraOn: media.camOn } : null;
+    const index = others.findIndex((person) => person.id === from);
+    return seats[index] ? { rect: seats[index], cameraOn: others[index]!.cameraOn } : null;
+  };
 
   if (!meeting) return null;
   const hasMic = Boolean(media.stream?.getAudioTracks().length);
@@ -218,6 +235,10 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         )}
       </div>
 
+      {phase === 'room' && (
+        <RoomOverlay origin={origin} reactions={call.reactions} seatOf={seatOf} yourHandRaised={call.yourHand} />
+      )}
+
       <footer className={styles.controls}>
         <div className={styles.toggles}>
           <ToggleButton
@@ -240,6 +261,9 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             shortcut="Ctrl E"
             compact
           />
+          {call.status === 'connected' && (
+            <ReactionTray onReact={call.sendReaction} handRaised={call.yourHand} onHand={call.raiseHand} />
+          )}
           {call.status === 'connected' && (
             <button
               type="button"
