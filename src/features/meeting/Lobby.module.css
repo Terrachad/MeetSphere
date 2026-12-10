@@ -52,6 +52,16 @@
   margin-top: 8px;
 }
 
+.devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+.devices:empty {
+  display: none;
+}
+
 .join {
   display: flex;
   align-items: baseline;
@@ -169,7 +179,8 @@
 /* A phone with the keyboard up: keep what you need to join (your name and Join) on screen together. */
 @media (max-height: 560px) {
   .hint,
-  .account {
+  .account,
+  .devices {
     display: none;
   }
 

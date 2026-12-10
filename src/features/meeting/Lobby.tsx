@@ -8,6 +8,7 @@ import { NameTag } from '@/components/NameTag';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { authClient } from '@/lib/auth-client';
+import { DevicePicker } from './DevicePicker';
 import styles from './Lobby.module.css';
 
 const GUEST_NAME_MAX = 60;
@@ -89,6 +90,20 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
               onToggle={() => media.setCam(!media.camOn)}
               disabled={!hasCamera}
               shortcut="Ctrl E"
+            />
+          </div>
+          <div className={styles.devices}>
+            <DevicePicker
+              label="Mic"
+              devices={media.devices.mic}
+              chosen={media.chosen.mic}
+              onChoose={(id) => void media.choose('mic', id)}
+            />
+            <DevicePicker
+              label="Camera"
+              devices={media.devices.camera}
+              chosen={media.chosen.camera}
+              onChoose={(id) => void media.choose('camera', id)}
             />
           </div>
         </div>
