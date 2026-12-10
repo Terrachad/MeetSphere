@@ -216,3 +216,23 @@ test('the host records everyone, and everyone is told, including people who join
   await guest.close();
   await late.close();
 });
+
+test('a recording started alone stops when someone joins, unless you host', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  await host.getByRole('button', { name: 'Leave' }).click();
+  await expect(guest.getByText('You’re the only one here.')).toBeVisible();
+
+  await guest.getByRole('button', { name: 'Record' }).click();
+  await expect(guest.getByRole('button', { name: /stop recording/i })).toBeVisible();
+
+  await host.goto(`/m/${code}`);
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  await host.getByRole('button', { name: /join/i }).click();
+  await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
+  await expect(guest.getByText(/Recording stopped when someone joined/)).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Record' })).toHaveCount(0);
+  await expect(host.getByText(`${PEOPLE.cyrillic} is recording`)).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
