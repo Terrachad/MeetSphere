@@ -30,6 +30,9 @@ type CallContextValue = {
   wordmarkRef: (element: HTMLImageElement | null) => void;
   /** A guest's name, shown on their tag before their temporary account exists. */
   setGuestName: (name: string) => void;
+  /** The camera picture and the name on your tag, for drawing the room into a recording. */
+  yourVideo: () => HTMLVideoElement | null;
+  yourNameLines: [string, string];
 };
 
 const CallContext = createContext<CallContextValue | null>(null);
@@ -78,6 +81,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
   const [guestName, setGuestName] = useState<string | null>(null);
   const yourName = viewer?.name ?? guestName;
+  const yourNameLines = useMemo<[string, string]>(() => (yourName ? splitName(yourName) : ['You', '']), [yourName]);
 
   const wordmarkEl = useRef<HTMLImageElement | null>(null);
   const stageEl = useRef<HTMLDivElement | null>(null);
@@ -339,8 +343,22 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   }, [media.stream]);
 
   const value = useMemo<CallContextValue>(
-    () => ({ phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, setGuestName }),
-    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef],
+    () => ({
+      phase,
+      meeting,
+      media,
+      joinedAt,
+      open,
+      join,
+      leave,
+      bindVoice,
+      seatRef,
+      wordmarkRef,
+      setGuestName,
+      yourVideo: () => videoEl.current,
+      yourNameLines,
+    }),
+    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines],
   );
 
   const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;
@@ -357,7 +375,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       >
         <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
         <p className={styles.cameraNote}>{cameraNote}</p>
-        <NameTag lines={yourName ? splitName(yourName) : ['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
+        <NameTag lines={yourNameLines} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />
     </CallContext.Provider>

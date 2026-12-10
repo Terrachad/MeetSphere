@@ -73,6 +73,16 @@ export function LeaveIcon(props: IconProps) {
   );
 }
 
+/** A ring with the wordmark's point inside it. */
+export function RecordIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5" {...STROKE} />
+      <circle cx="12" cy="12" r="4" />
+    </Icon>
+  );
+}
+
 export function CopyIcon(props: IconProps) {
   return (
     <Icon {...props}>

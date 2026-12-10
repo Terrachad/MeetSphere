@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CameraIcon, CameraOffIcon, LeaveIcon, MicIcon, MicOffIcon } from '@/components/icons';
+import { CameraIcon, CameraOffIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon } from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, type Rect } from '@/features/call/tile-layout';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
+import { useRecording } from './useRecording';
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
@@ -38,9 +39,10 @@ function useSeat(count: number) {
   return { gridRef, seats };
 }
 
-export function Room() {
+export function Room({ code }: { code: string }) {
   const { phase, meeting, media, joinedAt, leave, seatRef } = useCall();
   const { gridRef, seats } = useSeat(1);
+  const recorder = useRecording(code);
   const mine = seats[0];
 
   if (!meeting) return null;
@@ -53,6 +55,7 @@ export function Room() {
         <p className={styles.title}>
           <b>{meeting.title.join(' ')}</b>
           {joinedAt && <Elapsed since={joinedAt} />}
+          {recorder.recording && <span className={styles.recording}>Recording</span>}
         </p>
       </header>
 
@@ -93,8 +96,33 @@ export function Room() {
             shortcut="Ctrl E"
             compact
           />
+          <button
+            type="button"
+            className={styles.record}
+            aria-pressed={recorder.recording}
+            onClick={() => void (recorder.recording ? recorder.stop() : recorder.start())}
+          >
+            <RecordIcon />
+            <span className={styles.recordLabel}>
+              {recorder.recording && recorder.startedAt ? (
+                <>
+                  Stop recording <Elapsed since={recorder.startedAt.getTime()} />
+                </>
+              ) : (
+                'Record'
+              )}
+            </span>
+          </button>
         </div>
-        <button type="button" className={styles.leave} onClick={() => void leave()}>
+        <button
+          type="button"
+          className={styles.leave}
+          onClick={async () => {
+            // A running recording is saved before the call closes, never lost.
+            await recorder.stop();
+            await leave();
+          }}
+        >
           <LeaveIcon size={18} />
           <span>Leave</span>
         </button>

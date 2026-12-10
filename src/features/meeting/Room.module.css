@@ -46,6 +46,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+.recording {
+  color: var(--fg);
+}
+
+.record {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.record:hover,
+.record[aria-pressed='true'] {
+  color: var(--fg);
+}
+
 .grid {
   position: absolute;
   left: 24px;
@@ -120,6 +139,18 @@
 
   .toggles {
     gap: 8px;
+  }
+
+  .record {
+    padding: 14px;
+  }
+
+  .recordLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .leave {

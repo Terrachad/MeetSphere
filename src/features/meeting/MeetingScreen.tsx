@@ -45,6 +45,6 @@ export function MeetingScreen({ code, title, asGuest }: MeetingScreenProps) {
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
   if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
-  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room />;
+  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} />;
   return null;
 }
