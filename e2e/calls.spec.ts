@@ -261,7 +261,14 @@ test('a reaction rises on everyone’s screen, and a raised hand shows on your t
   await expect(host.getByRole('group', { name: 'Reactions' })).toHaveCount(0);
   await expect(stage(host)).toHaveAttribute('data-phase', 'room');
 
+  // A phone resizes the page as its keyboard or address bar moves; the tray stays open above its button.
   await host.getByRole('button', { name: 'React' }).click();
+  await host.setViewportSize({ width: 1891, height: 700 });
+  const tray = host.getByRole('group', { name: 'Reactions' });
+  await expect(tray).toBeVisible();
+  const [trayBox, buttonBox] = await Promise.all([tray.boundingBox(), host.getByRole('button', { name: 'React' }).boundingBox()]);
+  expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(buttonBox!.y);
+  await host.setViewportSize({ width: 1891, height: 884 });
   await host.getByRole('button', { name: 'Applause' }).click();
   await expect(host.locator('[data-reaction-from="you"]', { hasText: '👏' })).toBeAttached();
   await expect(guest.locator('[data-reaction-from]', { hasText: '👏' })).toBeAttached();

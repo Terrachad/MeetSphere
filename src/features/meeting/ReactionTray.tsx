@@ -25,17 +25,18 @@ type ReactionTrayProps = {
  * drawn at the top of the page, because your own camera frame sits above the room and would cover it.
  */
 export function ReactionTray({ onReact, handRaised, onHand }: ReactionTrayProps) {
-  // Where the tray opens: just above the button, measured as it opens.
+  // Where the tray opens: just above the button, measured as it opens and whenever the page resizes.
   const [anchor, setAnchor] = useState<{ left: number; bottom: number } | null>(null);
   const open = anchor !== null;
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const tray = useRef<HTMLDivElement>(null);
 
-  const setOpen = (next: boolean) => {
+  const measure = () => {
     const box = toggle.current?.getBoundingClientRect();
-    setAnchor(next && box ? { left: box.left, bottom: window.innerHeight - box.top } : null);
+    return box ? { left: box.left, bottom: window.innerHeight - box.top } : null;
   };
+  const setOpen = (next: boolean) => setAnchor(next ? measure() : null);
 
   useEffect(() => {
     if (!open) return;
@@ -43,12 +44,14 @@ export function ReactionTray({ onReact, handRaised, onHand }: ReactionTrayProps)
       const target = event.target as Node;
       if (!root.current?.contains(target) && !tray.current?.contains(target)) setAnchor(null);
     };
-    const close = () => setAnchor(null);
+    // A phone resizes the page as its keyboard or address bar moves, often right as the tray opens,
+    // so the tray follows its button rather than closing.
+    const follow = () => setAnchor((shown) => (shown ? measure() : null));
     document.addEventListener('pointerdown', closeIfOutside);
-    window.addEventListener('resize', close);
+    window.addEventListener('resize', follow);
     return () => {
       document.removeEventListener('pointerdown', closeIfOutside);
-      window.removeEventListener('resize', close);
+      window.removeEventListener('resize', follow);
     };
   }, [open]);
 
