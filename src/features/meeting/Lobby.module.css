@@ -2,6 +2,12 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-lobby);
+  display: flex;
+  flex-direction: column;
+  /* The wordmark's band stays clear; when the window is short, as with a phone keyboard up, the
+     lobby scrolls instead of sliding under it. */
+  padding: calc(var(--edge-top) + var(--wordmark-height) + 24px) var(--edge) 52px;
+  overflow-y: auto;
   animation: rise var(--t-lobby-in) var(--ease-settle) both;
 }
 
@@ -22,10 +28,8 @@
 }
 
 .foot {
-  position: absolute;
-  left: var(--edge);
-  right: var(--edge);
-  bottom: 52px;
+  position: relative;
+  margin-top: auto;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -95,10 +99,13 @@
 }
 
 @media (max-width: 640px) {
+  .lobby {
+    padding-bottom: 28px;
+  }
+
   .foot {
     flex-direction: column;
     align-items: stretch;
-    bottom: 28px;
   }
 
   .join {

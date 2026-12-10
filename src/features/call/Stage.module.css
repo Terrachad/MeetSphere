@@ -45,6 +45,13 @@
   display: flex;
 }
 
+/* With little height, as with a phone keyboard up, the note would sit on the lobby's own text. */
+@media (max-height: 560px) {
+  .stage[data-camera='off'][data-phase='lobby'] .cameraNote {
+    display: none;
+  }
+}
+
 .tag {
   position: absolute;
   left: 22px;
