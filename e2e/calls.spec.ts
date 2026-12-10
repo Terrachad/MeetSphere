@@ -128,6 +128,13 @@ test('the host can remove someone from the call', async ({ browser }) => {
   await expect(guest.getByText('The host removed you from the call.')).toBeVisible();
   await expect(guestTile).toHaveCount(0);
 
+  // Coming straight back doesn't work.
+  await guest.reload();
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await guest.keyboard.press('Enter');
+  await expect(guest.getByText('The host didn’t let you in.')).toBeVisible();
+  await expect(guestTile).toHaveCount(0);
+
   await host.close();
   await guest.close();
 });
@@ -437,6 +444,21 @@ test('a locked meeting keeps everyone new out, but not the people already in', a
   await expect(late.getByText('The host has locked this meeting.')).toBeVisible();
   await expect(tileOf(host, PEOPLE.oneWord)).toHaveCount(0);
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  // Once everyone has left, the host's next call starts unlocked.
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await host.getByRole('button', { name: 'Leave' }).click();
+  await expect(stage(host)).toHaveAttribute('data-phase', 'idle');
+  await host.goto(`/m/${code}`);
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  await host.keyboard.press('Enter');
+  await expect(host.getByRole('button', { name: 'React' })).toBeVisible();
+  await host.getByRole('button', { name: 'Host' }).click();
+  await expect(host.getByRole('switch', { name: /lock meeting/i })).toHaveAttribute('aria-checked', 'false');
+  await late.reload();
+  await expect(stage(late)).toHaveAttribute('data-phase', 'lobby');
+  await late.keyboard.press('Enter');
+  await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
 
   for (const page of [host, guest, late]) await page.close();
 });

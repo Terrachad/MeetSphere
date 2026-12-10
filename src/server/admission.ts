@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, ne } from 'drizzle-orm';
 import type { Database } from './db';
 import { meeting, meetingEntry, user } from './db/schema';
 import type { MeetingRecord } from './meetings';
@@ -72,6 +72,23 @@ export async function answer(db: Database, meetingId: string, userId: string, le
     .update(meetingEntry)
     .set({ status: letIn ? 'admitted' : 'refused' })
     .where(and(eq(meetingEntry.meetingId, meetingId), eq(meetingEntry.userId, userId), eq(meetingEntry.status, 'waiting')));
+}
+
+/**
+ * A new call in this meeting, when the host arrives to an empty one: unlocked, and nobody let in or
+ * turned away last time is remembered. People already waiting stay waiting; ask to join stays as set.
+ */
+export async function startAfresh(db: Database, meetingId: string): Promise<void> {
+  await db.update(meeting).set({ locked: false }).where(eq(meeting.id, meetingId));
+  await db.delete(meetingEntry).where(and(eq(meetingEntry.meetingId, meetingId), ne(meetingEntry.status, 'waiting')));
+}
+
+/** Someone the host took out of the call can't come back into it. */
+export async function turnAway(db: Database, meetingId: string, userId: string, now: Date): Promise<void> {
+  await db
+    .insert(meetingEntry)
+    .values({ meetingId, userId, status: 'refused', askedAt: now })
+    .onConflictDoUpdate({ target: [meetingEntry.meetingId, meetingEntry.userId], set: { status: 'refused' } });
 }
 
 export async function setRules(db: Database, meetingId: string, rules: { askToJoin?: boolean; locked?: boolean }): Promise<void> {

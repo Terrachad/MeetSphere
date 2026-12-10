@@ -2,6 +2,7 @@
 
 import { scheduleProblem, type ScheduleInput, type ScheduleProblem } from '@/lib/schedule-rules';
 import {
+  callIsEmpty,
   callsConfigured,
   createCallPass,
   endCall,
@@ -11,7 +12,7 @@ import {
   sendHostNotice,
   type CallPass,
 } from './calls';
-import { admissionOf, admit, answer, setRules, waitingFor, type Admission, type Knock } from './admission';
+import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
 import { getDb } from './db';
 import { createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
@@ -55,12 +56,20 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
   const meeting = await findMeeting(db, code);
   if (!meeting) return { error: 'not-found' };
   // Asking to join is what makes it a meeting you were in, whether or not calls are set up here.
-  if (!viewer.isGuest) await noteJoin(db, meeting.id, viewer.id, new Date());
-  if (!callsConfigured()) return { error: 'calls-off' };
-  const { admission, knocked } = await admit(db, meeting, viewer.id, new Date());
+  const now = new Date();
+  // Being let in is what makes it a meeting you were in, whether or not calls are set up here.
+  const noteVisit = () => (viewer.isGuest ? undefined : noteJoin(db, meeting.id, viewer.id, now));
+  if (!callsConfigured()) {
+    await noteVisit();
+    return { error: 'calls-off' };
+  }
+  // The host arriving to an empty call starts it afresh, so yesterday's lock or refusal doesn't linger.
+  if (viewer.id === meeting.hostId && (await callIsEmpty(code))) await startAfresh(db, meeting.id);
+  const { admission, knocked } = await admit(db, meeting, viewer.id, now);
   // The host hears a knock at once, rather than finding out on their own next look.
   if (knocked) await sendHostNotice(code, { knock: true }, [meeting.hostId]).catch(() => undefined);
   if (admission !== 'in') return { error: admission };
+  await noteVisit();
   return createCallPass(viewer, code);
 }
 
@@ -116,7 +125,16 @@ export async function muteParticipant(code: string, identity: string): Promise<H
 }
 
 export async function removeParticipant(code: string, identity: string): Promise<HostResult> {
-  return asHost(code, () => removeFromCall(code, identity));
+  return asHost(code, async (_host, meeting) => {
+    await turnAway(await getDb(), meeting.id, identity, new Date());
+    await removeFromCall(code, identity);
+  });
+}
+
+/** The meeting's rules as they are now, for the host's menu. */
+export async function currentRules(code: string): Promise<{ askToJoin: boolean; locked: boolean } | null> {
+  const hosted = await hostedMeeting(code);
+  return hosted ? { askToJoin: hosted.meeting.askToJoin, locked: hosted.meeting.locked } : null;
 }
 
 export async function muteEveryone(code: string): Promise<HostResult> {

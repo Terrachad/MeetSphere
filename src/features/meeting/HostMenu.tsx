@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { lowerEveryHand, muteEveryone, setMeetingRules } from '@/server/meeting-actions';
+import { currentRules, lowerEveryHand, muteEveryone, setMeetingRules } from '@/server/meeting-actions';
 import type { MeetingRules } from './Room';
 import styles from './HostMenu.module.css';
 
@@ -23,6 +23,8 @@ export function HostMenu({ code, rules, onRules, handsUp }: HostMenuProps) {
   const setOpen = (next: boolean) => {
     const box = toggle.current?.getBoundingClientRect();
     setAnchor(next && box ? { top: box.bottom + 10, right: window.innerWidth - box.right } : null);
+    // A fresh call may have reset the rules since this page loaded, so the menu shows them as they are now.
+    if (next) void currentRules(code).then((now) => now && onRules(now)).catch(() => undefined);
   };
 
   useEffect(() => {

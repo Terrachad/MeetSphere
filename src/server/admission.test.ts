@@ -2,7 +2,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { admissionOf, admit, answer, setRules, waitingFor } from './admission';
+import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor } from './admission';
 import type { Database } from './db';
 import { schema, user } from './db/schema';
 import { createMeeting, findMeeting } from './meetings';
@@ -80,6 +80,31 @@ describe('admission', () => {
     await setRules(db, meeting.id, { askToJoin: false });
     expect(await admissionOf(db, await rules(), guest)).toBe('in');
     expect((await admit(db, await rules(), guest, now)).admission).toBe('in');
+  });
+
+  it('starts a new call unlocked and forgetting who was let in or refused, but keeps who is waiting', async () => {
+    const meeting = await rules();
+    const refused = await addPerson(db, 'Refused');
+    const waiting = await addPerson(db, 'Waiting');
+    await setRules(db, meeting.id, { askToJoin: true });
+    await admit(db, await rules(), refused, now);
+    await answer(db, meeting.id, refused, false);
+    await admit(db, await rules(), waiting, now);
+    await setRules(db, meeting.id, { locked: true });
+
+    await startAfresh(db, meeting.id);
+    expect((await rules()).locked).toBe(false);
+    expect((await rules()).askToJoin).toBe(true);
+    expect(await waitingFor(db, meeting.id)).toEqual([{ id: waiting, name: 'Waiting' }]);
+    expect((await admit(db, await rules(), refused, now)).admission).toBe('waiting');
+  });
+
+  it('keeps someone taken out of the call from coming back into it', async () => {
+    const meeting = await rules();
+    const guest = await addPerson(db, 'Mei');
+    await admit(db, await rules(), guest, now);
+    await turnAway(db, meeting.id, guest, now);
+    expect((await admit(db, await rules(), guest, now)).admission).toBe('refused');
   });
 
   it('only answers someone who is waiting', async () => {
