@@ -116,6 +116,28 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     window.setTimeout(() => setReactions((shown) => shown.filter((item) => item.key !== key)), REACTION_SHOWN_MS);
   }, []);
 
+  const sharing = useRef<{ track: MediaStreamTrack; publication: LocalTrackPublication } | null>(null);
+  const stopSharing = useCallback(() => {
+    const current = sharing.current;
+    if (!current) return;
+    sharing.current = null;
+    if (current.publication.track) quietly(roomRef.current?.localParticipant.unpublishTrack(current.publication.track));
+    current.track.stop();
+    setYourScreen(null);
+  }, []);
+
+  /** Clears everything about the call that just ended, however it ended. */
+  const forget = useCallback(() => {
+    stopSharing();
+    roomRef.current = null;
+    published.current = {};
+    yourState.current = NOTHING_TO_SAY;
+    setPeople([]);
+    setStates(new Map());
+    setYourHand(false);
+    setReactions([]);
+  }, [stopSharing]);
+
   const refreshPeople = useCallback(() => {
     const room = roomRef.current;
     setPeople(room ? [...room.remoteParticipants.values()].map(describe) : []);
@@ -131,14 +153,14 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       }
 
       setStatus('connecting');
-      const room = new Room({ adaptiveStream: true, dynacast: true });
+      // Your camera and mic belong to the page, not the call: when the host ends the meeting they stay on
+      // until you leave, rather than going dark under a toggle that still says on.
+      const room = new Room({ adaptiveStream: true, dynacast: true, stopLocalTrackOnUnpublish: false });
       roomRef.current = room;
       for (const event of PEOPLE_EVENTS) room.on(event, refreshPeople);
       room.on(RoomEvent.Disconnected, (reason) => {
         if (roomRef.current !== room) return; // we left on purpose
-        roomRef.current = null;
-        published.current = {};
-        setPeople([]);
+        forget();
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
       });
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
@@ -188,18 +210,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'failed';
       }
     },
-    [onMutedByHost, refreshPeople, show],
+    [forget, onMutedByHost, refreshPeople, show],
   );
-
-  const sharing = useRef<{ track: MediaStreamTrack; publication: LocalTrackPublication } | null>(null);
-  const stopSharing = useCallback(() => {
-    const current = sharing.current;
-    if (!current) return;
-    sharing.current = null;
-    if (current.publication.track) quietly(roomRef.current?.localParticipant.unpublishTrack(current.publication.track));
-    current.track.stop();
-    setYourScreen(null);
-  }, []);
 
   /** Shares a screen, window or tab the person picks. Stopping from the browser's own bar ends it too. */
   const shareScreen = useCallback(async () => {
@@ -221,18 +233,11 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
 
   /** Leaves the call. Your own tracks keep running; the camera is released by whoever owns it. */
   const disconnect = useCallback(() => {
-    stopSharing();
     const room = roomRef.current;
-    roomRef.current = null;
-    published.current = {};
-    yourState.current = NOTHING_TO_SAY;
-    setPeople([]);
-    setStates(new Map());
-    setYourHand(false);
-    setReactions([]);
+    forget();
     setStatus('solo');
     quietly(room?.disconnect(false));
-  }, [stopSharing]);
+  }, [forget]);
 
   /** Tells everyone in the call what changed about you. */
   const tell = useCallback((change: Partial<PersonState>) => {

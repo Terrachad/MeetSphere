@@ -132,14 +132,29 @@ test('the host can remove someone from the call', async ({ browser }) => {
   await guest.close();
 });
 
-test('ending the meeting for everyone takes a second click', async ({ browser }) => {
+test('ending the meeting for everyone takes a second click, then the host goes home', async ({ browser }) => {
   const { host, guest } = await hostAndGuest(browser);
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  await guest.getByRole('button', { name: 'React' }).click();
+  await guest.getByRole('button', { name: 'Raise hand' }).click();
   await host.getByRole('button', { name: 'End for everyone' }).click();
   await expect(guest.getByText('The host ended the meeting.')).toHaveCount(0);
   await host.getByRole('button', { name: 'Click again to end it for everyone' }).click();
 
   await expect(guest.getByText('The host ended the meeting.')).toBeVisible();
+  await expect(stage(host)).toHaveAttribute('data-phase', 'idle');
+  await expect(host).toHaveURL(/\/$/);
+
+  // The call is over, but the guest's camera is still theirs until they leave, and nothing of the call stays.
+  const cameraLive = () =>
+    guest.evaluate(() =>
+      [...document.querySelectorAll('video')].some((video) =>
+        (video.srcObject as MediaStream | null)?.getVideoTracks().some((track) => track.readyState === 'live'),
+      ),
+    );
+  expect(await cameraLive()).toBe(true);
+  await expect(guest.getByText('Hand raised')).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Record' })).toHaveCount(0);
 
   await host.close();
   await guest.close();

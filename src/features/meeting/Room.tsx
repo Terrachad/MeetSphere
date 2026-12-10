@@ -27,6 +27,11 @@ const STATUS_LINE: Partial<Record<CallStatus, string>> = {
   ended: 'The host ended the meeting.',
 };
 
+const YOU_ENDED = 'You ended the meeting for everyone.';
+
+/** The call is over for you, though you are still on the page. */
+const OVER: CallStatus[] = ['replaced', 'removed', 'ended'];
+
 const CONFIRM_FOR_MS = 3000;
 
 function Elapsed({ since }: { since: number }) {
@@ -77,8 +82,8 @@ function useRemoteVoices(levelOf: (id: string) => number) {
   };
 }
 
-/** Ending a meeting for everyone takes a second click, so it can't happen by accident. */
-function EndForEveryone({ code }: { code: string }) {
+/** Ending a meeting for everyone takes a second click, so it can't happen by accident. Then you leave too. */
+function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promise<void> }) {
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!asking) return;
@@ -89,7 +94,13 @@ function EndForEveryone({ code }: { code: string }) {
     <button
       type="button"
       className={styles.end}
-      onClick={() => (asking ? void endMeetingForEveryone(code).catch(() => undefined) : setAsking(true))}
+      onClick={() =>
+        asking
+          ? void endMeetingForEveryone(code)
+              .then(onEnded)
+              .catch(() => undefined)
+          : setAsking(true)
+      }
     >
       {asking ? 'Click again to end it for everyone' : 'End for everyone'}
     </button>
@@ -180,6 +191,12 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
     return seats[index] ? { rect: seats[index], cameraOn: others[index]!.cameraOn } : null;
   };
 
+  // A running recording is saved before the call closes, never lost.
+  const leaveRoom = async () => {
+    await recorder.stop();
+    await leave();
+  };
+
   if (!meeting) return null;
   const hasMic = Boolean(media.stream?.getAudioTracks().length);
   const hasCamera = Boolean(media.stream?.getVideoTracks().length);
@@ -228,7 +245,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         )}
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
-            {STATUS_LINE[call.status] ??
+            {(isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
               recorder.notice ??
               (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '')}
           </p>
@@ -275,7 +292,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
               <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
             </button>
           )}
-          {(canRecord || recorder.recording) && (
+          {((canRecord && !OVER.includes(call.status)) || recorder.recording) && (
             <button
               type="button"
               className={styles.record}
@@ -295,16 +312,10 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             </button>
           )}
         </div>
-        {isHost && call.status === 'connected' && others.length > 0 && <EndForEveryone code={code} />}
-        <button
-          type="button"
-          className={styles.leave}
-          onClick={async () => {
-            // A running recording is saved before the call closes, never lost.
-            await recorder.stop();
-            await leave();
-          }}
-        >
+        {isHost && call.status === 'connected' && others.length > 0 && (
+          <EndForEveryone code={code} onEnded={leaveRoom} />
+        )}
+        <button type="button" className={styles.leave} onClick={() => void leaveRoom()}>
           <LeaveIcon size={18} />
           <span>Leave</span>
         </button>
