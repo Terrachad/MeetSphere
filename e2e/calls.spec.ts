@@ -490,7 +490,7 @@ test('pop out floats the call in a small window, whose mic switch works', async 
   await guest.close();
 });
 
-test('blurring the background works in the lobby and mid-call, and the other side keeps a live picture', async ({ browser }) => {
+test('blurring the background works in the lobby and on and off mid-call, and the other side keeps a moving picture', async ({ browser }) => {
   test.setTimeout(180_000);
   const host = await (await browser.newContext()).newPage();
   await signUp(host, PEOPLE.latin);
@@ -509,13 +509,23 @@ test('blurring the background works in the lobby and mid-call, and the other sid
   await expect(stage(host)).toHaveAttribute('data-phase', 'room', { timeout: 60_000 });
   const code = meetingCodeFrom(host);
   const guest = await aThirdPerson(browser, code, PEOPLE.cyrillic);
-  const hostSeenByGuest = tileOf(guest, PEOPLE.latin);
-  const playing = () => hostSeenByGuest.locator('video').evaluate((video: HTMLVideoElement) => video.videoWidth > 0 && !video.paused);
-  await expect.poll(playing, { timeout: 60_000 }).toBe(true);
+  // The guest's picture of the host keeps getting new frames, so it is live rather than a frozen one.
+  const hostSeenByGuest = tileOf(guest, PEOPLE.latin).locator('video');
+  const framesSeen = () => hostSeenByGuest.evaluate((video: HTMLVideoElement) => video.getVideoPlaybackQuality().totalVideoFrames);
+  const keepsMoving = async () => {
+    const before = await framesSeen();
+    await guest.waitForTimeout(2000);
+    return (await framesSeen()) > before;
+  };
+  await expect.poll(keepsMoving, { timeout: 60_000 }).toBe(true);
 
   await host.getByRole('button', { name: /blur on/i }).click();
   await expect.poll(shownTrack, { timeout: 30_000 }).toBe(camera);
-  await expect.poll(playing, { timeout: 30_000 }).toBe(true);
+  await expect.poll(keepsMoving, { timeout: 30_000 }).toBe(true);
+
+  await host.getByRole('button', { name: /blur off/i }).click();
+  await expect.poll(shownTrack, { timeout: 30_000 }).not.toBe(camera);
+  await expect.poll(keepsMoving, { timeout: 60_000 }).toBe(true);
 
   await host.close();
   await guest.close();
