@@ -21,25 +21,31 @@ const client = new S3Client({
 
 const origins = [...new Set(['http://localhost:3100', 'http://localhost:3102', BETTER_AUTH_URL].filter(Boolean))];
 
-await client.send(
-  new PutBucketLifecycleConfigurationCommand({
-    Bucket: R2_BUCKET,
-    LifecycleConfiguration: {
-      Rules: [
-        { ID: 'delete-old-recordings', Status: 'Enabled', Filter: { Prefix: 'recordings/' }, Expiration: { Days: KEEP_DAYS } },
-        { ID: 'clear-abandoned-uploads', Status: 'Enabled', Filter: { Prefix: '' }, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 } },
-      ],
-    },
-  }),
-);
+const lifecycle = new PutBucketLifecycleConfigurationCommand({
+  Bucket: R2_BUCKET,
+  LifecycleConfiguration: {
+    Rules: [
+      { ID: 'delete-old-recordings', Status: 'Enabled', Filter: { Prefix: 'recordings/' }, Expiration: { Days: KEEP_DAYS } },
+      { ID: 'clear-abandoned-uploads', Status: 'Enabled', Filter: { Prefix: '' }, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 } },
+    ],
+  },
+});
 
-await client.send(
-  new PutBucketCorsCommand({
-    Bucket: R2_BUCKET,
-    CORSConfiguration: {
-      CORSRules: [{ AllowedOrigins: origins, AllowedMethods: ['PUT', 'GET', 'HEAD'], AllowedHeaders: ['content-type'], MaxAgeSeconds: 3600 }],
-    },
-  }),
-);
+const corsRules = [{ AllowedOrigins: origins, AllowedMethods: ['PUT', 'GET', 'HEAD'], AllowedHeaders: ['content-type'], MaxAgeSeconds: 3600 }];
+const cors = new PutBucketCorsCommand({ Bucket: R2_BUCKET, CORSConfiguration: { CORSRules: corsRules } });
 
-console.log(`Bucket set up: recordings are deleted after ${KEEP_DAYS} days; uploads allowed from ${origins.join(', ')}.`);
+try {
+  await client.send(lifecycle);
+  await client.send(cors);
+  console.log(`Bucket set up: recordings are deleted after ${KEEP_DAYS} days; uploads allowed from ${origins.join(', ')}.`);
+} catch (error) {
+  if (error?.name !== 'AccessDenied') throw error;
+  // An "Object Read & Write" token, the safer kind for the app, can't change bucket settings.
+  console.log(`This key can store files but not change the bucket's settings. Set them once in the Cloudflare dashboard:
+
+  R2 -> ${R2_BUCKET} -> Settings -> CORS Policy -> Add CORS policy, paste:
+${JSON.stringify(corsRules, null, 2).replace(/^/gm, '    ')}
+
+  R2 -> ${R2_BUCKET} -> Settings -> Object lifecycle rules -> Add rule:
+    name "delete-old-recordings", prefix "recordings/", delete objects ${KEEP_DAYS} days after upload.`);
+}
