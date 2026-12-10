@@ -87,8 +87,8 @@
 
 .grid {
   position: absolute;
-  left: 24px;
-  right: 24px;
+  left: var(--edge);
+  right: var(--edge);
   top: 104px;
   bottom: 120px;
 }
