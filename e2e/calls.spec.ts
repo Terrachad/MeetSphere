@@ -155,3 +155,31 @@ test('only the host gets host controls', async ({ browser }) => {
   await host.close();
   await guest.close();
 });
+
+test('a shared screen takes the main space for everyone, and stopping gives it back', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  // Headless Chrome has no screen picker, so the test hands over a drawn canvas as the "screen".
+  await guest.evaluate(() => {
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+      const context = canvas.getContext('2d')!;
+      setInterval(() => {
+        context.fillStyle = '#333';
+        context.fillRect(0, 0, 1280, 720);
+      }, 100);
+      return canvas.captureStream(10);
+    };
+  });
+
+  await guest.getByRole('button', { name: 'Share screen' }).click();
+  await expect(guest.getByText('Your screen')).toBeVisible();
+  await expect(host.getByText(`${PEOPLE.cyrillic}’s screen`)).toBeVisible();
+  await expect.poll(() => pointDistanceTo(host, LANDING)).toBeLessThan(1.5);
+
+  await guest.getByRole('button', { name: 'Stop sharing' }).click();
+  await expect(host.getByText(`${PEOPLE.cyrillic}’s screen`)).toHaveCount(0);
+  await expect.poll(() => pointDistanceTo(host, LANDING)).toBeLessThan(1.5);
+
+  await host.close();
+  await guest.close();
+});
