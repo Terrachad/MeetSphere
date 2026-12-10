@@ -100,7 +100,10 @@
   transform: translateX(3px);
 }
 
+/* Hangs below the line, so the field stays where it was when a reason appears. */
 .error {
+  position: absolute;
+  top: 100%;
   margin: 10px 0 0;
   font-size: 14px;
 }
