@@ -52,8 +52,26 @@
   }
 }
 
+/* In the room your picture gets the same shade as everyone's, arriving with your name. */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--tile-shade);
+  opacity: 0;
+  transition: opacity var(--t-tag-in) var(--ease-fade);
+}
+
+.stage[data-phase='joining'][data-camera='on']::after,
+.stage[data-phase='room'][data-camera='on']::after {
+  opacity: 1;
+  transition-delay: var(--t-tag-in-delay);
+}
+
 .tag {
   position: absolute;
+  z-index: 1;
   left: 22px;
   bottom: 20px;
   max-width: calc(100% - 44px);

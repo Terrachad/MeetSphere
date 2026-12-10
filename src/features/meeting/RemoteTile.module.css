@@ -31,8 +31,17 @@
   display: none;
 }
 
+.tile[data-camera='on']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--tile-shade);
+}
+
 .tag {
   position: absolute;
+  z-index: 1;
   left: 22px;
   bottom: 20px;
   max-width: calc(100% - 44px);
@@ -47,6 +56,7 @@
 
 .corner {
   position: absolute;
+  z-index: 1;
   right: 18px;
   top: 14px;
   display: flex;
