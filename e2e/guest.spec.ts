@@ -1,0 +1,50 @@
+import { expect, test, type Browser } from '@playwright/test';
+import { PEOPLE } from './fixtures';
+import { LANDING, meetingCodeFrom, pointDistanceTo, signUp, stage, startAndJoin } from './helpers';
+
+async function hostAMeeting(browser: Browser) {
+  const host = await browser.newPage();
+  await signUp(host);
+  await startAndJoin(host);
+  return { host, code: meetingCodeFrom(host) };
+}
+
+test('with only a link, a guest sees their camera first, gives a name, and joins', async ({ browser }) => {
+  const { host, code } = await hostAMeeting(browser);
+  const guest = await browser.newPage();
+
+  await guest.goto(`/m/${code}`);
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i);
+
+  await guest.getByRole('button', { name: /join/i }).click();
+  await expect(guest.getByRole('alert').filter({ hasText: 'Add your name to join.' })).toBeVisible();
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+
+  await guest.getByLabel(/your name/i).fill(PEOPLE.cyrillic);
+  await guest.keyboard.press('Enter');
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'room');
+  await expect(stage(guest)).toContainText('Олена');
+  expect(await pointDistanceTo(guest, LANDING)).toBeLessThan(1.5);
+
+  await host.close();
+  await guest.close();
+});
+
+test('a guest can’t host: Start and Your room ask them to sign in', async ({ browser }) => {
+  const { host, code } = await hostAMeeting(browser);
+  const guest = await browser.newPage();
+  await guest.goto(`/m/${code}`);
+  await guest.getByLabel(/your name/i).fill(PEOPLE.oneWord);
+  await guest.keyboard.press('Enter');
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'room');
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await expect(guest).toHaveURL(/\/$/);
+
+  await expect(guest.getByRole('navigation', { name: 'Account' })).toContainText('Sign in');
+  await guest.goto('/room');
+  await expect(guest).toHaveURL(/\/sign-in\?next=%2Froom/);
+
+  await host.close();
+  await guest.close();
+});

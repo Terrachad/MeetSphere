@@ -6,7 +6,9 @@ import { Lobby } from './Lobby';
 import { Room } from './Room';
 import styles from './MeetingScreen.module.css';
 
-export function MeetingScreen({ code, title }: { code: string; title: [string, string] }) {
+type MeetingScreenProps = { code: string; title: [string, string]; asGuest: boolean };
+
+export function MeetingScreen({ code, title, asGuest }: MeetingScreenProps) {
   const { phase, meeting, open, join, leave, media } = useCall();
 
   // Arriving straight from a link opens the camera here. Once per visit, so leaving does not reopen it.
@@ -20,7 +22,8 @@ export function MeetingScreen({ code, title }: { code: string; title: [string, s
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLInputElement;
-      if (event.key === 'Enter' && phase === 'lobby' && !typing) {
+      // A guest's Enter belongs to the name field, which joins once a name is there.
+      if (event.key === 'Enter' && phase === 'lobby' && !typing && !asGuest) {
         event.preventDefault();
         void join();
       } else if (event.key === 'Escape' && phase === 'lobby') {
@@ -35,13 +38,13 @@ export function MeetingScreen({ code, title }: { code: string; title: [string, s
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, join, leave, media]);
+  }, [phase, join, leave, media, asGuest]);
 
   if (phase === 'opening' && !meeting) return null;
   if (phase === 'opening') {
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
-  if (phase === 'lobby') return <Lobby />;
+  if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
   if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room />;
   return null;
 }

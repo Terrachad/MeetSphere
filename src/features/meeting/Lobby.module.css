@@ -111,3 +111,50 @@
     display: none;
   }
 }
+
+.guest {
+  margin-top: 22px;
+  width: min(460px, 100%);
+}
+
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nameField span {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.nameField[data-missing='true'] input {
+  border-color: #fff;
+}
+
+.missing {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.nameField input {
+  padding: 6px 0 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+  outline: none;
+  font-size: 24px;
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.nameField input:focus {
+  border-color: #fff;
+}
+
+.account {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.account a {
+  color: #fff;
+}

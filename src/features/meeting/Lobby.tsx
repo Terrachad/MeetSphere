@@ -1,24 +1,73 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
 import { CameraIcon, CameraOffIcon, MicIcon, MicOffIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
+import { authClient } from '@/lib/auth-client';
 import styles from './Lobby.module.css';
 
-export function Lobby() {
-  const { meeting, media, join, bindVoice } = useCall();
+const GUEST_NAME_MAX = 60;
+
+export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
+  const router = useRouter();
+  const { meeting, media, join, bindVoice, setGuestName } = useCall();
+  const [name, setName] = useState('');
+  const [nameMissing, setNameMissing] = useState(false);
   if (!meeting) return null;
 
   const hasMic = Boolean(media.stream?.getAudioTracks().length);
   const hasCamera = Boolean(media.stream?.getVideoTracks().length);
 
+  const enter = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!asGuest) return void join();
+    const guest = name.trim();
+    if (!guest) return setNameMissing(true);
+    // The tag shows the name at once; the temporary account is made while the frame moves.
+    setGuestName(guest);
+    void (async () => {
+      await authClient.signIn.anonymous();
+      await authClient.updateUser({ name: guest });
+      router.refresh();
+    })();
+    await join();
+  };
+
   return (
     <section className={styles.lobby} aria-label="Before you join">
-      <div className={styles.foot}>
+      <form className={styles.foot} onSubmit={enter} noValidate>
         <div className={styles.about}>
           <NameTag lines={meeting.title} size="large" as="h1" voiceRef={bindVoice} />
           <p className={styles.hint}>Only you can see this.</p>
+          {asGuest && (
+            <div className={styles.guest}>
+              <label className={styles.nameField} data-missing={nameMissing}>
+                <span>Your name, as people here will see it</span>
+                <input
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setNameMissing(false);
+                  }}
+                  maxLength={GUEST_NAME_MAX}
+                  autoComplete="name"
+                  autoFocus
+                />
+              </label>
+              {nameMissing && (
+                <p className={styles.missing} role="alert">
+                  Add your name to join.
+                </p>
+              )}
+              <p className={styles.account}>
+                Have an account? <Link href={`/sign-in?next=${encodeURIComponent(`/m/${code}`)}`}>Sign in</Link>
+              </p>
+            </div>
+          )}
           <div className={styles.toggles}>
             <ToggleButton
               label="Mic"
@@ -40,11 +89,11 @@ export function Lobby() {
             />
           </div>
         </div>
-        <button type="button" className={styles.join} onClick={() => void join()}>
+        <button type="submit" className={styles.join}>
           <span>Join</span>
           <kbd>Enter</kbd>
         </button>
-      </div>
+      </form>
     </section>
   );
 }

@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
-import { useCall, type Viewer } from '@/features/call/CallProvider';
+import { useCall } from '@/features/call/CallProvider';
 import { authClient } from '@/lib/auth-client';
 import { parseMeetingCode } from '@/lib/meeting-code';
 import { startInstantMeeting } from '@/server/meeting-actions';
+import type { Viewer } from '@/server/session';
 import { Clock } from './Clock';
 import styles from './Home.module.css';
 
@@ -20,12 +21,13 @@ async function newMeetingCode(): Promise<string> {
 
 export function Home({ viewer }: { viewer: Viewer | null }) {
   const router = useRouter();
+  const member = viewer && !viewer.isGuest ? viewer : null;
   const { phase, open } = useCall();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
 
   const startMeeting = () => {
-    if (!viewer) return router.push('/sign-in?next=/');
+    if (!member) return router.push('/sign-in?next=/');
     // The meeting is created while the camera prompt is up, so the server never holds up the opening.
     void open({ title: ['New', 'meeting'], code: newMeetingCode() });
   };
@@ -45,10 +47,10 @@ export function Home({ viewer }: { viewer: Viewer | null }) {
   return (
     <main className={styles.home} data-leaving={phase !== 'idle' && phase !== 'opening'}>
       <nav className={styles.account} aria-label="Account">
-        {viewer ? (
+        {member ? (
           <>
             <Link href="/room">Your room</Link>
-            <span className={styles.name}>{viewer.name}</span>
+            <span className={styles.name}>{member.name}</span>
             <button type="button" onClick={() => void signOut()}>
               Sign out
             </button>

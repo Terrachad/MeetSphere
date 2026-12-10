@@ -26,22 +26,26 @@ test('a wrong password is answered plainly', async ({ page }) => {
   await expect(page.locator('form').getByRole('alert')).toHaveText('That email and password don’t match.');
 });
 
-test('a meeting link opened while signed out comes back to that meeting after sign-in', async ({ page, browser }) => {
+test('from a meeting’s lobby, signing in comes back to that meeting', async ({ page, browser }) => {
   await signUp(page);
   await startAndJoin(page);
   const code = meetingCodeFrom(page);
 
-  const guest = await browser.newPage();
-  await guest.goto(`/m/${code}`);
-  await expect(guest).toHaveURL(/\/sign-in\?next=/);
-  await guest.getByRole('link', { name: 'Create an account' }).click();
-  await guest.getByLabel(/your name/i).fill(PEOPLE.oneWord);
-  await guest.getByLabel('Email').fill(`guest-${Date.now()}@meetsphere.test`);
-  await guest.getByLabel(/password/i).fill(TEST_PASSWORD);
-  await guest.getByRole('button', { name: /create/i }).click();
-  await expect(guest).toHaveURL(new RegExp(`/m/${code}$`));
-  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
-  await guest.close();
+  const visitor = await browser.newPage();
+  await visitor.goto(`/m/${code}`);
+  await expect(stage(visitor)).toHaveAttribute('data-phase', 'lobby');
+  await visitor.getByRole('link', { name: 'Sign in' }).click();
+  await expect(visitor).toHaveURL(/\/sign-in\?next=/);
+  await expect(stage(visitor)).toHaveAttribute('data-phase', 'idle');
+  await visitor.getByRole('link', { name: 'Create an account' }).click();
+  await visitor.getByLabel(/your name/i).fill(PEOPLE.oneWord);
+  await visitor.getByLabel('Email').fill(`member-${Date.now()}@meetsphere.test`);
+  await visitor.getByLabel(/password/i).fill(TEST_PASSWORD);
+  await visitor.getByRole('button', { name: /create/i }).click();
+  await expect(visitor).toHaveURL(new RegExp(`/m/${code}$`));
+  await expect(stage(visitor)).toHaveAttribute('data-phase', 'lobby');
+  await expect(visitor.getByLabel(/your name/i)).toHaveCount(0);
+  await visitor.close();
 });
 
 for (const [kind, name] of Object.entries(PEOPLE)) {

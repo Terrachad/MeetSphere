@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NameTag } from '@/components/NameTag';
 import { splitName } from '@/lib/names';
+import type { Viewer } from '@/server/session';
 import { WORDMARK } from '@/components/wordmark-geometry';
 import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
 import { flyAlongArc } from './point-flight';
@@ -15,7 +16,6 @@ export type Phase = 'idle' | 'opening' | 'lobby' | 'joining' | 'room' | 'leaving
 export type Meeting = { title: [string, string] };
 /** The code may still be on its way from the server while the camera opens. */
 export type MeetingRequest = Meeting & { code: string | Promise<string> };
-export type Viewer = { id: string; name: string };
 
 type CallContextValue = {
   phase: Phase;
@@ -24,10 +24,12 @@ type CallContextValue = {
   joinedAt: number | null;
   open: (request: MeetingRequest) => Promise<void>;
   join: () => Promise<void>;
-  leave: () => Promise<void>;
+  leave: (options?: { goHome?: boolean }) => Promise<void>;
   bindVoice: (element: HTMLElement | null) => void;
   seatRef: (element: HTMLElement | null) => void;
   wordmarkRef: (element: HTMLImageElement | null) => void;
+  /** A guest's name, shown on their tag before their temporary account exists. */
+  setGuestName: (name: string) => void;
 };
 
 const CallContext = createContext<CallContextValue | null>(null);
@@ -74,6 +76,8 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   }, []);
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
+  const [guestName, setGuestName] = useState<string | null>(null);
+  const yourName = viewer?.name ?? guestName;
 
   const wordmarkEl = useRef<HTMLImageElement | null>(null);
   const stageEl = useRef<HTMLDivElement | null>(null);
@@ -176,7 +180,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     if (pointEl.current) pointEl.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
   }, []);
 
-  const leave = useCallback(async () => {
+  const leave = useCallback(async ({ goHome = true }: { goHome?: boolean } = {}) => {
     const was = phaseRef.current;
     if (was === 'idle' || was === 'leaving') return;
     setPhase('leaving');
@@ -202,7 +206,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     setMeeting(null);
     setJoinedAt(null);
     setPhase('idle');
-    if (window.location.pathname !== '/') router.push('/');
+    if (goHome && window.location.pathname !== '/') router.push('/');
   }, [flyPoint, media, ms, placePoint, router, setPhase]);
 
   const open = useCallback(
@@ -322,12 +326,12 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     return () => window.removeEventListener('resize', reseat);
   }, [seatPoint]);
 
-  // Browser Back from a meeting to Home ends the call.
+  // Leaving a meeting's page any other way (Back, a link to sign in) ends the call where you are going.
   const lastPath = useRef(pathname);
   useEffect(() => {
     const cameFromMeeting = lastPath.current.startsWith('/m/');
     lastPath.current = pathname;
-    if (pathname === '/' && cameFromMeeting && phaseRef.current !== 'idle') void leave();
+    if (cameFromMeeting && !pathname.startsWith('/m/') && phaseRef.current !== 'idle') void leave({ goHome: false });
   }, [pathname, leave]);
 
   useEffect(() => {
@@ -335,7 +339,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   }, [media.stream]);
 
   const value = useMemo<CallContextValue>(
-    () => ({ phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef }),
+    () => ({ phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, setGuestName }),
     [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef],
   );
 
@@ -353,7 +357,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       >
         <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
         <p className={styles.cameraNote}>{cameraNote}</p>
-        <NameTag lines={viewer ? splitName(viewer.name) : ['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
+        <NameTag lines={yourName ? splitName(yourName) : ['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />
     </CallContext.Provider>
