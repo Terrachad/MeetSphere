@@ -72,6 +72,8 @@ Cloudflare R2 has no spending cap, so the app keeps recordings inside its free p
 
 On a phone held upright, tiles take the shape of the space they get (from 16:9 down to 9:16), so one person fills the screen instead of a letterboxed strip. The page resizes to the space above the on-screen keyboard (`interactive-widget=resizes-content`), and the lobby keeps your name and Join on screen together while you type. These were checked on a Redmi Note 9S.
 
+People in a call tell each other small things over LiveKit's data channel: whether they are recording or have a hand up (one state per person, sent whole on every change and again to anyone who joins later), and reactions. Everyone can send data, so every message is checked against its format in `src/features/call/signals.ts`, and only the five offered reactions are shown.
+
 Recording happens in the browser: the whole room, every tile in the same layout as on screen and any shared screen, is drawn into a canvas at 30 frames a second, paced by a worker so a hidden tab keeps recording. Every voice is mixed in, and everyone in the call is told who is recording. The file is saved with `MediaRecorder` as MP4 where the browser supports it, WebM otherwise.
 
 ## Status
@@ -81,6 +83,7 @@ Works now:
 - Accounts with email and password, and guests who join a meeting with just a name
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving
 - Screen sharing, shown whole in the main space with everyone else in a column beside it
+- Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
 - Host controls: mute someone, remove someone, end the meeting for everyone (with a second click)
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
@@ -90,4 +93,4 @@ Works now:
 - A Recordings page to play and delete them
 - Phones: full-height tiles, forms that stay above the keyboard
 
-Next: reactions, then deploying to Vercel with Neon.
+Next: deploying to Vercel with Neon.
