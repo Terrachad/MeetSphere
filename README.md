@@ -32,7 +32,7 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `BETTER_AUTH_URL` | The site's public address, once it is deployed. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google" on the sign-in page. |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Calls between people. Empty: the room holds only you. |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Uploading recordings, once it is wired. Until then they are saved to your computer. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Recordings kept in your bucket. Run `npm run r2:setup` once after filling them in. Empty: recordings are saved to your computer. |
 
 | Script | What it does |
 |---|---|
@@ -42,6 +42,7 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `npm run test:calls` | Two-person call tests against the LiveKit project in `.env` (port 3102, local database); each run uses a few minutes of its free plan |
 | `npm run db:generate` | A new migration after a schema change |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
+| `npm run r2:setup` | Tell the R2 bucket to delete recordings after 30 days and to accept uploads from the app |
 | `npm run build` | Production build |
 
 ## Layout
@@ -67,6 +68,8 @@ Starting a meeting creates it on the server while the camera prompt is still ope
 
 Calls go through LiveKit. The server hands out a one-hour pass for one meeting when someone joins; the client publishes the camera and mic the lobby already opened, so the same picture continues into the call. The point leaves the wordmark only once the connection is up.
 
+Cloudflare R2 has no spending cap, so the app keeps recordings inside its free plan. The limits live in `src/lib/recording-rules.ts`: 8 GB stored in all, 1 GB and one hour per recording, six uploads an hour per person, and deletion after 30 days. Room is reserved in the database before an upload starts, and the upload link is signed for that exact size.
+
 Recording happens in the browser: the room is drawn into a canvas at 30 frames a second, paced by a worker so a hidden tab keeps recording, and saved with `MediaRecorder` as MP4 where the browser supports it, WebM otherwise.
 
 ## Status
@@ -81,6 +84,7 @@ Works now:
 - Starting a meeting, scheduling one with a title and time, and a list of what's coming up on Home with copyable links
 - Your own room, with a link that never changes
 - The camera check, mic and camera toggles (Ctrl D, Ctrl E), and leaving
-- Recording to a video file on your computer, offered while you're alone in the room
+- Recording, offered while you're alone in the room: kept in your recordings on R2 within the free plan, or saved to your computer
+- A Recordings page to play and delete them
 
-Next: recordings that include everyone and upload to Cloudflare R2, then deploying to Vercel with Neon.
+Next: recordings that include everyone in the call, then deploying to Vercel with Neon.
