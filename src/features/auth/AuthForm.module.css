@@ -1,0 +1,159 @@
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-home);
+  overflow-y: auto;
+  animation: enter var(--t-home-in) var(--ease-settle) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.form {
+  min-height: 100%;
+  padding: 172px var(--edge) 56px;
+  display: flex;
+  flex-direction: column;
+}
+
+.placeholder {
+  opacity: 0.3;
+}
+
+.fields {
+  margin-top: 44px;
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.field input {
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--faint);
+  outline: none;
+  font-size: 22px;
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.field input:focus {
+  border-color: var(--fg);
+}
+
+.error {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 15px;
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.other {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.other a,
+.google {
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--faint);
+}
+
+.submit {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 4.7vw, 90px);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.submit:disabled {
+  opacity: 0.4;
+  cursor: progress;
+}
+
+.submit span {
+  position: relative;
+}
+
+.submit span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.12em;
+  height: 0.06em;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-underline) var(--ease-settle);
+}
+
+.submit:not(:disabled):hover span::after,
+.submit:focus-visible span::after {
+  transform: scaleX(1);
+}
+
+.submit kbd {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-stretch: 100%;
+  font-weight: 500;
+  text-transform: none;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  .form {
+    padding-top: 110px;
+    padding-bottom: 28px;
+  }
+
+  .foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .submit {
+    justify-content: space-between;
+    padding-top: 18px;
+    border-top: 1px solid var(--faint);
+  }
+
+  .submit kbd {
+    display: none;
+  }
+}
