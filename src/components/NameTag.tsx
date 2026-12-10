@@ -1,4 +1,4 @@
-import type { ElementType, Ref } from 'react';
+import type { CSSProperties, ElementType, Ref } from 'react';
 import { splitName } from '@/lib/names';
 import styles from './NameTag.module.css';
 
@@ -18,8 +18,13 @@ type NameTagProps = {
 /** A name set like the wordmark: two lines of wide capitals with the bar on the left. */
 export function NameTag({ name = '', lines, size = 'medium', as: Tag = 'p', className, voiceRef, withLanding = false }: NameTagProps) {
   const [first, second] = lines ?? splitName(name);
+  // On a phone the largest size shrinks to fit its longest line, rather than run off the screen.
+  const longest = Math.max(first.length, second?.length ?? 0);
   return (
-    <Tag className={[styles.tag, styles[size], className].filter(Boolean).join(' ')}>
+    <Tag
+      className={[styles.tag, styles[size], className].filter(Boolean).join(' ')}
+      style={{ '--longest': longest } as CSSProperties}
+    >
       <i ref={voiceRef} className={styles.bar} aria-hidden="true" />
       <span className={styles.lines}>
         <span className={styles.line}>

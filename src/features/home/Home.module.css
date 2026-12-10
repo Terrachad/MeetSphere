@@ -134,6 +134,7 @@
 @media (max-width: 640px) {
   .lead {
     top: 120px;
+    right: var(--edge);
   }
 
   .sub {
@@ -149,6 +150,11 @@
 
   .field input {
     font-size: 26px;
+  }
+
+  /* One line even on a 360px phone, in the room under the field. */
+  .error {
+    font-size: 13px;
   }
 
   .clock {
@@ -185,10 +191,11 @@
 }
 
 @media (max-width: 640px) {
+  /* Clear of the wordmark on a 360px phone. */
   .account {
     top: 26px;
-    gap: 18px;
-    font-size: 14px;
+    gap: 14px;
+    font-size: 13px;
   }
 
   .name {
