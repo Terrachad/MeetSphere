@@ -75,9 +75,12 @@ Works now:
 
 - Accounts with email and password, and guests who join a meeting with just a name
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving
+- Screen sharing, shown whole in the main space with everyone else in a column beside it
+- Host controls: mute someone, remove someone, end the meeting for everyone (with a second click)
+- Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and a list of what's coming up on Home with copyable links
 - Your own room, with a link that never changes
 - The camera check, mic and camera toggles (Ctrl D, Ctrl E), and leaving
 - Recording to a video file on your computer, offered while you're alone in the room
 
-Next: host controls, screen sharing, recordings that include everyone and upload to Cloudflare R2, and rate limits on guest passes before deploying.
+Next: recordings that include everyone and upload to Cloudflare R2, then deploying to Vercel with Neon.
