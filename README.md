@@ -82,9 +82,9 @@ Works now:
 
 - Accounts with email and password, and guests who join a meeting with just a name
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving
-- Screen sharing, shown whole in the main space with everyone else in a column beside it
+- Screen sharing, shown whole at its own shape with everyone else in a column beside it
 - Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
-- Host controls: mute someone, remove someone, end the meeting for everyone (with a second click)
+- Host controls: mute someone, remove someone, end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do)
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Your own room, with a link that never changes
