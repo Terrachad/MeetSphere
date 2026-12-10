@@ -236,3 +236,31 @@ test('a recording started alone stops when someone joins, unless you host', asyn
   await host.close();
   await guest.close();
 });
+
+test('a reaction rises on everyone’s screen, and a raised hand shows on your tile until you lower it', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  await host.getByRole('button', { name: 'React' }).click();
+  await host.keyboard.press('Escape');
+  await expect(host.getByRole('group', { name: 'Reactions' })).toHaveCount(0);
+  await expect(stage(host)).toHaveAttribute('data-phase', 'room');
+
+  await host.getByRole('button', { name: 'React' }).click();
+  await host.getByRole('button', { name: 'Applause' }).click();
+  await expect(host.locator('[data-reaction-from="you"]', { hasText: '👏' })).toBeAttached();
+  await expect(guest.locator('[data-reaction-from]', { hasText: '👏' })).toBeAttached();
+  await expect(guest.locator('[data-reaction-from]')).toHaveCount(0, { timeout: 4000 });
+
+  await guest.getByRole('button', { name: 'React' }).click();
+  await guest.getByRole('button', { name: 'Raise hand' }).click();
+  await expect(tileOf(host, PEOPLE.cyrillic).getByText('Hand raised')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Hand raised' })).toBeVisible();
+
+  await guest.getByRole('button', { name: 'Hand raised' }).click();
+  await guest.getByRole('button', { name: 'Lower hand' }).click();
+  await expect(tileOf(host, PEOPLE.cyrillic).getByText('Hand raised')).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
