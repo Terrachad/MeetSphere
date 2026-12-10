@@ -6,6 +6,7 @@ import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, type Rect } from '@/features/call/tile-layout';
 import type { CallStatus } from '@/features/call/useCallRoom';
+import { endMeetingForEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
@@ -18,7 +19,11 @@ const STATUS_LINE: Partial<Record<CallStatus, string>> = {
   connecting: 'Connecting…',
   failed: 'Couldn’t connect to the call. Only you can see this.',
   replaced: 'You joined this meeting from another window, so this one left the call.',
+  removed: 'The host removed you from the call.',
+  ended: 'The host ended the meeting.',
 };
+
+const CONFIRM_FOR_MS = 3000;
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
@@ -68,6 +73,25 @@ function useRemoteVoices(levelOf: (id: string) => number) {
   };
 }
 
+/** Ending a meeting for everyone takes a second click, so it can't happen by accident. */
+function EndForEveryone({ code }: { code: string }) {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const timer = window.setTimeout(() => setAsking(false), CONFIRM_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+  return (
+    <button
+      type="button"
+      className={styles.end}
+      onClick={() => (asking ? void endMeetingForEveryone(code) : setAsking(true))}
+    >
+      {asking ? 'Click again to end it for everyone' : 'End for everyone'}
+    </button>
+  );
+}
+
 /** Your tile's place in the grid. The camera frame itself is the stage, which travels onto this seat. */
 function useSeat(count: number) {
   const gridRef = useRef<HTMLDivElement>(null);
@@ -89,7 +113,7 @@ function useSeat(count: number) {
   return { gridRef, seats };
 }
 
-export function Room({ code }: { code: string }) {
+export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat } = useCall();
   const others = call.people;
   const { gridRef, seats } = useSeat(others.length + 1);
@@ -130,11 +154,20 @@ export function Room({ code }: { code: string }) {
           />
         )}
         {others.map((person, index) =>
-          seats[index] ? <RemoteTile key={person.id} person={person} rect={seats[index]} voiceRef={voiceOf(person.id)} /> : null,
+          seats[index] ? (
+            <RemoteTile
+              key={person.id}
+              person={person}
+              rect={seats[index]}
+              voiceRef={voiceOf(person.id)}
+              hostOf={isHost && call.status === 'connected' ? code : undefined}
+            />
+          ) : null,
         )}
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
-            {STATUS_LINE[call.status] ?? (others.length === 0 ? 'You’re the only one here.' : '')}
+            {STATUS_LINE[call.status] ??
+              (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '')}
           </p>
         )}
       </div>
@@ -182,6 +215,7 @@ export function Room({ code }: { code: string }) {
             </button>
           )}
         </div>
+        {isHost && call.status === 'connected' && others.length > 0 && <EndForEveryone code={code} />}
         <button
           type="button"
           className={styles.leave}

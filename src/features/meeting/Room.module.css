@@ -122,6 +122,19 @@
   gap: 40px;
 }
 
+.end {
+  position: absolute;
+  left: var(--edge);
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.end:hover {
+  color: var(--fg);
+}
+
 .leave {
   position: absolute;
   right: var(--edge);
@@ -179,5 +192,10 @@
 
   .leave {
     position: static;
+  }
+
+  .end {
+    position: static;
+    font-size: 13px;
   }
 }

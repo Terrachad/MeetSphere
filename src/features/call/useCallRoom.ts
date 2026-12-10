@@ -15,8 +15,15 @@ import { getCallPass } from '@/server/meeting-actions';
 /**
  * solo: no call service configured, the room is you alone.
  * replaced: the same account joined this meeting somewhere else, which ends this connection.
+ * removed, ended: the host took you out of the call, or ended it for everyone.
  */
-export type CallStatus = 'solo' | 'connecting' | 'connected' | 'failed' | 'replaced';
+export type CallStatus = 'solo' | 'connecting' | 'connected' | 'failed' | 'replaced' | 'removed' | 'ended';
+
+const ENDINGS: Partial<Record<DisconnectReason, CallStatus>> = {
+  [DisconnectReason.DUPLICATE_IDENTITY]: 'replaced',
+  [DisconnectReason.PARTICIPANT_REMOVED]: 'removed',
+  [DisconnectReason.ROOM_DELETED]: 'ended',
+};
 
 export type RemotePerson = {
   id: string;
@@ -52,7 +59,8 @@ const PEOPLE_EVENTS = [
 ] as const;
 
 /** One meeting's call: connects with a pass from the server, publishes your own camera and mic, lists everyone else. */
-export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
+/** `onMutedByHost` runs when the host mutes your mic, so the toggle can follow. */
+export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedByHost: () => void) {
   const roomRef = useRef<Room | null>(null);
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
@@ -85,7 +93,11 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
         roomRef.current = null;
         published.current = {};
         setPeople([]);
-        setStatus(reason === DisconnectReason.DUPLICATE_IDENTITY ? 'replaced' : 'failed');
+        setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
+      });
+      room.on(RoomEvent.TrackMuted, (publication, participant) => {
+        const yourMic = participant === room.localParticipant && publication.source === Track.Source.Microphone;
+        if (yourMic && wanted.current.micOn) onMutedByHost();
       });
 
       try {
@@ -110,7 +122,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
         return 'failed';
       }
     },
-    [refreshPeople],
+    [onMutedByHost, refreshPeople],
   );
 
   /** Leaves the call. Your own tracks keep running; the camera is released by whoever owns it. */

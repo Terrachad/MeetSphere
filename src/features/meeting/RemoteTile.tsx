@@ -5,6 +5,7 @@ import { useEffect, useRef, type Ref } from 'react';
 import { NameTag } from '@/components/NameTag';
 import type { RemotePerson } from '@/features/call/useCallRoom';
 import type { Rect } from '@/features/call/tile-layout';
+import { muteParticipant, removeParticipant } from '@/server/meeting-actions';
 import styles from './RemoteTile.module.css';
 
 function useAttached<E extends HTMLMediaElement>(track: RemoteTrack | null) {
@@ -20,8 +21,13 @@ function useAttached<E extends HTMLMediaElement>(track: RemoteTrack | null) {
   return element;
 }
 
-/** Someone else in the call: their picture, or their name in the middle when their camera is off. */
-export function RemoteTile({ person, rect, voiceRef }: { person: RemotePerson; rect: Rect; voiceRef: Ref<HTMLElement> }) {
+type RemoteTileProps = { person: RemotePerson; rect: Rect; voiceRef: Ref<HTMLElement>; hostOf?: string };
+
+/**
+ * Someone else in the call: their picture, or their name in the middle when their camera is off.
+ * `hostOf` is the meeting code when you host it, which shows your controls for this person.
+ */
+export function RemoteTile({ person, rect, voiceRef, hostOf }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
   const audio = useAttached<HTMLAudioElement>(person.audio);
   return (
@@ -34,7 +40,21 @@ export function RemoteTile({ person, rect, voiceRef }: { person: RemotePerson; r
       <video ref={video} className={styles.video} autoPlay playsInline muted />
       <audio ref={audio} autoPlay />
       <NameTag name={person.name} size="small" className={styles.tag} voiceRef={voiceRef} />
-      {!person.micOn && <span className={styles.muted}>Muted</span>}
+      <div className={styles.corner}>
+        {!person.micOn && <span className={styles.muted}>Muted</span>}
+        {hostOf && (
+          <span className={styles.controls}>
+            {person.micOn && (
+              <button type="button" onClick={() => void muteParticipant(hostOf, person.id)}>
+                Mute
+              </button>
+            )}
+            <button type="button" onClick={() => void removeParticipant(hostOf, person.id)}>
+              Remove
+            </button>
+          </span>
+        )}
+      </div>
     </div>
   );
 }

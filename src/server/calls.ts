@@ -1,5 +1,5 @@
 import 'server-only';
-import { AccessToken } from 'livekit-server-sdk';
+import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
 
 const PASS_LIFETIME = '1h';
 
@@ -21,4 +21,26 @@ export async function createCallPass(person: { id: string; name: string }, meeti
   const token = new AccessToken(config.key, config.secret, { identity: person.id, name: person.name, ttl: PASS_LIFETIME });
   token.addGrant({ room: meetingCode, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false });
   return { url: config.url, token: await token.toJwt() };
+}
+
+function roomService() {
+  const config = settings();
+  if (!config) throw new Error('LiveKit is not configured');
+  // The room API is plain HTTPS at the same address the call uses over WebSocket.
+  return new RoomServiceClient(config.url.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:'), config.key, config.secret);
+}
+
+export async function muteMicrophone(meetingCode: string, identity: string): Promise<void> {
+  const service = roomService();
+  const person = await service.getParticipant(meetingCode, identity).catch(() => null);
+  const mic = person?.tracks.find((track) => track.source === TrackSource.MICROPHONE);
+  if (mic && !mic.muted) await service.mutePublishedTrack(meetingCode, identity, mic.sid, true);
+}
+
+export async function removeFromCall(meetingCode: string, identity: string): Promise<void> {
+  await roomService().removeParticipant(meetingCode, identity);
+}
+
+export async function endCall(meetingCode: string): Promise<void> {
+  await roomService().deleteRoom(meetingCode);
 }

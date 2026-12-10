@@ -26,7 +26,7 @@ type CallContextValue = {
   open: (request: MeetingRequest) => Promise<void>;
   /** For a guest, `identity` settles once their temporary account exists; the call waits for it. */
   join: (identity?: Promise<unknown>) => Promise<void>;
-  call: Pick<CallRoom, 'status' | 'people' | 'levelOf'>;
+  call: Pick<CallRoom, 'status' | 'people' | 'levelOf'> & { mutedByHost: boolean };
   /** Moves your frame and the point to your seat after the room's layout changes. */
   reseat: () => void;
   leave: (options?: { goHome?: boolean }) => Promise<void>;
@@ -74,7 +74,22 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   const router = useRouter();
   const pathname = usePathname();
   const media = useLocalMedia();
-  const call = useCallRoom(media);
+  const [mutedByHost, setMutedByHost] = useState(false);
+  // Turning your mic back on clears the host's notice.
+  const setMicAndNotice = useCallback(
+    (on: boolean) => {
+      media.setMic(on);
+      if (on) setMutedByHost(false);
+    },
+    [media],
+  );
+  const call = useCallRoom(
+    media,
+    useCallback(() => {
+      media.setMic(false);
+      setMutedByHost(true);
+    }, [media]),
+  );
   const meetingCode = useRef<string | null>(null);
 
   const [phase, setPhaseState] = useState<Phase>('idle');
@@ -363,6 +378,13 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     };
   }, [phase, landingFor, placePoint, seatPoint]);
 
+  // Taken out of the call, or the call ended: you are no longer live, so the point goes home.
+  useEffect(() => {
+    if (phaseRef.current === 'room' && (call.status === 'removed' || call.status === 'ended' || call.status === 'replaced')) {
+      void flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
+    }
+  }, [call.status, flyPoint]);
+
   // Turning the camera off centres your name tag, so the point follows it there.
   useEffect(() => {
     if (phaseRef.current !== 'room') return;
@@ -401,7 +423,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     () => ({
       phase,
       meeting,
-      media,
+      media: { ...media, setMic: setMicAndNotice },
       joinedAt,
       open,
       join,
@@ -412,10 +434,10 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       setGuestName,
       yourVideo: () => videoEl.current,
       yourNameLines,
-      call: { status: call.status, people: call.people, levelOf: call.levelOf },
+      call: { status: call.status, people: call.people, levelOf: call.levelOf, mutedByHost },
       reseat,
     }),
-    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, reseat],
+    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, mutedByHost, reseat],
   );
 
   const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;

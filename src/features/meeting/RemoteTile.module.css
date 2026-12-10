@@ -45,10 +45,41 @@
   font-size: clamp(18px, 4.6cqi, 40px);
 }
 
-.muted {
+.corner {
   position: absolute;
   right: 18px;
   top: 14px;
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
   font-size: 13px;
+}
+
+.muted {
   color: var(--dim);
+}
+
+/* Host controls appear when the tile is pointed at or reached with the keyboard. */
+.controls {
+  display: flex;
+  gap: 16px;
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-fade);
+}
+
+.tile:hover .controls,
+.tile:focus-within .controls {
+  opacity: 1;
+}
+
+.controls button {
+  color: var(--fg);
+  border-bottom: 1px solid var(--faint);
+  padding-bottom: 1px;
+}
+
+@media (hover: none) {
+  .controls {
+    opacity: 1;
+  }
 }
