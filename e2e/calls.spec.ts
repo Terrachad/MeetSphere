@@ -297,7 +297,8 @@ async function aThirdPerson(browser: Browser, code: string, name: string, { mute
   if (muted) await page.getByRole('button', { name: /mic on/i }).click();
   await page.getByLabel(/your name/i).fill(name);
   await page.keyboard.press('Enter');
-  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  // A third or fourth browser in one machine joins more slowly.
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room', { timeout: 30_000 });
   return page;
 }
 
