@@ -38,7 +38,7 @@ export function useRecording(code: string, sources: RefObject<RecordingSources>,
   const recording = useRef<Recording | null>(null);
 
   const keep = useCallback(
-    async (blob: Blob, began: Date, mimeType: string) => {
+    async (blob: Blob, began: Date, mimeType: string, say: (message: string) => void) => {
       const fileName = recordingFileName(code, began, mimeType);
       const start = await startRecordingUpload({
         meetingCode: code,
@@ -49,33 +49,38 @@ export function useRecording(code: string, sources: RefObject<RecordingSources>,
 
       if ('refused' in start) {
         if (start.refused !== 'empty') saveFile(blob, fileName);
-        setNotice(start.refused === 'signed-out' ? UPLOAD_REFUSAL_MESSAGES['not-configured'] : UPLOAD_REFUSAL_MESSAGES[start.refused]);
+        say(start.refused === 'signed-out' ? UPLOAD_REFUSAL_MESSAGES['not-configured'] : UPLOAD_REFUSAL_MESSAGES[start.refused]);
         return;
       }
 
       const uploaded = await upload(start.uploadUrl, blob, mimeType, (share) =>
-        setNotice(`Saving the recording… ${Math.round(share * 100)}%`),
+        say(`Saving the recording… ${Math.round(share * 100)}%`),
       );
       const confirmed = uploaded && (await finishRecordingUpload(start.id)).ok;
       if (confirmed) {
-        setNotice('Saved to your recordings.');
+        say('Saved to your recordings.');
       } else {
         saveFile(blob, fileName);
-        setNotice(UPLOAD_REFUSAL_MESSAGES.failed);
+        say(UPLOAD_REFUSAL_MESSAGES.failed);
       }
     },
     [code],
   );
 
-  const stop = useCallback(async () => {
-    const running = recording.current;
-    if (!running || !startedAt) return;
-    recording.current = null;
-    setStartedAt(null);
-    announce(false);
-    setNotice('Saving the recording…');
-    await keep(await running.stop(), startedAt, running.mimeType);
-  }, [announce, keep, startedAt]);
+  /** `why`, when given, explains a stop the person didn't ask for, ahead of what happened to the file. */
+  const stop = useCallback(
+    async (why?: string) => {
+      const running = recording.current;
+      if (!running || !startedAt) return;
+      recording.current = null;
+      setStartedAt(null);
+      announce(false);
+      const say = (message: string) => setNotice(why ? `${why} ${message}` : message);
+      say('Saving the recording…');
+      await keep(await running.stop(), startedAt, running.mimeType, say);
+    },
+    [announce, keep, startedAt],
+  );
 
   const start = useCallback(() => {
     if (recording.current) return;

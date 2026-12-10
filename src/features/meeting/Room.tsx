@@ -151,6 +151,10 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const recorder = useRecording(code, sources, call.announceRecording);
   // The host may record anyone; others only themselves, while they are alone.
   const canRecord = isHost || others.length === 0;
+  const { recording: recordingNow, stop: stopRecording } = recorder;
+  useEffect(() => {
+    if (recordingNow && !canRecord) void stopRecording('Recording stopped when someone joined: only the host records others.');
+  }, [recordingNow, canRecord, stopRecording]);
   const voiceOf = useRemoteVoices(call.levelOf);
   // You sit last, after everyone already here.
   const mine = seats[others.length];
