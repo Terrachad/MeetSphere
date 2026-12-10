@@ -97,3 +97,29 @@ test('a meeting you were in shows under Earlier on Home, and one you only opened
   await page.getByRole('button', { name: 'Coming up' }).click();
   await expect(page.getByText('Nothing scheduled.')).toBeVisible();
 });
+
+test('in the lobby you can switch microphones, and the new one is live', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  const mic = page.getByRole('combobox', { name: 'Mic' });
+  await expect(mic).toBeVisible();
+  // Chrome's test setup has one camera, so there is nothing to choose between.
+  await expect(page.getByRole('combobox', { name: 'Camera' })).toHaveCount(0);
+
+  const options = await mic.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
+  const other = options.find((value) => value !== options[0] && value !== 'default')!;
+  await mic.selectOption(other);
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const track = ((document.querySelector('video') as HTMLVideoElement).srcObject as MediaStream).getAudioTracks()[0]!;
+        return `${track.getSettings().deviceId} ${track.readyState} ${track.enabled}`;
+      }),
+    )
+    .toBe(`${other} live true`);
+  await expect(mic).toHaveValue(other);
+  await expect(page.getByRole('button', { name: /mic on/i })).toBeVisible();
+});
