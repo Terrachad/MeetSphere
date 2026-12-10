@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: 'That email doesn’t look right.',
 };
 
-export function authErrorMessage(error: { code?: string } | null | undefined): string {
+export function authErrorMessage(error: { code?: string; status?: number } | null | undefined): string {
+  if (error?.status === 429) return 'Too many tries from here. Wait a minute, then try again.';
   return (error?.code && MESSAGES[error.code]) || 'Something went wrong. Try again.';
 }

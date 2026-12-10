@@ -19,6 +19,10 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage({ code: 'PASSWORD_TOO_SHORT' })).toMatch(/at least 8 characters/);
   });
 
+  it('asks people to wait when they hit the limit', () => {
+    expect(authErrorMessage({ status: 429 })).toBe('Too many tries from here. Wait a minute, then try again.');
+  });
+
   it('falls back to a calm general message', () => {
     expect(authErrorMessage({ code: 'SOMETHING_NEW' })).toBe('Something went wrong. Try again.');
     expect(authErrorMessage(null)).toBe('Something went wrong. Try again.');

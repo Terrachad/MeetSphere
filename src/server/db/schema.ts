@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 const createdAt = () => timestamp('created_at').notNull().defaultNow();
 const updatedAt = () =>
@@ -69,6 +69,14 @@ export const verification = pgTable('verification', {
   updatedAt: updatedAt(),
 });
 
+/** Request counts per key and window: Better Auth's sign-in limits and our own call-pass limit share it. */
+export const rateLimit = pgTable('rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
+
 export type MeetingKind = 'instant' | 'scheduled' | 'personal';
 
 export const meeting = pgTable(
@@ -92,4 +100,4 @@ export const meeting = pgTable(
   ],
 );
 
-export const schema = { user, session, account, verification, meeting };
+export const schema = { user, session, account, verification, rateLimit, meeting };

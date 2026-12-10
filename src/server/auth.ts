@@ -16,6 +16,17 @@ async function createAuth() {
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3100',
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD_LENGTH, autoSignIn: true },
+    // Per address, in the database so every server instance shares the count. Better Auth applies it in production.
+    rateLimit: {
+      storage: 'database',
+      window: 60,
+      max: 100,
+      customRules: {
+        '/sign-up/email': { window: 60, max: 5 },
+        '/sign-in/email': { window: 60, max: 10 },
+        '/sign-in/anonymous': { window: 60, max: 5 },
+      },
+    },
     // Guests join with just a name. Their account is temporary and is replaced if they sign up later.
     plugins: [anonymous({ emailDomainName: 'guest.meetsphere.invalid' })],
     socialProviders: googleSignInEnabled()
