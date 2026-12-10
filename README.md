@@ -31,6 +31,8 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `BETTER_AUTH_SECRET` | Required for `npm run build && npm start`. Development uses a built-in one. |
 | `BETTER_AUTH_URL` | The site's public address, once it is deployed. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google" on the sign-in page. |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Calls between people, once they are wired. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Uploading recordings, once it is wired. Until then they are saved to your computer. |
 
 | Script | What it does |
 |---|---|
