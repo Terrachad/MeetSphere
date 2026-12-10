@@ -31,14 +31,15 @@ With nothing configured, the app keeps its data in a Postgres file under `.data/
 | `BETTER_AUTH_SECRET` | Required for `npm run build && npm start`. Development uses a built-in one. |
 | `BETTER_AUTH_URL` | The site's public address, once it is deployed. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google" on the sign-in page. |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Calls between people, once they are wired. |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Calls between people. Empty: the room holds only you. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Uploading recordings, once it is wired. Until then they are saved to your computer. |
 
 | Script | What it does |
 |---|---|
 | `npm run check` | Type check, lint and unit tests |
 | `npm test` | Unit and component tests (Vitest) |
-| `npm run test:e2e` | Browser tests (Playwright) against the dev server on port 3100, with Chrome's fake camera and microphone |
+| `npm run test:e2e` | Browser tests (Playwright) on their own server (port 3101) with calls switched off, using Chrome's fake camera and microphone |
+| `npm run test:calls` | Two-person call tests against the LiveKit project in `.env`; each run uses a few minutes of its free plan |
 | `npm run db:generate` | A new migration after a schema change |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run build` | Production build |
@@ -64,17 +65,19 @@ The camera frame and the point live in the root layout (`CallProvider`), so they
 
 Starting a meeting creates it on the server while the camera prompt is still open, so the opening never waits on the network.
 
+Calls go through LiveKit. The server hands out a one-hour pass for one meeting when someone joins; the client publishes the camera and mic the lobby already opened, so the same picture continues into the call. The point leaves the wordmark only once the connection is up.
+
 Recording happens in the browser: the room is drawn into a canvas at 30 frames a second, paced by a worker so a hidden tab keeps recording, and saved with `MediaRecorder` as MP4 where the browser supports it, WebM otherwise.
 
 ## Status
 
-Works now, on one machine:
+Works now:
 
 - Accounts with email and password, and guests who join a meeting with just a name
+- Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving
 - Starting a meeting, scheduling one with a title and time, and a list of what's coming up on Home with copyable links
 - Your own room, with a link that never changes
-- Opening a meeting by code or link; unknown codes are refused
-- The camera check, mic and camera toggles (Ctrl D, Ctrl E), the room, and leaving
-- Recording the room to a video file on your computer
+- The camera check, mic and camera toggles (Ctrl D, Ctrl E), and leaving
+- Recording to a video file on your computer, offered while you're alone in the room
 
-Next: calls between people (LiveKit), then uploading recordings to Cloudflare R2. Until calls are wired, the room holds only you.
+Next: host controls, screen sharing, recordings that include everyone and upload to Cloudflare R2, and rate limits on guest passes before deploying.
