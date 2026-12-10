@@ -67,13 +67,15 @@ export function layoutWithSpotlight(
     return { spotlight, seats: layoutTiles(count, strip, gap) };
   }
 
-  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9, and it is only as
-  // wide as they turn out to be.
+  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9. It is only as wide
+  // as their tiles turn out to be, and the screen takes the rest.
   const strip = { x: 0, y: area.y, width: Math.max(area.width * STRIP_SHARE, STRIP_MIN), height: area.height };
-  const seatWidth = layoutTiles(count, strip, gap, VIDEO_ASPECT)[0]?.width ?? 0;
-  const screen = fit(area.width - seatWidth - gap, area.height);
-  const left = area.x + (area.width - (screen.width + gap + seatWidth)) / 2;
+  const placed = layoutTiles(count, strip, gap, VIDEO_ASPECT);
+  const stripLeft = Math.min(...placed.map((seat) => seat.x));
+  const stripWidth = placed.length ? Math.max(...placed.map((seat) => seat.x + seat.width)) - stripLeft : 0;
+  const screen = fit(area.width - stripWidth - gap, area.height);
+  const left = area.x + (area.width - (screen.width + gap + stripWidth)) / 2;
   const spotlight = { x: left, y: area.y + (area.height - screen.height) / 2, ...screen };
-  const seats = layoutTiles(count, { ...strip, x: left + screen.width + gap, width: seatWidth }, gap, VIDEO_ASPECT);
-  return { spotlight, seats };
+  const shift = left + screen.width + gap - stripLeft;
+  return { spotlight, seats: placed.map((seat) => ({ ...seat, x: seat.x + shift })) };
 }

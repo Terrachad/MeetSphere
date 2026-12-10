@@ -74,6 +74,19 @@ describe('layoutWithSpotlight', () => {
     }
   });
 
+  it('keeps people beside a shared screen as large as their strip allows, in a big call too', () => {
+    const strip = { x: 0, y: 0, width: area.width * 0.22, height: area.height };
+    for (const count of [6, 8, 12]) {
+      const { spotlight, seats } = layoutWithSpotlight(count, area);
+      const [alone] = layoutTiles(count, strip, 12, 16 / 9);
+      for (const seat of seats) {
+        expect(seat.width).toBeCloseTo(alone!.width);
+        expect(seat.x).toBeGreaterThan(spotlight.x + spotlight.width);
+        expect(seat.x + seat.width).toBeLessThanOrEqual(area.width + 0.001);
+      }
+    }
+  });
+
   it('keeps the screen at its own shape, and centres it with the people as one block', () => {
     const { spotlight, seats } = layoutWithSpotlight(2, area, 12, 4 / 3);
     expect(spotlight.width / spotlight.height).toBeCloseTo(4 / 3);
