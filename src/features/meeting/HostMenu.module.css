@@ -21,7 +21,7 @@
   top: var(--menu-top);
   display: flex;
   flex-direction: column;
-  width: 240px;
+  width: 260px;
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -36,9 +36,16 @@
   }
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+}
+
 .menu button {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 12px;
   border-radius: 4px;
   font-size: 14px;
@@ -55,7 +62,8 @@
   color: var(--dim);
 }
 
-.menu button[aria-checked='true'] span {
+.menu button[aria-checked='true'] span,
+.menu button[aria-pressed='true'] span {
   color: var(--fg);
 }
 
@@ -64,4 +72,19 @@
   margin: 6px 0;
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+.end {
+  color: var(--dim);
+}
+
+/* On a phone the menu opens above the call's controls, across the screen. */
+@media (max-width: 640px) {
+  .menu {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 112px;
+    width: auto;
+  }
 }

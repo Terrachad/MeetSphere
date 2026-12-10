@@ -13,6 +13,7 @@ import {
   LeaveIcon,
   MicIcon,
   MicOffIcon,
+  MoreIcon,
   RecordIcon,
   ScreenIcon,
 } from '@/components/icons';
@@ -22,14 +23,13 @@ import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus } from '@/features/call/useCallRoom';
-import { endMeetingForEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
 import { ChatPanel } from './ChatPanel';
-import { HostMenu } from './HostMenu';
+import { HostControls, HostMenu, Popover } from './HostMenu';
 import { Knocks } from './Knocks';
 import { PipView } from './PipView';
 import { pictureInPictureSupported, usePictureInPicture } from './usePictureInPicture';
@@ -62,7 +62,6 @@ const OVER: CallStatus[] = ['refused', 'locked', 'replaced', 'removed', 'ended']
 /** Who may come in: ask to join makes everyone but the host wait; locked keeps everyone new out. */
 export type MeetingRules = { askToJoin: boolean; locked: boolean };
 
-const CONFIRM_FOR_MS = 3000;
 /** How long someone must be the loudest before speaker view moves them to the big frame. */
 const SPEAKER_HOLD_MS = 1200;
 
@@ -123,31 +122,6 @@ function useRemoteVoices(levelOf: (id: string) => number) {
   return (id: string) => (element: HTMLElement | null) => {
     if (element) bars.current.set(id, { element, level: bars.current.get(id)?.level ?? 0 });
   };
-}
-
-/** Ending a meeting for everyone takes a second click, so it can't happen by accident. Then you leave too. */
-function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promise<void> }) {
-  const [asking, setAsking] = useState(false);
-  useEffect(() => {
-    if (!asking) return;
-    const timer = window.setTimeout(() => setAsking(false), CONFIRM_FOR_MS);
-    return () => window.clearTimeout(timer);
-  }, [asking]);
-  return (
-    <button
-      type="button"
-      className={styles.end}
-      onClick={() =>
-        asking
-          ? void endMeetingForEveryone(code)
-              .then((result) => ('ok' in result ? onEnded() : undefined))
-              .catch(() => undefined)
-          : setAsking(true)
-      }
-    >
-      {asking ? 'Click again to end it for everyone' : 'End for everyone'}
-    </button>
-  );
 }
 
 /**
@@ -276,6 +250,14 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   if (!meeting) return null;
   const hasMic = Boolean(media.stream?.getAudioTracks().length);
   const hasCamera = Boolean(media.stream?.getVideoTracks().length);
+  const handsUp = call.handQueue.some((id) => id !== null);
+  const canShare = connected && mounted && screenSharingSupported();
+  const canBlur = mounted && hasCamera && blurSupported();
+  const showRecord = (canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording;
+  // A phone's bar keeps the call's own controls; recording, sharing, blur and the host's controls go in More.
+  const moreOnPhone = showRecord || canShare || canBlur || (isHost && connected);
+  const toggleRecording = () => void (recorder.recording ? recorder.stop() : recorder.start());
+  const toggleSharing = () => void (call.yourScreen ? call.stopSharing() : call.shareScreen());
 
   return (
     <section className={styles.room} data-leaving={phase === 'leaving'} data-chat={showChat} aria-label="Meeting">
@@ -289,7 +271,13 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
         {call.status === 'connected' && (
           <div className={styles.actions}>
             {isHost && (
-              <HostMenu code={code} rules={rules} onRules={setRules} handsUp={call.handQueue.some((id) => id !== null)} />
+              <HostMenu
+                code={code}
+                rules={rules}
+                onRules={setRules}
+                handsUp={handsUp}
+                onEnded={others.length > 0 ? leaveRoom : undefined}
+              />
             )}
             {mounted && pictureInPictureSupported() && (
               <button
@@ -416,7 +404,7 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
             shortcut="Ctrl E"
             compact
           />
-          {mounted && hasCamera && blurSupported() && (
+          {canBlur && (
             <span className={styles.wide}>
               <ToggleButton
                 label="Blur"
@@ -442,41 +430,67 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
               {unread > 0 && <span className={styles.unread}>{unread}</span>}
             </button>
           )}
-          {connected && mounted && screenSharingSupported() && (
-            <button
-              type="button"
-              className={styles.record}
-              aria-pressed={Boolean(call.yourScreen)}
-              onClick={() => void (call.yourScreen ? call.stopSharing() : call.shareScreen())}
-            >
-              <ScreenIcon />
-              <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
-            </button>
+          {canShare && (
+            <span className={styles.wide}>
+              <button type="button" className={styles.record} aria-pressed={Boolean(call.yourScreen)} onClick={toggleSharing}>
+                <ScreenIcon />
+                <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
+              </button>
+            </span>
           )}
-          {((canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording) && (
-            <button
-              type="button"
-              className={styles.record}
-              aria-pressed={recorder.recording}
-              onClick={() => void (recorder.recording ? recorder.stop() : recorder.start())}
-            >
-              <RecordIcon />
-              <span className={styles.recordLabel}>
-                {recorder.recording && recorder.startedAt ? (
-                  <>
-                    Stop recording <Elapsed since={recorder.startedAt.getTime()} />
-                  </>
-                ) : (
-                  'Record'
+          {showRecord && (
+            <span className={styles.wide}>
+              <button type="button" className={styles.record} aria-pressed={recorder.recording} onClick={toggleRecording}>
+                <RecordIcon />
+                <span className={styles.recordLabel}>
+                  {recorder.recording && recorder.startedAt ? (
+                    <>
+                      Stop recording <Elapsed since={recorder.startedAt.getTime()} />
+                    </>
+                  ) : (
+                    'Record'
+                  )}
+                </span>
+              </button>
+            </span>
+          )}
+          {moreOnPhone && (
+            <span className={styles.narrow}>
+              <Popover label={<MoreIcon />} ariaLabel="More" className={styles.record}>
+                {showRecord && (
+                  <button type="button" aria-pressed={recorder.recording} onClick={toggleRecording}>
+                    {recorder.recording ? 'Stop recording' : 'Record'}
+                  </button>
                 )}
-              </span>
-            </button>
+                {canShare && (
+                  <button type="button" aria-pressed={Boolean(call.yourScreen)} onClick={toggleSharing}>
+                    {call.yourScreen ? 'Stop sharing' : 'Share screen'}
+                  </button>
+                )}
+                {canBlur && (
+                  <button type="button" role="switch" aria-checked={media.blur} onClick={() => media.setBlur(!media.blur)}>
+                    Blur background <span>{media.blur ? 'On' : 'Off'}</span>
+                  </button>
+                )}
+                {isHost && connected && (
+                  <>
+                    <hr />
+                    <HostControls
+                      code={code}
+                      rules={rules}
+                      onRules={setRules}
+                      handsUp={handsUp}
+                      onEnded={others.length > 0 ? leaveRoom : undefined}
+                    />
+                  </>
+                )}
+              </Popover>
+            </span>
           )}
         </div>
-        {isHost && connected && others.length > 0 && <EndForEveryone code={code} onEnded={leaveRoom} />}
-        <button type="button" className={styles.leave} onClick={() => void leaveRoom()}>
+        <button type="button" className={styles.leave} aria-label="Leave" onClick={() => void leaveRoom()}>
           <LeaveIcon size={18} />
-          <span>Leave</span>
+          <span className={styles.leaveLabel}>Leave</span>
         </button>
       </footer>
     </section>

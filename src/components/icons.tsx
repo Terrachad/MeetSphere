@@ -190,3 +190,13 @@ export function BlurIcon(props: IconProps) {
 export function BlurOffIcon(props: IconProps) {
   return <Icon {...props}><Struck><BlurShape /></Struck></Icon>;
 }
+
+export function MoreIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.4" y="10.6" width="3.4" height="3.4" />
+      <rect x="10.3" y="10.6" width="3.4" height="3.4" />
+      <rect x="17.2" y="10.6" width="3.4" height="3.4" />
+    </Icon>
+  );
+}

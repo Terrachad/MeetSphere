@@ -92,10 +92,18 @@
   color: var(--fg);
 }
 
-/* Blur on a phone is chosen in the lobby; the call's bar keeps to what fits. */
+/* A phone's bar keeps what fits; the rest is under More. */
+.narrow {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .wide {
     display: none;
+  }
+
+  .narrow {
+    display: contents;
   }
 }
 
@@ -148,19 +156,6 @@
   gap: 40px;
 }
 
-.end {
-  position: absolute;
-  left: var(--edge);
-  padding: 8px 0;
-  font-size: 15px;
-  color: var(--dim);
-  transition: color var(--t-hover) var(--ease-fade);
-}
-
-.end:hover {
-  color: var(--fg);
-}
-
 .leave {
   position: absolute;
   right: var(--edge);
@@ -202,7 +197,7 @@
   }
 
   .toggles {
-    gap: 8px;
+    gap: 4px;
   }
 
   .record {
@@ -217,12 +212,18 @@
     clip-path: inset(50%);
   }
 
+  /* Leave keeps its name for screen readers; on a phone its mark is enough to see. */
   .leave {
     position: static;
+    padding: 14px;
+    border-bottom: 0;
   }
 
-  .end {
-    position: static;
-    font-size: 13px;
+  .leaveLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

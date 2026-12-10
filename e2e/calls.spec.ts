@@ -144,7 +144,8 @@ test('ending the meeting for everyone takes a second click, then the host goes h
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
   await guest.getByRole('button', { name: 'React' }).click();
   await guest.getByRole('button', { name: 'Raise hand' }).click();
-  await host.getByRole('button', { name: 'End for everyone' }).click();
+  await host.getByRole('button', { name: 'Host' }).click();
+  await host.getByRole('button', { name: 'End meeting for everyone' }).click();
   await expect(guest.getByText('The host ended the meeting.')).toHaveCount(0);
   await host.getByRole('button', { name: 'Click again to end it for everyone' }).click();
 
@@ -173,7 +174,7 @@ test('only the host gets host controls', async ({ browser }) => {
   await hostSeenByGuest.hover();
   await expect(hostSeenByGuest.getByRole('button', { name: /^(mute|remove)$/i })).toHaveCount(0);
   await expect(hostSeenByGuest.getByRole('button', { name: 'Pin' })).toBeVisible();
-  await expect(guest.getByRole('button', { name: 'End for everyone' })).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Host' })).toHaveCount(0);
 
   await host.close();
   await guest.close();
@@ -515,6 +516,32 @@ test('blurring the background works in the lobby and mid-call, and the other sid
   await host.getByRole('button', { name: /blur on/i }).click();
   await expect.poll(shownTrack, { timeout: 30_000 }).toBe(camera);
   await expect.poll(playing, { timeout: 30_000 }).toBe(true);
+
+  await host.close();
+  await guest.close();
+});
+
+test('on a phone the host’s bar fits the screen, with recording and host controls under More', async ({ browser }) => {
+  const host = await (await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true })).newPage();
+  await signUp(host, PEOPLE.latin);
+  await startAndJoin(host);
+  const guest = await aThirdPerson(browser, meetingCodeFrom(host), PEOPLE.cyrillic);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  const outside = await host.evaluate(() =>
+    [...document.querySelectorAll('footer button')].filter((button) => {
+      const box = button.getBoundingClientRect();
+      return box.width > 0 && (box.right > innerWidth + 1 || box.left < -1);
+    }).length,
+  );
+  expect(outside).toBe(0);
+
+  await host.getByRole('button', { name: 'More' }).click();
+  await expect(host.getByRole('button', { name: 'Record' })).toBeVisible();
+  await expect(host.getByRole('switch', { name: /ask to join/i })).toBeVisible();
+  await host.getByRole('button', { name: 'End meeting for everyone' }).click();
+  await host.getByRole('button', { name: 'Click again to end it for everyone' }).click();
+  await expect(guest.getByText('The host ended the meeting.')).toBeVisible();
 
   await host.close();
   await guest.close();

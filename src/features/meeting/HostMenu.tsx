@@ -1,37 +1,109 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { currentRules, lowerEveryHand, muteEveryone, setMeetingRules } from '@/server/meeting-actions';
+import { currentRules, endMeetingForEveryone, lowerEveryHand, muteEveryone, setMeetingRules } from '@/server/meeting-actions';
 import type { MeetingRules } from './Room';
 import styles from './HostMenu.module.css';
 
-type HostMenuProps = { code: string; rules: MeetingRules; onRules: (rules: MeetingRules) => void; handsUp: boolean };
+const CONFIRM_FOR_MS = 3000;
+
+type HostControlsProps = {
+  code: string;
+  rules: MeetingRules;
+  onRules: (rules: MeetingRules) => void;
+  handsUp: boolean;
+  /** Set when there is someone else to end the meeting for; runs once it has ended, to leave too. */
+  onEnded?: () => Promise<void>;
+};
+
+/** Ending a meeting for everyone takes a second click, so it can't happen by accident. */
+function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const timer = window.setTimeout(() => setAsking(false), CONFIRM_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+  return (
+    <button
+      type="button"
+      className={styles.end}
+      onClick={() =>
+        asking
+          ? void endMeetingForEveryone(code)
+              .then((result) => ('ok' in result ? onEnded() : undefined))
+              .catch(() => undefined)
+          : setAsking(true)
+      }
+    >
+      {asking ? 'Click again to end it for everyone' : 'End meeting for everyone'}
+    </button>
+  );
+}
+
+/** The host's controls for the whole meeting: who may come in, everyone's mics and hands, and the end. */
+export function HostControls({ code, rules, onRules, handsUp, onEnded }: HostControlsProps) {
+  // The switch moves at once; if the server says no, it moves back.
+  const change = (next: Partial<MeetingRules>) => {
+    onRules({ ...rules, ...next });
+    void setMeetingRules(code, next)
+      .then((result) => 'error' in result && onRules(rules))
+      .catch(() => onRules(rules));
+  };
+
+  // A fresh call may have reset the rules since this page loaded, so they are read again when shown.
+  useEffect(() => {
+    void currentRules(code)
+      .then((now) => now && onRules(now))
+      .catch(() => undefined);
+  }, [code, onRules]);
+
+  return (
+    <div className={styles.controls} role="group" aria-label="Host">
+      <button type="button" role="switch" aria-checked={rules.askToJoin} onClick={() => change({ askToJoin: !rules.askToJoin })}>
+        Ask to join <span>{rules.askToJoin ? 'On' : 'Off'}</span>
+      </button>
+      <button type="button" role="switch" aria-checked={rules.locked} onClick={() => change({ locked: !rules.locked })}>
+        Lock meeting <span>{rules.locked ? 'On' : 'Off'}</span>
+      </button>
+      <hr />
+      <button type="button" onClick={() => void muteEveryone(code).catch(() => undefined)}>
+        Mute everyone
+      </button>
+      {handsUp && (
+        <button type="button" onClick={() => void lowerEveryHand(code).catch(() => undefined)}>
+          Lower all hands
+        </button>
+      )}
+      {onEnded && <EndForEveryone code={code} onEnded={onEnded} />}
+    </div>
+  );
+}
+
+type PopoverProps = { label: ReactNode; ariaLabel?: string; className?: string; children: ReactNode };
 
 /**
- * The host's controls for the whole meeting: who may come in, and everyone's mics and hands. The menu is
- * drawn at the top of the page, like the reaction tray, so your own camera frame never covers it.
+ * A button and the panel it opens, drawn at the top of the page so your own camera frame never covers it.
+ * On a computer it opens under the button; on a phone, above the call's controls.
  */
-export function HostMenu({ code, rules, onRules, handsUp }: HostMenuProps) {
-  // Where the menu opens: under the button, measured as it opens.
+export function Popover({ label, ariaLabel, className, children }: PopoverProps) {
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
-  const open = anchor !== null;
   const root = useRef<HTMLSpanElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const open = anchor !== null;
 
   const setOpen = (next: boolean) => {
     const box = toggle.current?.getBoundingClientRect();
     setAnchor(next && box ? { top: box.bottom + 10, right: window.innerWidth - box.right } : null);
-    // A fresh call may have reset the rules since this page loaded, so the menu shows them as they are now.
-    if (next) void currentRules(code).then((now) => now && onRules(now)).catch(() => undefined);
   };
 
   useEffect(() => {
     if (!open) return;
     const closeIfOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!root.current?.contains(target) && !menu.current?.contains(target)) setAnchor(null);
+      if (!root.current?.contains(target) && !panel.current?.contains(target)) setAnchor(null);
     };
     const close = () => setAnchor(null);
     document.addEventListener('pointerdown', closeIfOutside);
@@ -42,14 +114,6 @@ export function HostMenu({ code, rules, onRules, handsUp }: HostMenuProps) {
     };
   }, [open]);
 
-  // The switch moves at once; if the server says no, it moves back.
-  const change = (next: Partial<MeetingRules>) => {
-    onRules({ ...rules, ...next });
-    void setMeetingRules(code, next)
-      .then((result) => 'error' in result && onRules(rules))
-      .catch(() => onRules(rules));
-  };
-
   return (
     <span
       ref={root}
@@ -58,36 +122,36 @@ export function HostMenu({ code, rules, onRules, handsUp }: HostMenuProps) {
         if (event.key === 'Escape') setOpen(false);
       }}
     >
-      <button ref={toggle} type="button" className={styles.toggle} aria-expanded={open} onClick={() => setOpen(!open)}>
-        Host
+      <button
+        ref={toggle}
+        type="button"
+        className={className ?? styles.toggle}
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen(!open)}
+      >
+        {label}
       </button>
       {anchor &&
         createPortal(
           <div
-            ref={menu}
+            ref={panel}
             className={styles.menu}
-            role="group"
-            aria-label="Host"
             style={{ '--menu-top': `${anchor.top}px`, '--menu-right': `${anchor.right}px` } as CSSProperties}
           >
-            <button type="button" role="switch" aria-checked={rules.askToJoin} onClick={() => change({ askToJoin: !rules.askToJoin })}>
-              Ask to join <span>{rules.askToJoin ? 'On' : 'Off'}</span>
-            </button>
-            <button type="button" role="switch" aria-checked={rules.locked} onClick={() => change({ locked: !rules.locked })}>
-              Lock meeting <span>{rules.locked ? 'On' : 'Off'}</span>
-            </button>
-            <hr />
-            <button type="button" onClick={() => void muteEveryone(code).catch(() => undefined)}>
-              Mute everyone
-            </button>
-            {handsUp && (
-              <button type="button" onClick={() => void lowerEveryHand(code).catch(() => undefined)}>
-                Lower all hands
-              </button>
-            )}
+            {children}
           </div>,
           document.body,
         )}
     </span>
+  );
+}
+
+/** The Host menu in the room's header, on a computer. */
+export function HostMenu(props: HostControlsProps) {
+  return (
+    <Popover label="Host">
+      <HostControls {...props} />
+    </Popover>
   );
 }
