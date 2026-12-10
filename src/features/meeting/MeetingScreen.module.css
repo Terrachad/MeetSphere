@@ -1,0 +1,11 @@
+.waiting {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-lobby);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-size: 18px;
+}

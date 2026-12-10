@@ -1,0 +1,70 @@
+.tag {
+  display: flex;
+  align-items: stretch;
+  gap: 0.42em;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+
+/* The wordmark's bar: 0.18 of its height wide, corners rounded at a fifth of its width. */
+.bar {
+  flex: 0 0 auto;
+  width: 0.3em;
+  border-radius: 0.11em;
+  background: linear-gradient(to top, var(--fg) var(--voice, 0%), var(--bar-rest) var(--voice, 0%));
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sized like the wordmark's point beside MEET, so the live point fits the gap exactly. */
+.landing {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.1em;
+  vertical-align: 0;
+}
+
+/* A tag inside a button answers the button: the bar fills the way it does for a voice. */
+:is(button, a) > .tag .bar {
+  transition: --voice var(--t-voice-fill) var(--ease-settle);
+}
+
+:is(button, a):is(:hover, :focus-visible) > .tag .bar {
+  --voice: 100%;
+}
+
+:is(button, a) > .tag .line:last-child {
+  transition: transform var(--t-nudge) var(--ease-settle);
+}
+
+:is(button, a):hover > .tag .line:last-child {
+  transform: translateX(0.08em);
+}
+
+.small { font-size: 20px; }
+.medium { font-size: 40px; }
+.large { font-size: clamp(44px, 4.7vw, 90px); }
+.display { font-size: clamp(56px, 6.2vw, 120px); }
+
+@media (max-width: 640px) {
+  .medium { font-size: 26px; }
+  .large { font-size: 44px; }
+  .display { font-size: 52px; }
+}

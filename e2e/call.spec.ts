@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+import { LANDING, pointDistanceTo, pointOffset, stage, startAndJoin } from './helpers';
+
+test('start a meeting, join it, and the point lands after your name', async ({ page }) => {
+  await startAndJoin(page);
+  await expect(page.getByText('You’re the only one here.')).toBeVisible();
+  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+});
+
+test('leaving brings the point home to the wordmark', async ({ page }) => {
+  await startAndJoin(page);
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'idle');
+  expect(await pointOffset(page)).toBeLessThan(0.5);
+});
+
+test('a second meeting in the same visit works the same way', async ({ page }) => {
+  await startAndJoin(page);
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(stage(page)).toHaveAttribute('data-phase', 'idle');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+});
+
+test('with the camera off, your name moves to the middle and the point goes with it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await page.getByRole('button', { name: /camera on/i }).click();
+  await expect(stage(page)).toHaveAttribute('data-camera', 'off');
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+
+  await page.getByRole('button', { name: /camera off/i }).click();
+  await expect(stage(page)).toHaveAttribute('data-camera', 'on');
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+});
+
+test('the frame and the point stay in place when the window is resized', async ({ page }) => {
+  await startAndJoin(page);
+  await page.setViewportSize({ width: 1440, height: 820 });
+  const frameFitsWindow = () =>
+    page.evaluate(() => {
+      const frame = document.querySelector('div[data-phase]')!.getBoundingClientRect();
+      return frame.width > 0 && frame.right <= window.innerWidth && frame.bottom <= window.innerHeight;
+    });
+  await expect.poll(frameFitsWindow).toBe(true);
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+});
+
+test('mic and camera follow their keyboard shortcuts in the room', async ({ page }) => {
+  await startAndJoin(page);
+  await page.keyboard.press('Control+d');
+  await expect(page.getByRole('button', { name: /mic off/i })).toBeVisible();
+  await page.keyboard.press('Control+e');
+  await expect(stage(page)).toHaveAttribute('data-camera', 'off');
+});
+
+test('Escape in the lobby goes back home and releases the camera', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'idle');
+  const live = await page.evaluate(() => (document.querySelector('video') as HTMLVideoElement).srcObject);
+  expect(live).toBeNull();
+});

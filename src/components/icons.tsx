@@ -1,0 +1,82 @@
+import { useId, type SVGProps } from 'react';
+
+type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number };
+
+function Icon({ size = 20, children, ...rest }: IconProps & { children: React.ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" {...rest}>
+      {children}
+    </svg>
+  );
+}
+
+const STROKE = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.25, strokeLinecap: 'butt', strokeLinejoin: 'miter' } as const;
+
+function MicShape() {
+  return (
+    <>
+      <rect x="9.25" y="2.5" width="5.5" height="11" rx="1.2" />
+      <path d="M5.75 10.25a6.25 6.25 0 0 0 12.5 0" {...STROKE} />
+      <rect x="10.9" y="16.25" width="2.2" height="3.75" />
+      <rect x="7.5" y="19.5" width="9" height="2.25" />
+    </>
+  );
+}
+
+function CameraShape() {
+  return (
+    <>
+      <rect x="2.5" y="6" width="13" height="12" rx="1.6" />
+      <path d="M17 12 21.5 7.5v9Z" />
+    </>
+  );
+}
+
+/** Draws `children` with a slash through it, cut clear of the shape so it reads at small sizes. */
+function Struck({ children }: { children: React.ReactNode }) {
+  const mask = useId();
+  return (
+    <>
+      <mask id={mask}>
+        <rect width="24" height="24" fill="#fff" />
+        <path d="M3 3 21 21" stroke="#000" strokeWidth="5.5" />
+      </mask>
+      <g mask={`url(#${mask})`}>{children}</g>
+      <path d="M3.5 3.5 20.5 20.5" {...STROKE} />
+    </>
+  );
+}
+
+export function MicIcon(props: IconProps) {
+  return <Icon {...props}><MicShape /></Icon>;
+}
+
+export function MicOffIcon(props: IconProps) {
+  return <Icon {...props}><Struck><MicShape /></Struck></Icon>;
+}
+
+export function CameraIcon(props: IconProps) {
+  return <Icon {...props}><CameraShape /></Icon>;
+}
+
+export function CameraOffIcon(props: IconProps) {
+  return <Icon {...props}><Struck><CameraShape /></Struck></Icon>;
+}
+
+/** The wordmark's bar, with the way out pointing away from it. */
+export function LeaveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="3.5" height="18" rx="0.8" />
+      <path d="M10 12h10M15.5 7.5 20 12l-4.5 4.5" {...STROKE} />
+    </Icon>
+  );
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12h16M13 5.5l6.5 6.5-6.5 6.5" {...STROKE} strokeWidth={2.6} />
+    </Icon>
+  );
+}

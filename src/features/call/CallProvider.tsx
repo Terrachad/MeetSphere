@@ -1,0 +1,348 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { NameTag } from '@/components/NameTag';
+import { WORDMARK } from '@/components/wordmark-geometry';
+import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
+import { flyAlongArc } from './point-flight';
+import { useLocalMedia, type CameraIssue, type LocalMedia } from './useLocalMedia';
+import { useVoiceLevel } from './useVoiceLevel';
+import styles from './Stage.module.css';
+
+export type Phase = 'idle' | 'opening' | 'lobby' | 'joining' | 'room' | 'leaving';
+export type Meeting = { code: string; title: [string, string] };
+
+type CallContextValue = {
+  phase: Phase;
+  meeting: Meeting | null;
+  media: LocalMedia;
+  joinedAt: number | null;
+  open: (meeting: Meeting) => Promise<void>;
+  join: () => Promise<void>;
+  leave: () => Promise<void>;
+  bindVoice: (element: HTMLElement | null) => void;
+  seatRef: (element: HTMLElement | null) => void;
+  wordmarkRef: (element: HTMLImageElement | null) => void;
+};
+
+const CallContext = createContext<CallContextValue | null>(null);
+
+export function useCall(): CallContextValue {
+  const value = useContext(CallContext);
+  if (!value) throw new Error('useCall must be used inside <CallProvider>');
+  return value;
+}
+
+export const meetingPath = (code: string) => `/m/${code}`;
+
+const CAMERA_NOTE: Record<Exclude<CameraIssue, null> | 'off', string> = {
+  blocked: 'Camera blocked. Allow it from the address bar, or join with your camera off.',
+  missing: 'No camera found. You can still join with your microphone.',
+  off: 'Camera is off.',
+};
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+type Box = { x: number; y: number; width: number; height: number };
+const fullScreen = (): Box => ({ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight });
+const boxStyle = (box: Box, radius: number) => ({
+  left: `${box.x}px`,
+  top: `${box.y}px`,
+  width: `${box.width}px`,
+  height: `${box.height}px`,
+  borderRadius: `${radius}px`,
+});
+const TILE_RADIUS = 6;
+
+export function CallProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const media = useLocalMedia();
+
+  const [phase, setPhaseState] = useState<Phase>('idle');
+  const phaseRef = useRef<Phase>('idle');
+  const currentPhase = useCallback(() => phaseRef.current, []);
+  const setPhase = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhaseState(next);
+  }, []);
+  const [meeting, setMeeting] = useState<Meeting | null>(null);
+  const [joinedAt, setJoinedAt] = useState<number | null>(null);
+
+  const wordmarkEl = useRef<HTMLImageElement | null>(null);
+  const stageEl = useRef<HTMLDivElement | null>(null);
+  const videoEl = useRef<HTMLVideoElement | null>(null);
+  const pointEl = useRef<HTMLElement | null>(null);
+  const seatEl = useRef<HTMLElement | null>(null);
+  const seatWaiters = useRef<Array<(element: HTMLElement) => void>>([]);
+  const pointOffset = useRef<Point>({ x: 0, y: 0 });
+  const flight = useRef<{ cancel: () => void } | null>(null);
+
+  const bindVoice = useVoiceLevel(media.stream, media.micOn, phase !== 'idle');
+  const ms = useCallback((duration: number) => (prefersReducedMotion() ? 0 : duration), []);
+
+  const pointHome = useCallback((): Point & { radius: number } => {
+    const image = wordmarkEl.current?.getBoundingClientRect();
+    if (!image) return { x: 0, y: 0, radius: 0 };
+    const scale = image.height / WORDMARK.height;
+    return {
+      x: image.left + WORDMARK.point.x * scale,
+      y: image.top + WORDMARK.point.y * scale,
+      radius: WORDMARK.point.radius * scale,
+    };
+  }, []);
+
+  const seatPoint = useCallback(() => {
+    const point = pointEl.current;
+    const home = pointHome();
+    if (!point || !home.radius) return;
+    Object.assign(point.style, {
+      width: `${home.radius * 2}px`,
+      height: `${home.radius * 2}px`,
+      left: `${home.x - home.radius}px`,
+      top: `${home.y - home.radius}px`,
+    });
+  }, [pointHome]);
+
+  const wordmarkRef = useCallback(
+    (element: HTMLImageElement | null) => {
+      wordmarkEl.current = element;
+      if (!element) return;
+      if (element.complete) seatPoint();
+      else element.addEventListener('load', seatPoint, { once: true });
+    },
+    [seatPoint],
+  );
+
+  const seatRef = useCallback((element: HTMLElement | null) => {
+    seatEl.current = element;
+    if (element) seatWaiters.current.splice(0).forEach((resolve) => resolve(element));
+  }, []);
+
+  const waitForSeat = useCallback(
+    () =>
+      new Promise<HTMLElement>((resolve) => {
+        if (seatEl.current) resolve(seatEl.current);
+        else seatWaiters.current.push(resolve);
+      }),
+    [],
+  );
+
+  /** Where the point sits on your name tag once the stage is laid out at `box`; measured on a hidden copy. */
+  const landingFor = useCallback(
+    (box: Box): Point => {
+      const stage = stageEl.current;
+      if (!stage?.parentElement) return { x: 0, y: 0 };
+      const copy = stage.cloneNode(true) as HTMLDivElement;
+      copy.querySelector('video')?.remove();
+      Object.assign(copy.style, boxStyle(box, TILE_RADIUS), { visibility: 'hidden', clipPath: 'none', transform: 'none' });
+      copy.dataset.phase = 'room';
+      stage.parentElement.appendChild(copy);
+      const spot = copy.querySelector('[data-landing]')?.getBoundingClientRect();
+      copy.remove();
+      if (!spot) return { x: 0, y: 0 };
+      const home = pointHome();
+      return { x: spot.left + spot.width / 2 - home.x, y: spot.top + spot.height / 2 - home.y };
+    },
+    [pointHome],
+  );
+
+  const flyPoint = useCallback(
+    (to: Point, options: { duration: number; delay?: number; lift: number }) => {
+      flight.current?.cancel();
+      const point = pointEl.current;
+      if (!point) return Promise.resolve();
+      const run = flyAlongArc(point, pointOffset.current, to, {
+        ...options,
+        duration: ms(options.duration),
+        delay: ms(options.delay ?? 0),
+        onFrame: (at) => (pointOffset.current = at),
+      });
+      flight.current = run;
+      return run.finished;
+    },
+    [ms],
+  );
+
+  const placePoint = useCallback((at: Point) => {
+    flight.current?.cancel();
+    pointOffset.current = at;
+    if (pointEl.current) pointEl.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
+  }, []);
+
+  const open = useCallback(
+    async (next: Meeting) => {
+      if (phaseRef.current !== 'idle') return;
+      setPhase('opening');
+      setMeeting(next);
+      await media.start();
+      setPhase('lobby');
+
+      const stage = stageEl.current;
+      if (stage) {
+        stage.getAnimations().forEach((animation) => animation.cancel());
+        Object.assign(stage.style, boxStyle(fullScreen(), 0), { opacity: '1', transform: 'none' });
+        const home = pointHome();
+        const reach = Math.hypot(Math.max(home.x, window.innerWidth - home.x), Math.max(home.y, window.innerHeight - home.y)) + 4;
+        stage.animate(
+          [
+            { clipPath: `circle(${home.radius}px at ${home.x}px ${home.y}px)` },
+            { clipPath: `circle(${reach}px at ${home.x}px ${home.y}px)` },
+          ],
+          { duration: ms(TIMING.aperture), easing: EASE.aperture, fill: 'forwards' },
+        );
+        videoEl.current?.animate(
+          [{ transform: 'scaleX(-1) scale(1.08)' }, { transform: 'scaleX(-1) scale(1)' }],
+          { duration: ms(TIMING.lobbySettle), easing: EASE.settle, fill: 'forwards' },
+        );
+      }
+      if (window.location.pathname !== meetingPath(next.code)) {
+        window.setTimeout(() => router.push(meetingPath(next.code)), ms(TIMING.lobbyRoute));
+      }
+    },
+    [media, ms, pointHome, router, setPhase],
+  );
+
+  const join = useCallback(async () => {
+    if (phaseRef.current !== 'lobby') return;
+    setPhase('joining');
+    setJoinedAt(Date.now());
+
+    const seat = (await waitForSeat()).getBoundingClientRect();
+    const target: Box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+    const stage = stageEl.current;
+    if (stage) {
+      stage.getAnimations().forEach((animation) => animation.cancel());
+      stage.style.clipPath = 'none';
+      stage
+        .animate([boxStyle(fullScreen(), 0), boxStyle(target, TILE_RADIUS)], {
+          duration: ms(TIMING.joinFrame),
+          easing: EASE.travel,
+          fill: 'forwards',
+        })
+        .finished.then(() => {
+          Object.assign(stage.style, boxStyle(target, TILE_RADIUS));
+          stage.getAnimations().forEach((animation) => animation.cancel());
+        });
+    }
+
+    await flyPoint(landingFor(target), { duration: TIMING.pointFlight, delay: TIMING.pointFlightDelay, lift: POINT_LIFT.join });
+    pointEl.current?.animate([{ scale: '1' }, { scale: '1.7' }, { scale: '1' }], {
+      duration: ms(TIMING.pointLanding),
+      easing: EASE.landing,
+    });
+    // Leaving mid-flight must not be overwritten.
+    if (currentPhase() === 'joining') setPhase('room');
+  }, [currentPhase, flyPoint, landingFor, ms, setPhase, waitForSeat]);
+
+  const leave = useCallback(async () => {
+    const was = phaseRef.current;
+    if (was === 'idle' || was === 'leaving') return;
+    setPhase('leaving');
+
+    const pointBack = flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
+    const stage = stageEl.current;
+    const stageOut = stage
+      ?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], {
+        duration: ms(TIMING.leave),
+        easing: EASE.settle,
+        fill: 'forwards',
+      })
+      .finished.catch(() => undefined);
+    await Promise.all([pointBack, stageOut]);
+
+    media.stop();
+    if (stage) {
+      stage.getAnimations().forEach((animation) => animation.cancel());
+      stage.removeAttribute('style');
+    }
+    placePoint({ x: 0, y: 0 });
+    if (pointEl.current) pointEl.current.style.transform = '';
+    setMeeting(null);
+    setJoinedAt(null);
+    setPhase('idle');
+    if (window.location.pathname !== '/') router.push('/');
+  }, [flyPoint, media, ms, placePoint, router, setPhase]);
+
+  // Keep the frame on its seat and the point on your name when the window or the room changes size.
+  useEffect(() => {
+    if (phase !== 'room') return;
+    const settle = () => {
+      const seat = seatEl.current?.getBoundingClientRect();
+      const stage = stageEl.current;
+      if (!seat || !stage) return;
+      const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+      Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
+      seatPoint();
+      placePoint(landingFor(box));
+    };
+    const observer = new ResizeObserver(settle);
+    if (seatEl.current) observer.observe(seatEl.current);
+    window.addEventListener('resize', settle);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', settle);
+    };
+  }, [phase, landingFor, placePoint, seatPoint]);
+
+  // Turning the camera off centres your name tag, so the point follows it there.
+  useEffect(() => {
+    if (phaseRef.current !== 'room') return;
+    const seat = seatEl.current?.getBoundingClientRect();
+    if (!seat) return;
+    const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+    void flyPoint(landingFor(box), { duration: TIMING.pointFollow, lift: POINT_LIFT.nudge });
+  }, [media.camOn, flyPoint, landingFor]);
+
+  useEffect(() => {
+    const reseat = () => {
+      if (phaseRef.current === 'idle' || phaseRef.current === 'lobby' || phaseRef.current === 'opening') seatPoint();
+      if (phaseRef.current === 'lobby' && stageEl.current) {
+        stageEl.current.getAnimations().forEach((animation) => animation.cancel());
+        Object.assign(stageEl.current.style, boxStyle(fullScreen(), 0), { clipPath: 'none' });
+      }
+    };
+    window.addEventListener('resize', reseat);
+    void document.fonts?.ready.then(seatPoint);
+    return () => window.removeEventListener('resize', reseat);
+  }, [seatPoint]);
+
+  // Browser Back from a meeting to Home ends the call.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    const cameFromMeeting = lastPath.current.startsWith('/m/');
+    lastPath.current = pathname;
+    if (pathname === '/' && cameFromMeeting && phaseRef.current !== 'idle') void leave();
+  }, [pathname, leave]);
+
+  useEffect(() => {
+    if (videoEl.current) videoEl.current.srcObject = media.stream;
+  }, [media.stream]);
+
+  const value = useMemo<CallContextValue>(
+    () => ({ phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef }),
+    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef],
+  );
+
+  const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;
+
+  return (
+    <CallContext.Provider value={value}>
+      {children}
+      <div
+        ref={stageEl}
+        className={styles.stage}
+        data-phase={phase}
+        data-camera={media.camOn ? 'on' : 'off'}
+        aria-hidden="true"
+      >
+        <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
+        <p className={styles.cameraNote}>{cameraNote}</p>
+        <NameTag lines={['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
+      </div>
+      <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />
+    </CallContext.Provider>
+  );
+}

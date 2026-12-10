@@ -1,0 +1,36 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--fg);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.toggle[aria-pressed='false'] {
+  color: var(--dim);
+}
+
+.toggle:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.toggle:not(:disabled):hover {
+  color: var(--fg);
+}
+
+@media (max-width: 640px) {
+  .compact .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .compact {
+    padding: 14px;
+  }
+}

@@ -1,0 +1,46 @@
+import { layoutTiles } from './tile-layout';
+
+const area = { x: 0, y: 0, width: 1843, height: 660 };
+
+describe('layoutTiles', () => {
+  it('centres one 16:9 tile as large as the area allows', () => {
+    const [tile] = layoutTiles(1, area);
+    expect(tile!.height).toBeCloseTo(660);
+    expect(tile!.width).toBeCloseTo(660 * (16 / 9));
+    expect(tile!.x).toBeCloseTo((1843 - tile!.width) / 2);
+  });
+
+  it('puts six people in three columns on a wide screen', () => {
+    const tiles = layoutTiles(6, area);
+    expect(new Set(tiles.map((t) => Math.round(t.y))).size).toBe(2);
+    expect(new Set(tiles.map((t) => Math.round(t.x))).size).toBe(3);
+  });
+
+  it('centres a short last row', () => {
+    const tiles = layoutTiles(5, area);
+    const lastRow = tiles.slice(3);
+    const middle = (lastRow[0]!.x + lastRow[1]!.x + lastRow[1]!.width) / 2;
+    expect(middle).toBeCloseTo(area.width / 2);
+  });
+
+  it('stacks people on a phone held upright', () => {
+    const tiles = layoutTiles(3, { x: 0, y: 0, width: 366, height: 656 });
+    expect(new Set(tiles.map((t) => Math.round(t.x))).size).toBe(1);
+  });
+
+  it('keeps every tile inside the area', () => {
+    for (let count = 1; count <= 12; count++) {
+      for (const t of layoutTiles(count, area)) {
+        expect(t.x).toBeGreaterThanOrEqual(-0.001);
+        expect(t.y).toBeGreaterThanOrEqual(-0.001);
+        expect(t.x + t.width).toBeLessThanOrEqual(area.width + 0.001);
+        expect(t.y + t.height).toBeLessThanOrEqual(area.height + 0.001);
+      }
+    }
+  });
+
+  it('returns nothing for an empty room or a collapsed area', () => {
+    expect(layoutTiles(0, area)).toEqual([]);
+    expect(layoutTiles(3, { x: 0, y: 0, width: 0, height: 400 })).toEqual([]);
+  });
+});

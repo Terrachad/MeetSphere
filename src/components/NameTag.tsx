@@ -1,0 +1,33 @@
+import type { ElementType, Ref } from 'react';
+import { splitName } from '@/lib/names';
+import styles from './NameTag.module.css';
+
+type NameTagProps = {
+  /** A person's name, split over two lines. Use `lines` to set the break yourself. */
+  name?: string;
+  lines?: [string, string];
+  size?: 'small' | 'medium' | 'large' | 'display';
+  as?: ElementType;
+  className?: string;
+  /** Receives the bar, whose fill follows a voice level through the --voice custom property. */
+  voiceRef?: Ref<HTMLElement>;
+  /** Leaves a point-sized gap after the first line, where the live point lands. */
+  withLanding?: boolean;
+};
+
+/** A name set like the wordmark: two lines of wide capitals with the bar on the left. */
+export function NameTag({ name = '', lines, size = 'medium', as: Tag = 'p', className, voiceRef, withLanding = false }: NameTagProps) {
+  const [first, second] = lines ?? splitName(name);
+  return (
+    <Tag className={[styles.tag, styles[size], className].filter(Boolean).join(' ')}>
+      <i ref={voiceRef} className={styles.bar} aria-hidden="true" />
+      <span className={styles.lines}>
+        <span className={styles.line}>
+          {first}
+          {withLanding && <em className={styles.landing} data-landing="" aria-hidden="true" />}
+        </span>
+        {second && <span className={styles.line}>{second}</span>}
+      </span>
+    </Tag>
+  );
+}

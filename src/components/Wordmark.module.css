@@ -1,0 +1,14 @@
+.mark {
+  position: fixed;
+  left: var(--edge);
+  top: var(--edge-top);
+  z-index: var(--z-mark);
+  display: block;
+  line-height: 0;
+}
+
+.image {
+  height: var(--wordmark-height);
+  width: auto;
+  display: block;
+}

@@ -1,0 +1,128 @@
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-room);
+  animation: appear var(--t-room-in) var(--ease-fade) var(--t-room-in-delay) both;
+  transition: opacity var(--t-room-out) var(--ease-fade);
+}
+
+.room[data-leaving='true'] {
+  opacity: 0;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 104px;
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.title b {
+  font-weight: 500;
+}
+
+.elapsed {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 104px;
+  bottom: 120px;
+}
+
+.seat {
+  position: absolute;
+  border-radius: 6px;
+  background: var(--tile);
+}
+
+.alone {
+  position: absolute;
+  margin: 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggles {
+  display: flex;
+  gap: 40px;
+}
+
+.leave {
+  position: absolute;
+  right: var(--edge);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 15px;
+  border-bottom: 1px solid var(--fg);
+}
+
+@media (max-width: 640px) {
+  .top {
+    height: 76px;
+  }
+
+  .title {
+    left: auto;
+    right: var(--edge);
+    top: 26px;
+    transform: none;
+  }
+
+  .grid {
+    left: 12px;
+    right: 12px;
+    top: 76px;
+    bottom: 112px;
+  }
+
+  .controls {
+    justify-content: space-between;
+    padding: 0 var(--edge);
+  }
+
+  .toggles {
+    gap: 8px;
+  }
+
+  .leave {
+    position: static;
+  }
+}

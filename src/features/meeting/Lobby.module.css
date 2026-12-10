@@ -1,0 +1,113 @@
+.lobby {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-lobby);
+  animation: rise var(--t-lobby-in) var(--ease-settle) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Keeps white type readable over any camera picture. */
+.lobby::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.42), transparent 22%, transparent 52%, rgba(0, 0, 0, 0.62));
+}
+
+.foot {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: 52px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.about {
+  min-width: 0;
+}
+
+.hint {
+  margin: 22px 0 0;
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.toggles {
+  display: flex;
+  gap: 28px;
+  margin-top: 8px;
+}
+
+.join {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 4.7vw, 90px);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.join span {
+  position: relative;
+}
+
+.join span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.12em;
+  height: 0.06em;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-underline) var(--ease-settle);
+}
+
+.join:hover span::after,
+.join:focus-visible span::after {
+  transform: scaleX(1);
+}
+
+.join kbd {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-stretch: 100%;
+  font-weight: 500;
+  text-transform: none;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  .foot {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 28px;
+  }
+
+  .join {
+    justify-content: space-between;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .join kbd {
+    display: none;
+  }
+}

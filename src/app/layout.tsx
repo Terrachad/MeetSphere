@@ -1,0 +1,33 @@
+import type { Metadata, Viewport } from 'next';
+import { Archivo, Roboto_Flex } from 'next/font/google';
+import type { ReactNode } from 'react';
+import { Wordmark } from '@/components/Wordmark';
+import { CallProvider } from '@/features/call/CallProvider';
+import './globals.css';
+
+const archivo = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--font-archivo' });
+// Archivo has no Cyrillic. Roboto Flex fills it in and has the same width axis, so 125% wide headings stay wide.
+const cyrillic = Roboto_Flex({ subsets: ['cyrillic', 'cyrillic-ext'], axes: ['wdth'], variable: '--font-cyrillic' });
+
+export const metadata: Metadata = {
+  title: 'MeetSphere',
+  description: 'Video meetings that open with your camera.',
+};
+
+export const viewport: Viewport = {
+  themeColor: '#000000',
+  colorScheme: 'dark',
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className={`${archivo.variable} ${cyrillic.variable}`}>
+      <body>
+        <CallProvider>
+          <Wordmark />
+          {children}
+        </CallProvider>
+      </body>
+    </html>
+  );
+}
