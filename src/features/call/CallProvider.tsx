@@ -8,6 +8,7 @@ import type { Viewer } from '@/server/session';
 import { WORDMARK } from '@/components/wordmark-geometry';
 import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
 import { flyAlongArc } from './point-flight';
+import { useCallRoom, type CallRoom } from './useCallRoom';
 import { useLocalMedia, type CameraIssue, type LocalMedia } from './useLocalMedia';
 import { useVoiceLevel } from './useVoiceLevel';
 import styles from './Stage.module.css';
@@ -23,7 +24,11 @@ type CallContextValue = {
   media: LocalMedia;
   joinedAt: number | null;
   open: (request: MeetingRequest) => Promise<void>;
-  join: () => Promise<void>;
+  /** For a guest, `identity` settles once their temporary account exists; the call waits for it. */
+  join: (identity?: Promise<unknown>) => Promise<void>;
+  call: Pick<CallRoom, 'status' | 'people' | 'levelOf'>;
+  /** Moves your frame and the point to your seat after the room's layout changes. */
+  reseat: () => void;
   leave: (options?: { goHome?: boolean }) => Promise<void>;
   bindVoice: (element: HTMLElement | null) => void;
   seatRef: (element: HTMLElement | null) => void;
@@ -69,6 +74,8 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
   const router = useRouter();
   const pathname = usePathname();
   const media = useLocalMedia();
+  const call = useCallRoom(media);
+  const meetingCode = useRef<string | null>(null);
 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const phaseRef = useRef<Phase>('idle');
@@ -188,6 +195,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     const was = phaseRef.current;
     if (was === 'idle' || was === 'leaving') return;
     setPhase('leaving');
+    call.disconnect();
 
     const pointBack = flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
     const stage = stageEl.current;
@@ -201,6 +209,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     await Promise.all([pointBack, stageOut]);
 
     media.stop();
+    meetingCode.current = null;
     if (stage) {
       stage.getAnimations().forEach((animation) => animation.cancel());
       stage.removeAttribute('style');
@@ -211,7 +220,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     setJoinedAt(null);
     setPhase('idle');
     if (goHome && window.location.pathname !== '/') router.push('/');
-  }, [flyPoint, media, ms, placePoint, router, setPhase]);
+  }, [call, flyPoint, media, ms, placePoint, router, setPhase]);
 
   const open = useCallback(
     async (request: MeetingRequest) => {
@@ -243,6 +252,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       let code: string;
       try {
         code = await request.code;
+        meetingCode.current = code;
       } catch {
         void leave();
         return;
@@ -254,37 +264,82 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     [media, ms, pointHome, router, setPhase, leave],
   );
 
-  const join = useCallback(async () => {
-    if (phaseRef.current !== 'lobby') return;
-    setPhase('joining');
-    setJoinedAt(Date.now());
+  const join = useCallback(
+    async (identity?: Promise<unknown>) => {
+      if (phaseRef.current !== 'lobby') return;
+      setPhase('joining');
+      setJoinedAt(Date.now());
+      const joinedAt = performance.now();
 
-    const seat = (await waitForSeat()).getBoundingClientRect();
-    const target: Box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
-    const stage = stageEl.current;
-    if (stage) {
-      stage.getAnimations().forEach((animation) => animation.cancel());
-      stage.style.clipPath = 'none';
-      stage
-        .animate([boxStyle(fullScreen(), 0), boxStyle(target, TILE_RADIUS)], {
-          duration: ms(TIMING.joinFrame),
-          easing: EASE.travel,
-          fill: 'forwards',
-        })
-        .finished.then(() => {
-          Object.assign(stage.style, boxStyle(target, TILE_RADIUS));
-          stage.getAnimations().forEach((animation) => animation.cancel());
+      // Connecting starts with the click and runs alongside the frame's travel.
+      const code = meetingCode.current;
+      const connection = (async () => {
+        await identity;
+        return code ? call.connect(code, media.stream) : 'solo';
+      })().catch(() => 'failed' as const);
+
+      const seat = (await waitForSeat()).getBoundingClientRect();
+      const target: Box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+      const stage = stageEl.current;
+      if (stage) {
+        stage.getAnimations().forEach((animation) => animation.cancel());
+        stage.style.clipPath = 'none';
+        stage
+          .animate([boxStyle(fullScreen(), 0), boxStyle(target, TILE_RADIUS)], {
+            duration: ms(TIMING.joinFrame),
+            easing: EASE.travel,
+            fill: 'forwards',
+          })
+          .finished.then(() => {
+            Object.assign(stage.style, boxStyle(target, TILE_RADIUS));
+            stage.getAnimations().forEach((animation) => animation.cancel());
+          });
+      }
+
+      // The point means live, so it only leaves the wordmark once others can actually see you.
+      const outcome = await connection;
+      if (outcome !== 'failed' && outcome !== 'replaced') {
+        const waited = performance.now() - joinedAt;
+        const current = seatEl.current?.getBoundingClientRect();
+        const box = current ? { x: current.left, y: current.top, width: current.width, height: current.height } : target;
+        await flyPoint(landingFor(box), {
+          duration: TIMING.pointFlight,
+          delay: Math.max(0, TIMING.pointFlightDelay - waited),
+          lift: POINT_LIFT.join,
         });
-    }
+        pointEl.current?.animate([{ scale: '1' }, { scale: '1.7' }, { scale: '1' }], {
+          duration: ms(TIMING.pointLanding),
+          easing: EASE.landing,
+        });
+      }
+      // Leaving mid-flight must not be overwritten.
+      if (currentPhase() === 'joining') setPhase('room');
+    },
+    [call, currentPhase, flyPoint, landingFor, media.stream, ms, setPhase, waitForSeat],
+  );
 
-    await flyPoint(landingFor(target), { duration: TIMING.pointFlight, delay: TIMING.pointFlightDelay, lift: POINT_LIFT.join });
-    pointEl.current?.animate([{ scale: '1' }, { scale: '1.7' }, { scale: '1' }], {
-      duration: ms(TIMING.pointLanding),
-      easing: EASE.landing,
-    });
-    // Leaving mid-flight must not be overwritten.
-    if (currentPhase() === 'joining') setPhase('room');
-  }, [currentPhase, flyPoint, landingFor, ms, setPhase, waitForSeat]);
+  const reseat = useCallback(() => {
+    const seat = seatEl.current?.getBoundingClientRect();
+    const stage = stageEl.current;
+    if (!seat || !stage || phaseRef.current !== 'room') return;
+    const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+    const from = stage.getBoundingClientRect();
+    if (Math.abs(from.left - box.x) < 1 && Math.abs(from.width - box.width) < 1 && Math.abs(from.top - box.y) < 1) return;
+    stage.getAnimations().forEach((animation) => animation.cancel());
+    stage
+      .animate([boxStyle({ x: from.left, y: from.top, width: from.width, height: from.height }, TILE_RADIUS), boxStyle(box, TILE_RADIUS)], {
+        duration: ms(TIMING.reseat),
+        easing: EASE.travel,
+        fill: 'forwards',
+      })
+      .finished.then(() => {
+        Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
+        stage.getAnimations().forEach((animation) => animation.cancel());
+      });
+    if (call.status === 'connected' || call.status === 'solo') {
+      void flyPoint(landingFor(box), { duration: TIMING.reseat, lift: POINT_LIFT.nudge });
+    }
+  }, [call.status, flyPoint, landingFor, ms]);
 
 
   // Keep the frame on its seat and the point on your name when the window or the room changes size.
@@ -357,8 +412,10 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       setGuestName,
       yourVideo: () => videoEl.current,
       yourNameLines,
+      call: { status: call.status, people: call.people, levelOf: call.levelOf },
+      reseat,
     }),
-    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines],
+    [phase, meeting, media, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, reseat],
   );
 
   const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;

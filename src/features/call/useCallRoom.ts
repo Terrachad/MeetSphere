@@ -1,0 +1,146 @@
+'use client';
+
+import {
+  DisconnectReason,
+  Room,
+  RoomEvent,
+  Track,
+  type LocalTrackPublication,
+  type RemoteParticipant,
+  type RemoteTrack,
+} from 'livekit-client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getCallPass } from '@/server/meeting-actions';
+
+/**
+ * solo: no call service configured, the room is you alone.
+ * replaced: the same account joined this meeting somewhere else, which ends this connection.
+ */
+export type CallStatus = 'solo' | 'connecting' | 'connected' | 'failed' | 'replaced';
+
+export type RemotePerson = {
+  id: string;
+  name: string;
+  video: RemoteTrack | null;
+  audio: RemoteTrack | null;
+  cameraOn: boolean;
+  micOn: boolean;
+};
+
+function describe(participant: RemoteParticipant): RemotePerson {
+  const camera = participant.getTrackPublication(Track.Source.Camera);
+  const mic = participant.getTrackPublication(Track.Source.Microphone);
+  const cameraOn = Boolean(camera?.track && !camera.isMuted);
+  return {
+    id: participant.identity,
+    name: participant.name || 'Guest',
+    video: cameraOn ? (camera!.track as RemoteTrack) : null,
+    audio: (mic?.track as RemoteTrack | undefined) ?? null,
+    cameraOn,
+    micOn: Boolean(mic?.track && !mic.isMuted),
+  };
+}
+
+const PEOPLE_EVENTS = [
+  RoomEvent.ParticipantConnected,
+  RoomEvent.ParticipantDisconnected,
+  RoomEvent.TrackSubscribed,
+  RoomEvent.TrackUnsubscribed,
+  RoomEvent.TrackMuted,
+  RoomEvent.TrackUnmuted,
+  RoomEvent.ParticipantNameChanged,
+] as const;
+
+/** One meeting's call: connects with a pass from the server, publishes your own camera and mic, lists everyone else. */
+export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
+  const roomRef = useRef<Room | null>(null);
+  const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
+  const [status, setStatus] = useState<CallStatus>('solo');
+  const [people, setPeople] = useState<RemotePerson[]>([]);
+
+  const refreshPeople = useCallback(() => {
+    const room = roomRef.current;
+    setPeople(room ? [...room.remoteParticipants.values()].map(describe) : []);
+  }, []);
+
+  const connect = useCallback(
+    async (code: string, stream: MediaStream | null): Promise<CallStatus> => {
+      const pass = await getCallPass(code);
+      if ('error' in pass) {
+        const outcome = pass.error === 'calls-off' ? 'solo' : 'failed';
+        setStatus(outcome);
+        return outcome;
+      }
+
+      setStatus('connecting');
+      const room = new Room({ adaptiveStream: true, dynacast: true });
+      roomRef.current = room;
+      for (const event of PEOPLE_EVENTS) room.on(event, refreshPeople);
+      room.on(RoomEvent.Disconnected, (reason) => {
+        if (roomRef.current !== room) return; // we left on purpose
+        roomRef.current = null;
+        published.current = {};
+        setPeople([]);
+        setStatus(reason === DisconnectReason.DUPLICATE_IDENTITY ? 'replaced' : 'failed');
+      });
+
+      try {
+        await room.connect(pass.url, pass.token);
+        for (const track of stream?.getTracks() ?? []) {
+          const camera = track.kind === 'video';
+          const publication = await room.localParticipant.publishTrack(track, {
+            source: camera ? Track.Source.Camera : Track.Source.Microphone,
+          });
+          if (!track.enabled) await publication.mute();
+          published.current[camera ? 'camera' : 'mic'] = publication;
+        }
+        setStatus('connected');
+        refreshPeople();
+        return 'connected';
+      } catch {
+        roomRef.current = null;
+        void room.disconnect(false);
+        setStatus('failed');
+        return 'failed';
+      }
+    },
+    [refreshPeople],
+  );
+
+  /** Leaves the call. Your own tracks keep running; the camera is released by whoever owns it. */
+  const disconnect = useCallback(() => {
+    const room = roomRef.current;
+    roomRef.current = null;
+    published.current = {};
+    setPeople([]);
+    setStatus('solo');
+    void room?.disconnect(false);
+  }, []);
+
+  const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
+
+  // Muting through the publication tells everyone else, so they see a name tag rather than a frozen picture.
+  useEffect(() => {
+    const mic = published.current.mic;
+    if (mic) void (media.micOn ? mic.unmute() : mic.mute());
+  }, [media.micOn]);
+
+  useEffect(() => {
+    const camera = published.current.camera;
+    if (camera) void (media.camOn ? camera.unmute() : camera.mute());
+  }, [media.camOn]);
+
+  // Closing the tab or unmounting must not leave a ghost in the room.
+  useEffect(() => {
+    const goodbye = () => void roomRef.current?.disconnect();
+    window.addEventListener('pagehide', goodbye);
+    return () => {
+      window.removeEventListener('pagehide', goodbye);
+      goodbye();
+    };
+  }, []);
+
+  return { status, people, connect, disconnect, levelOf };
+}
+
+export type CallRoom = ReturnType<typeof useCallRoom>;

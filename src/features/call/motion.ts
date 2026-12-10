@@ -12,6 +12,8 @@ export const TIMING = {
   pointLanding: 340,
   pointHome: 720,
   pointFollow: 520,
+  /** Your frame moving to a new seat when someone joins or leaves. */
+  reseat: 600,
   leave: 420,
 } as const;
 

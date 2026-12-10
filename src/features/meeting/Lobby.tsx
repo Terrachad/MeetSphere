@@ -27,14 +27,17 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
     if (!asGuest) return void join();
     const guest = name.trim();
     if (!guest) return setNameMissing(true);
-    // The tag shows the name at once; the temporary account is made while the frame moves.
+    // The tag shows the name at once; the temporary account is made while the frame moves,
+    // and the call waits for it. If it fails, the room says so.
     setGuestName(guest);
-    void (async () => {
-      await authClient.signIn.anonymous();
-      await authClient.updateUser({ name: guest });
+    const identity = (async () => {
+      const signedIn = await authClient.signIn.anonymous();
+      if (signedIn.error) throw new Error(signedIn.error.message);
+      const named = await authClient.updateUser({ name: guest });
+      if (named.error) throw new Error(named.error.message);
       router.refresh();
     })();
-    await join();
+    await join(identity);
   };
 
   return (
