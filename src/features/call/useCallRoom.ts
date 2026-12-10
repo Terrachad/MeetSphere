@@ -46,8 +46,10 @@ export type CallStatus =
   | 'removed'
   | 'ended';
 
-/** How often someone waiting asks whether they have been let in. */
+/** How often someone waiting asks whether they have been let in: often at first, then less. */
 const ADMISSION_CHECK_MS = 2500;
+const ADMISSION_CHECK_LATER_MS = 10_000;
+const ADMISSION_EAGER_FOR_MS = 60_000;
 
 /** What the room says when the server gives no call pass. */
 const WHEN_REFUSED: Partial<Record<string, CallStatus>> = {
@@ -214,8 +216,10 @@ export function useCallRoom(
 
   /** Asks every few seconds whether the host has let you in, until they answer or you leave. */
   const untilLetIn = useCallback(async (code: string) => {
+    const since = Date.now();
     while (waitingFor.current === code) {
-      await new Promise((settle) => window.setTimeout(settle, ADMISSION_CHECK_MS));
+      const wait = Date.now() - since < ADMISSION_EAGER_FOR_MS ? ADMISSION_CHECK_MS : ADMISSION_CHECK_LATER_MS;
+      await new Promise((settle) => window.setTimeout(settle, wait));
       if (waitingFor.current !== code) return 'left';
       const now = await admissionStatus(code).catch(() => 'waiting' as const);
       if (now === 'waiting' || now === 'too-many') continue;

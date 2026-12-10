@@ -453,7 +453,7 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
               <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
             </button>
           )}
-          {((canRecord && !OVER.includes(call.status)) || recorder.recording) && (
+          {((canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording) && (
             <button
               type="button"
               className={styles.record}
