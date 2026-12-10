@@ -19,9 +19,10 @@
 }
 
 .tray {
-  position: absolute;
-  left: -14px;
-  bottom: calc(100% + 12px);
+  position: fixed;
+  z-index: var(--z-mark);
+  left: calc(var(--tray-left) - 14px);
+  bottom: calc(var(--tray-bottom) + 12px);
   display: flex;
   align-items: center;
   gap: 2px;
@@ -83,10 +84,8 @@
 
   /* Pinned to the screen's edges above the controls, so it never runs off a narrow screen. */
   .tray {
-    position: fixed;
     left: var(--edge);
     right: var(--edge);
-    bottom: 96px;
     flex-wrap: wrap;
     justify-content: space-between;
   }
