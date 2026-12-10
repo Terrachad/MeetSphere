@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CameraIcon,
   CameraOffIcon,
@@ -14,6 +15,7 @@ import {
   ScreenIcon,
 } from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
+import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import type { CallStatus } from '@/features/call/useCallRoom';
@@ -26,6 +28,8 @@ import { ScreenTile } from './ScreenTile';
 import { ChatPanel } from './ChatPanel';
 import { HostMenu } from './HostMenu';
 import { Knocks } from './Knocks';
+import { PipView } from './PipView';
+import { pictureInPictureSupported, usePictureInPicture } from './usePictureInPicture';
 import { ReactionTray } from './ReactionTray';
 import { RoomOverlay, type OverlaySeat } from './RoomOverlay';
 import { useRecording, type RecordingSources } from './useRecording';
@@ -191,6 +195,8 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
       null);
   const strip = featured ? others.filter((person) => person !== featured) : others;
   const [rules, setRules] = useState(initialRules);
+  const mounted = useMounted();
+  const pip = usePictureInPicture();
   const [chatOpen, setChatOpen] = useState(false);
   // The last message on screen when the chat was closed; everyone else's after it are unread.
   const [chatSeen, setChatSeen] = useState<string | null>(null);
@@ -279,6 +285,16 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
             {isHost && (
               <HostMenu code={code} rules={rules} onRules={setRules} handsUp={call.handQueue.some((id) => id !== null)} />
             )}
+            {mounted && pictureInPictureSupported() && (
+              <button
+                type="button"
+                className={styles.view}
+                aria-pressed={Boolean(pip.floating)}
+                onClick={() => (pip.floating ? pip.floating.close() : void pip.open())}
+              >
+                Pop out
+              </button>
+            )}
             {others.length > 0 && (
               <button
                 type="button"
@@ -346,6 +362,19 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
         )}
       </div>
 
+      {pip.floating &&
+        createPortal(
+          <PipView
+            people={others}
+            yourName={yourNameLines}
+            yourStream={media.stream}
+            micOn={media.micOn}
+            camOn={media.camOn}
+            onMic={() => media.setMic(!media.micOn)}
+            onCam={() => media.setCam(!media.camOn)}
+          />,
+          pip.floating.document.body,
+        )}
       {isHost && <Knocks code={code} active={connected} refreshKey={`${call.knocks} ${rules.askToJoin}`} />}
       {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
 

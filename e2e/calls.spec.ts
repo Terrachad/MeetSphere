@@ -439,3 +439,29 @@ test('a locked meeting keeps everyone new out, but not the people already in', a
 
   for (const page of [host, guest, late]) await page.close();
 });
+
+type Floating = Window & { documentPictureInPicture?: { window: Window | null } };
+
+test('pop out floats the call in a small window, whose mic switch works', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  const popOut = host.getByRole('button', { name: 'Pop out' });
+  test.skip((await popOut.count()) === 0, 'This browser has no picture-in-picture for pages');
+
+  await popOut.click();
+  await expect(popOut).toHaveAttribute('aria-pressed', 'true');
+  const floatingText = () => host.evaluate(() => (window as Floating).documentPictureInPicture?.window?.document.body.innerText ?? '');
+  await expect.poll(floatingText).toMatch(/олена/i);
+
+  await host.evaluate(() =>
+    (window as Floating).documentPictureInPicture?.window?.document.querySelector<HTMLButtonElement>('button[title^="Mic"]')?.click(),
+  );
+  await expect(host.getByRole('button', { name: /mic off/i })).toBeVisible();
+  await expect(tileOf(guest, PEOPLE.latin).getByText('Muted')).toBeVisible();
+
+  await popOut.click();
+  await expect(popOut).toHaveAttribute('aria-pressed', 'false');
+
+  await host.close();
+  await guest.close();
+});
