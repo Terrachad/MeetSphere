@@ -14,6 +14,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   // A fresh server compiles each route on first use, and every check here waits on a cloud service.
+  timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
