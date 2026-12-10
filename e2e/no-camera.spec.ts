@@ -11,5 +11,5 @@ test('without a camera you are told why, and can still join', async ({ page }) =
   await expect(page.getByRole('button', { name: /camera off/i })).toBeDisabled();
   await page.keyboard.press('Enter');
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');
-  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 });

@@ -52,7 +52,7 @@ for (const [kind, name] of Object.entries(PEOPLE)) {
   test(`a ${kind} name fits your tile and the point still lands after it`, async ({ page }) => {
     await signUp(page, name);
     await startAndJoin(page);
-    expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+    await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
     const fits = await page.evaluate(() => {
       const frame = document.querySelector('div[data-phase]')!.getBoundingClientRect();
       const tag = document.querySelector('div[data-phase] [data-landing]')!.closest('p')!.getBoundingClientRect();

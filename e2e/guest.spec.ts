@@ -25,7 +25,7 @@ test('with only a link, a guest sees their camera first, gives a name, and joins
   await guest.keyboard.press('Enter');
   await expect(stage(guest)).toHaveAttribute('data-phase', 'room');
   await expect(stage(guest)).toContainText('Олена');
-  expect(await pointDistanceTo(guest, LANDING)).toBeLessThan(1.5);
+  await expect.poll(() => pointDistanceTo(guest, LANDING)).toBeLessThan(1.5);
 
   await host.close();
   await guest.close();

@@ -10,7 +10,7 @@ test('start a meeting, join it, and the point lands after your name', async ({ p
   await startAndJoin(page);
   await expect(page.getByText('You’re the only one here.')).toBeVisible();
   await expect(stage(page)).toContainText('Ana');
-  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 });
 
 test('leaving brings the point home to the wordmark', async ({ page }) => {
@@ -29,7 +29,7 @@ test('a second meeting in the same visit works the same way', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');
-  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 });
 
 test('with the camera off, your name moves to the middle and the point goes with it', async ({ page }) => {
@@ -38,7 +38,7 @@ test('with the camera off, your name moves to the middle and the point goes with
   await expect(stage(page)).toHaveAttribute('data-camera', 'off');
   await page.keyboard.press('Enter');
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');
-  expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
+  await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 
   await page.getByRole('button', { name: /camera off/i }).click();
   await expect(stage(page)).toHaveAttribute('data-camera', 'on');
