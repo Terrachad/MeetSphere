@@ -103,6 +103,7 @@ Works now:
 - Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
 - Pinning someone to the big frame, on your screen only, and a speaker view that gives it to whoever is talking
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends
+- Pop out: in Chrome and Edge on a computer, the call floats in a small always-on-top window with your mic and camera switches (Document Picture-in-Picture), and Chrome can open it by itself when you switch tabs
 - Host controls: mute someone or everyone, remove someone, lower every raised hand, end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do)
 - Raised hands numbered in the order they went up, once more than one is up
 - Ask to join, where everyone but the host waits in the room until the host lets them in or refuses, and a lock that keeps everyone new out. Both are decided on the server, where the call pass is given
