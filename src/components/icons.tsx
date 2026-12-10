@@ -73,6 +73,17 @@ export function LeaveIcon(props: IconProps) {
   );
 }
 
+/** A screen with the way up out of it. */
+export function ScreenIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.75 4.5h16.5v11H3.75z" {...STROKE} />
+      <rect x="7.5" y="18.5" width="9" height="2.25" />
+      <path d="M12 13V7.25M9 10l3-3 3 3" {...STROKE} />
+    </Icon>
+  );
+}
+
 /** A ring with the wordmark's point inside it. */
 export function RecordIcon(props: IconProps) {
   return (

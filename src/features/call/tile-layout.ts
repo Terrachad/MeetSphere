@@ -32,3 +32,24 @@ export function layoutTiles(count: number, area: Rect, gap = 12, aspect = VIDEO_
     return { x: left + column * (width + gap), y: top + row * (height + gap), width, height };
   });
 }
+
+const STRIP_SHARE = 0.22;
+const STRIP_MIN = 260;
+
+/**
+ * When someone shares their screen it takes most of the area, and everyone's tiles stack in a strip
+ * on the right. On a narrow screen the strip goes underneath instead.
+ */
+export function layoutWithSpotlight(count: number, area: Rect, gap = 12): { spotlight: Rect; seats: Rect[] } {
+  const upright = area.height > area.width;
+  if (upright) {
+    const stripHeight = Math.max(area.height * 0.3, 120);
+    const spotlight = { x: area.x, y: area.y, width: area.width, height: area.height - stripHeight - gap };
+    const strip = { x: area.x, y: area.y + spotlight.height + gap, width: area.width, height: stripHeight };
+    return { spotlight, seats: layoutTiles(count, strip, gap) };
+  }
+  const stripWidth = Math.max(area.width * STRIP_SHARE, STRIP_MIN);
+  const spotlight = { x: area.x, y: area.y, width: area.width - stripWidth - gap, height: area.height };
+  const strip = { x: area.x + spotlight.width + gap, y: area.y, width: stripWidth, height: area.height };
+  return { spotlight, seats: layoutTiles(count, strip, gap) };
+}

@@ -1,4 +1,4 @@
-import { layoutTiles } from './tile-layout';
+import { layoutTiles, layoutWithSpotlight } from './tile-layout';
 
 const area = { x: 0, y: 0, width: 1843, height: 660 };
 
@@ -42,5 +42,21 @@ describe('layoutTiles', () => {
   it('returns nothing for an empty room or a collapsed area', () => {
     expect(layoutTiles(0, area)).toEqual([]);
     expect(layoutTiles(3, { x: 0, y: 0, width: 0, height: 400 })).toEqual([]);
+  });
+});
+
+describe('layoutWithSpotlight', () => {
+  it('gives a shared screen most of a wide area and stacks people on the right', () => {
+    const { spotlight, seats } = layoutWithSpotlight(3, area);
+    expect(spotlight.width).toBeGreaterThan(area.width * 0.7);
+    for (const seat of seats) {
+      expect(seat.x).toBeGreaterThan(spotlight.x + spotlight.width);
+      expect(seat.x + seat.width).toBeLessThanOrEqual(area.width + 0.001);
+    }
+  });
+
+  it('puts people underneath on an upright phone', () => {
+    const { spotlight, seats } = layoutWithSpotlight(2, { x: 0, y: 0, width: 366, height: 656 });
+    for (const seat of seats) expect(seat.y).toBeGreaterThan(spotlight.y + spotlight.height);
   });
 });

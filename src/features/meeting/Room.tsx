@@ -1,16 +1,17 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CameraIcon, CameraOffIcon, CheckIcon, CopyIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon } from '@/components/icons';
+import { CameraIcon, CameraOffIcon, CheckIcon, CopyIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon } from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
-import { layoutTiles, type Rect } from '@/features/call/tile-layout';
+import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import type { CallStatus } from '@/features/call/useCallRoom';
 import { endMeetingForEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
+import { ScreenTile } from './ScreenTile';
 import { useRecording } from './useRecording';
 
 const COPIED_FOR_MS = 1400;
@@ -92,31 +93,36 @@ function EndForEveryone({ code }: { code: string }) {
   );
 }
 
-/** Your tile's place in the grid. The camera frame itself is the stage, which travels onto this seat. */
-function useSeat(count: number) {
+/**
+ * Everyone's place in the grid, and the shared screen's when there is one.
+ * Your camera frame is the stage, which travels onto the last seat.
+ */
+function useSeats(count: number, withScreen: boolean) {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [seats, setSeats] = useState<Rect[]>([]);
+  const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null }>({ seats: [], spotlight: null });
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
     const measure = () => {
       const { width, height } = grid.getBoundingClientRect();
-      setSeats(layoutTiles(count, { x: 0, y: 0, width, height }));
+      const area = { x: 0, y: 0, width, height };
+      setLayout(withScreen ? layoutWithSpotlight(count, area) : { seats: layoutTiles(count, area), spotlight: null });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [count]);
+  }, [count, withScreen]);
 
-  return { gridRef, seats };
+  return { gridRef, ...layout };
 }
 
 export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat } = useCall();
   const others = call.people;
-  const { gridRef, seats } = useSeat(others.length + 1);
+  const sharer = others.find((person) => person.screen);
+  const { gridRef, seats, spotlight } = useSeats(others.length + 1, Boolean(sharer || call.yourScreen));
   const recorder = useRecording(code);
   const voiceOf = useRemoteVoices(call.levelOf);
   // You sit last, after everyone already here.
@@ -153,6 +159,8 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             style={{ left: mine.x, top: mine.y, width: mine.width, height: mine.height }}
           />
         )}
+        {spotlight && sharer?.screen && <ScreenTile rect={spotlight} remote={sharer.screen} label={`${sharer.name}’s screen`} />}
+        {spotlight && !sharer && call.yourScreen && <ScreenTile rect={spotlight} local={call.yourScreen} label="Your screen" />}
         {others.map((person, index) =>
           seats[index] ? (
             <RemoteTile
@@ -194,6 +202,17 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             shortcut="Ctrl E"
             compact
           />
+          {call.status === 'connected' && (
+            <button
+              type="button"
+              className={styles.record}
+              aria-pressed={Boolean(call.yourScreen)}
+              onClick={() => void (call.yourScreen ? call.stopSharing() : call.shareScreen())}
+            >
+              <ScreenIcon />
+              <span className={styles.recordLabel}>{call.yourScreen ? 'Stop sharing' : 'Share screen'}</span>
+            </button>
+          )}
           {/* Recording captures only your own picture so far, so it is offered only while you are alone. */}
           {(others.length === 0 || recorder.recording) && (
             <button

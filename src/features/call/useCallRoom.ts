@@ -32,12 +32,14 @@ export type RemotePerson = {
   audio: RemoteTrack | null;
   cameraOn: boolean;
   micOn: boolean;
+  screen: RemoteTrack | null;
 };
 
 function describe(participant: RemoteParticipant): RemotePerson {
   const camera = participant.getTrackPublication(Track.Source.Camera);
   const mic = participant.getTrackPublication(Track.Source.Microphone);
   const cameraOn = Boolean(camera?.track && !camera.isMuted);
+  const screen = participant.getTrackPublication(Track.Source.ScreenShare);
   return {
     id: participant.identity,
     name: participant.name || 'Guest',
@@ -45,6 +47,7 @@ function describe(participant: RemoteParticipant): RemotePerson {
     audio: (mic?.track as RemoteTrack | undefined) ?? null,
     cameraOn,
     micOn: Boolean(mic?.track && !mic.isMuted),
+    screen: (screen?.track as RemoteTrack | undefined) ?? null,
   };
 }
 
@@ -53,6 +56,7 @@ const PEOPLE_EVENTS = [
   RoomEvent.ParticipantDisconnected,
   RoomEvent.TrackSubscribed,
   RoomEvent.TrackUnsubscribed,
+  RoomEvent.TrackUnpublished,
   RoomEvent.TrackMuted,
   RoomEvent.TrackUnmuted,
   RoomEvent.ParticipantNameChanged,
@@ -65,6 +69,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
   const [people, setPeople] = useState<RemotePerson[]>([]);
+  const [yourScreen, setYourScreen] = useState<MediaStreamTrack | null>(null);
   const wanted = useRef(media);
   useEffect(() => {
     wanted.current = media;
@@ -125,15 +130,44 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     [onMutedByHost, refreshPeople],
   );
 
+  const sharing = useRef<{ track: MediaStreamTrack; publication: LocalTrackPublication } | null>(null);
+  const stopSharing = useCallback(() => {
+    const current = sharing.current;
+    if (!current) return;
+    sharing.current = null;
+    if (current.publication.track) void roomRef.current?.localParticipant.unpublishTrack(current.publication.track);
+    current.track.stop();
+    setYourScreen(null);
+  }, []);
+
+  /** Shares a screen, window or tab the person picks. Stopping from the browser's own bar ends it too. */
+  const shareScreen = useCallback(async () => {
+    const room = roomRef.current;
+    if (!room) return;
+    let display: MediaStream;
+    try {
+      display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
+    } catch {
+      return; // they closed the picker
+    }
+    const [track] = display.getVideoTracks();
+    if (!track) return;
+    track.addEventListener('ended', stopSharing, { once: true });
+    const publication = await room.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare });
+    sharing.current = { track, publication };
+    setYourScreen(track);
+  }, [stopSharing]);
+
   /** Leaves the call. Your own tracks keep running; the camera is released by whoever owns it. */
   const disconnect = useCallback(() => {
+    stopSharing();
     const room = roomRef.current;
     roomRef.current = null;
     published.current = {};
     setPeople([]);
     setStatus('solo');
     void room?.disconnect(false);
-  }, []);
+  }, [stopSharing]);
 
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
 
@@ -158,7 +192,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     };
   }, []);
 
-  return { status, people, connect, disconnect, levelOf };
+  return { status, people, connect, disconnect, levelOf, yourScreen, shareScreen, stopSharing };
 }
 
 export type CallRoom = ReturnType<typeof useCallRoom>;

@@ -26,7 +26,7 @@ type CallContextValue = {
   open: (request: MeetingRequest) => Promise<void>;
   /** For a guest, `identity` settles once their temporary account exists; the call waits for it. */
   join: (identity?: Promise<unknown>) => Promise<void>;
-  call: Pick<CallRoom, 'status' | 'people' | 'levelOf'> & { mutedByHost: boolean };
+  call: Pick<CallRoom, 'status' | 'people' | 'levelOf' | 'yourScreen' | 'shareScreen' | 'stopSharing'> & { mutedByHost: boolean };
   /** Moves your frame and the point to your seat after the room's layout changes. */
   reseat: () => void;
   leave: (options?: { goHome?: boolean }) => Promise<void>;
@@ -434,10 +434,18 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       setGuestName,
       yourVideo: () => videoEl.current,
       yourNameLines,
-      call: { status: call.status, people: call.people, levelOf: call.levelOf, mutedByHost },
+      call: {
+        status: call.status,
+        people: call.people,
+        levelOf: call.levelOf,
+        yourScreen: call.yourScreen,
+        shareScreen: call.shareScreen,
+        stopSharing: call.stopSharing,
+        mutedByHost,
+      },
       reseat,
     }),
-    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, mutedByHost, reseat],
+    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call.status, call.people, call.levelOf, call.yourScreen, call.shareScreen, call.stopSharing, mutedByHost, reseat],
   );
 
   const cameraNote = media.cameraIssue ? CAMERA_NOTE[media.cameraIssue] : CAMERA_NOTE.off;
