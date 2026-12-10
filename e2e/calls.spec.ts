@@ -48,6 +48,31 @@ test('turning a camera or mic off shows on the other side', async ({ browser }) 
   await guest.close();
 });
 
+test('a camera turned off in the lobby stays off for everyone after joining', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await signUp(host, PEOPLE.latin);
+  await startAndJoin(host);
+  const code = meetingCodeFrom(host);
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(`/m/${code}`);
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await guest.getByRole('button', { name: /camera on/i }).click();
+  await guest.getByRole('button', { name: /mic on/i }).click();
+  await guest.getByLabel(/your name/i).fill(PEOPLE.oneWord);
+  await guest.keyboard.press('Enter');
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'room');
+
+  const guestSeenByHost = tileOf(host, PEOPLE.oneWord);
+  await expect(guestSeenByHost).toBeVisible();
+  await expect(guestSeenByHost).toHaveAttribute('data-camera', 'off');
+  await expect(guestSeenByHost.getByText('Muted')).toBeVisible();
+  await expect(guest.getByRole('button', { name: /camera off/i })).toBeVisible();
+
+  await host.close();
+  await guest.close();
+});
+
 test('when someone leaves, their tile goes and the room says you are alone', async ({ browser }) => {
   const { host, guest } = await hostAndGuest(browser);
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();

@@ -57,6 +57,10 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
   const [people, setPeople] = useState<RemotePerson[]>([]);
+  const wanted = useRef(media);
+  useEffect(() => {
+    wanted.current = media;
+  }, [media]);
 
   const refreshPeople = useCallback(() => {
     const room = roomRef.current;
@@ -91,7 +95,9 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }) {
           const publication = await room.localParticipant.publishTrack(track, {
             source: camera ? Track.Source.Camera : Track.Source.Microphone,
           });
-          if (!track.enabled) await publication.mute();
+          // Publishing switches a track back on, so a camera or mic turned off in the lobby is muted again here
+          // from the toggle's state, never from the track's.
+          if (!(camera ? wanted.current.camOn : wanted.current.micOn)) await publication.mute();
           published.current[camera ? 'camera' : 'mic'] = publication;
         }
         setStatus('connected');
