@@ -107,6 +107,7 @@ Works now:
 - Raised hands numbered in the order they went up, once more than one is up
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
+- Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
 - Your own room, with a link that never changes
 - The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving
 - Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
