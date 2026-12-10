@@ -8,7 +8,8 @@ You start a meeting and the blue point in the wordmark opens into your own camer
 
 Everything comes from the wordmark: white extended capitals, a vertical bar, one blue point.
 
-- **The point means live.** It is the only colour on screen (`--blue`, #3372ff). It never decorates anything.
+- **The point means live.** In Focus it is the only colour on screen (`--blue`, #3372ff). It never decorates anything.
+- **Focus switches colour off.** Focus is on by default: black and white. Off, a warm light (#673d30 to #5c2c48 to #4e1863) sits behind every page and behind anyone whose camera is off, while the room itself stays black so video is seen in true colour. The choice is kept in a cookie, so the server draws the right one and nothing flashes.
 - **The bar means voice.** Every name is set like the wordmark, two lines of wide capitals with the bar on the left, and the bar fills with that person's voice level.
 - **Icons are drawn from the letters.** Square-cut ends and mitred corners, stems about 0.3 of the cap height, and bars with the wordmark bar's proportions. There is no icon library.
 - **Type:** Archivo, 125% wide for names and headings and normal width for everything else. Cyrillic comes from Roboto Flex, which has the same width axis, so Cyrillic names are set as wide as Latin ones.
