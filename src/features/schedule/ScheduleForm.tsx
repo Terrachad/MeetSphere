@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { NameTag } from '@/components/NameTag';
 import { useMounted } from '@/components/useMounted';
 import { splitName } from '@/lib/names';
-import { SCHEDULE_MESSAGES, TITLE_MAX } from '@/lib/schedule-rules';
+import { dayLabel, SCHEDULE_MESSAGES, TITLE_MAX } from '@/lib/schedule-rules';
 import { scheduleMeeting } from '@/server/meeting-actions';
 import styles from '@/features/auth/AuthForm.module.css';
 
@@ -34,6 +34,8 @@ export function ScheduleForm() {
   const dateValue = date ?? suggested.date;
   const timeValue = time ?? suggested.time;
   const heading: [string, string] = title.trim() ? splitName(title) : ['New', 'meeting'];
+  const when = dateValue && timeValue ? new Date(`${dateValue}T${timeValue}`) : null;
+  const whenValid = when !== null && !Number.isNaN(when.getTime());
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -73,6 +75,16 @@ export function ScheduleForm() {
             {error}
           </p>
         </div>
+        <aside className={styles.aside} aria-label="When">
+          <p className={styles.asideLabel}>Starts</p>
+          <p className={styles.when}>{mounted && whenValid ? timeValue : '\u00a0'}</p>
+          <p className={styles.asideText}>
+            {mounted && whenValid ? `${dayLabel(when, new Date())}. ` : ''}
+            Booked for an hour in calendars. Once it is scheduled, Home lets you copy its link or add it to Google Calendar
+            or Outlook.
+          </p>
+        </aside>
+
         <div className={styles.foot}>
           <p className={styles.other}>The link works as soon as it’s made. Share it from Home.</p>
           <button type="submit" className={styles.submit} disabled={busy}>

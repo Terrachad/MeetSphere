@@ -25,6 +25,7 @@ export function AuthForm({ mode, returnTo, googleEnabled }: AuthFormProps) {
   const [busy, setBusy] = useState(false);
 
   const creating = mode === 'create';
+  const firstName = name.trim().split(/\s+/)[0] ?? '';
   // Creating an account sets your name the way the room will show it.
   const heading: [string, string] = creating ? (name.trim() ? splitName(name) : ['Your', 'name']) : ['Sign', 'in'];
 
@@ -80,6 +81,21 @@ export function AuthForm({ mode, returnTo, googleEnabled }: AuthFormProps) {
             {error}
           </p>
         </div>
+
+        <aside className={styles.aside} aria-label="Your room">
+          <p className={styles.asideLabel}>{creating ? 'Comes with your account' : 'Waiting for you'}</p>
+          <NameTag
+            lines={[firstName ? `${firstName}’s` : 'Your', 'room']}
+            size="large"
+            as="p"
+            className={[styles.roomName, firstName ? undefined : styles.placeholder].filter(Boolean).join(' ')}
+          />
+          <p className={styles.asideText}>
+            {creating
+              ? 'A link that never changes. Share it once, and people can come back to it any time.'
+              : 'Sign in to open your room, and to see what is coming up.'}
+          </p>
+        </aside>
 
         <div className={styles.foot}>
           <p className={styles.other}>
