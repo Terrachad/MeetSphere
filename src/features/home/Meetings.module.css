@@ -1,4 +1,4 @@
-.upcoming {
+.meetings {
   position: absolute;
   right: var(--edge);
   top: 172px;
@@ -9,11 +9,24 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin: 0;
   padding-bottom: 14px;
   font-size: 14px;
-  font-weight: 400;
   color: var(--dim);
+}
+
+.views {
+  display: flex;
+  gap: 18px;
+}
+
+.views button {
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.views button:hover,
+.views button[aria-pressed='true'] {
+  color: var(--fg);
 }
 
 .head a {
@@ -106,7 +119,7 @@
 }
 
 @media (max-width: 640px) {
-  .upcoming {
+  .meetings {
     left: var(--edge);
     top: 330px;
     width: auto;

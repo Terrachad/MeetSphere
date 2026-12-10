@@ -74,3 +74,26 @@ test('Escape in the lobby goes back home and releases the camera', async ({ page
   const live = await page.evaluate(() => (document.querySelector('video') as HTMLVideoElement).srcObject);
   expect(live).toBeNull();
 });
+
+test('a meeting you were in shows under Earlier on Home, and one you only opened does not', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'idle');
+  await page.getByRole('button', { name: 'Earlier' }).click();
+  await expect(page.getByText('No meetings yet.')).toBeVisible();
+
+  await startAndJoin(page);
+  const code = new URL(page.url()).pathname.split('/').pop()!;
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  const earlier = page.getByRole('list', { name: 'Earlier' });
+  await expect(earlier.getByRole('link')).toHaveCount(1);
+  await expect(earlier.getByRole('link')).toHaveAttribute('href', `/m/${code}`);
+  await expect(earlier).toContainText('New meeting');
+  await expect(earlier).toContainText('Today');
+  await page.getByRole('button', { name: 'Coming up' }).click();
+  await expect(page.getByText('Nothing scheduled.')).toBeVisible();
+});

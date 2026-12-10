@@ -11,7 +11,7 @@ import { parseMeetingCode } from '@/lib/meeting-code';
 import { startInstantMeeting } from '@/server/meeting-actions';
 import type { Viewer } from '@/server/session';
 import { Clock } from './Clock';
-import { Upcoming, type UpcomingItem } from './Upcoming';
+import { Meetings, type MeetingItem } from './Meetings';
 import styles from './Home.module.css';
 
 async function newMeetingCode(): Promise<string> {
@@ -20,9 +20,9 @@ async function newMeetingCode(): Promise<string> {
   return result.code;
 }
 
-type HomeProps = { viewer: Viewer | null; upcoming: UpcomingItem[] | null };
+type HomeProps = { viewer: Viewer | null; meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[] } | null };
 
-export function Home({ viewer, upcoming }: HomeProps) {
+export function Home({ viewer, meetings }: HomeProps) {
   const router = useRouter();
   const member = viewer && !viewer.isGuest ? viewer : null;
   const { phase, open } = useCall();
@@ -110,7 +110,7 @@ export function Home({ viewer, upcoming }: HomeProps) {
         )}
       </form>
 
-      {upcoming && <Upcoming meetings={upcoming} />}
+      {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} />}
 
       <Clock className={styles.clock} />
     </main>

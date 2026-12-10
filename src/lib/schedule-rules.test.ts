@@ -30,4 +30,9 @@ describe('dayLabel', () => {
     expect(dayLabel(new Date(2026, 11, 11, 0, 30), now, 'en-GB')).toBe('Tomorrow');
     expect(dayLabel(new Date(2026, 11, 14, 10, 0), now, 'en-GB')).toBe('Mon 14 Dec');
   });
+
+  it('names yesterday for earlier meetings, then gives the date', () => {
+    expect(dayLabel(new Date(2026, 11, 9, 0, 10), now, 'en-GB')).toBe('Yesterday');
+    expect(dayLabel(new Date(2026, 11, 7, 18, 0), now, 'en-GB')).toBe('Mon 7 Dec');
+  });
 });

@@ -29,5 +29,6 @@ export function dayLabel(when: Date, now: Date, locale?: string): string {
   const days = Math.round((startOfDay(when) - startOfDay(now)) / 86_400_000);
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
   return when.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
 }
