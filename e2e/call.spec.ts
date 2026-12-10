@@ -45,6 +45,15 @@ test('with the camera off, your name moves to the middle and the point goes with
   await expect.poll(() => pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 });
 
+test('with the camera off, the lobby shows your name as people will see it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start a meeting' }).click();
+  await expect(stage(page)).toHaveAttribute('data-phase', 'lobby');
+  await page.getByRole('button', { name: /camera on/i }).click();
+  const lobby = page.getByRole('region', { name: 'Before you join' });
+  await expect(lobby.getByText('Camera is off. People see your name.')).toBeVisible();
+  await expect(lobby.getByText('Ana', { exact: true })).toBeVisible();
+});
+
 test('the frame and the point stay in place when the window is resized', async ({ page }) => {
   await startAndJoin(page);
   await page.setViewportSize({ width: 1440, height: 820 });
