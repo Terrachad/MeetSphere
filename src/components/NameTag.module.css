@@ -27,6 +27,14 @@
 }
 
 .line {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* A long name is cut with an ellipsis, but the landing spot after it always stays visible. */
+.text {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34,6 +42,7 @@
 
 /* Sized like the wordmark's point beside MEET, so the live point fits the gap exactly. */
 .landing {
+  flex: none;
   display: inline-block;
   width: 0.42em;
   height: 0.42em;

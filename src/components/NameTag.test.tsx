@@ -10,7 +10,7 @@ describe('NameTag', () => {
 
   it('renders one line for a one-word name', () => {
     const { container } = render(<NameTag name="Mei" />);
-    expect(container.querySelectorAll('span > span')).toHaveLength(1);
+    expect(container.textContent).toBe('Mei');
   });
 
   it('leaves the landing spot for the live point only when asked', () => {

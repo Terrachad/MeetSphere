@@ -23,10 +23,14 @@ export function NameTag({ name = '', lines, size = 'medium', as: Tag = 'p', clas
       <i ref={voiceRef} className={styles.bar} aria-hidden="true" />
       <span className={styles.lines}>
         <span className={styles.line}>
-          {first}
+          <span className={styles.text}>{first}</span>
           {withLanding && <em className={styles.landing} data-landing="" aria-hidden="true" />}
         </span>
-        {second && <span className={styles.line}>{second}</span>}
+        {second && (
+          <span className={styles.line}>
+            <span className={styles.text}>{second}</span>
+          </span>
+        )}
       </span>
     </Tag>
   );
