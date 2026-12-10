@@ -152,3 +152,43 @@
     display: none;
   }
 }
+
+.account {
+  position: absolute;
+  right: var(--edge);
+  top: 44px;
+  display: flex;
+  align-items: baseline;
+  gap: 30px;
+  font-size: 15px;
+}
+
+.account a,
+.account button {
+  color: var(--dim);
+  text-decoration: none;
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.account a:hover,
+.account button:hover {
+  color: var(--fg);
+}
+
+.name {
+  color: var(--fg);
+  padding-left: 30px;
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .account {
+    top: 26px;
+    gap: 18px;
+    font-size: 14px;
+  }
+
+  .name {
+    display: none;
+  }
+}

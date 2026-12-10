@@ -1,31 +1,71 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
-import { useCall } from '@/features/call/CallProvider';
-import { createMeetingCode, parseMeetingCode } from '@/lib/meeting-code';
+import { useCall, type Viewer } from '@/features/call/CallProvider';
+import { authClient } from '@/lib/auth-client';
+import { parseMeetingCode } from '@/lib/meeting-code';
+import { startInstantMeeting } from '@/server/meeting-actions';
 import { Clock } from './Clock';
 import styles from './Home.module.css';
 
-export function Home() {
+async function newMeetingCode(): Promise<string> {
+  const result = await startInstantMeeting();
+  if ('error' in result) throw new Error(result.error);
+  return result.code;
+}
+
+export function Home({ viewer }: { viewer: Viewer | null }) {
+  const router = useRouter();
   const { phase, open } = useCall();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
 
-  const startMeeting = () => open({ code: createMeetingCode(), title: ['New', 'meeting'] });
+  const startMeeting = () => {
+    if (!viewer) return router.push('/sign-in?next=/');
+    // The meeting is created while the camera prompt is up, so the server never holds up the opening.
+    void open({ title: ['New', 'meeting'], code: newMeetingCode() });
+  };
 
   const joinMeeting = (event: FormEvent) => {
     event.preventDefault();
     const parsed = parseMeetingCode(code);
     setCodeError(!parsed);
-    if (parsed) void open({ code: parsed, title: ['Meeting', parsed] });
+    if (parsed) router.push(`/m/${parsed}`);
+  };
+
+  const signOut = async () => {
+    await authClient.signOut();
+    router.refresh();
   };
 
   return (
     <main className={styles.home} data-leaving={phase !== 'idle' && phase !== 'opening'}>
+      <nav className={styles.account} aria-label="Account">
+        {viewer ? (
+          <>
+            <Link href="/room">Your room</Link>
+            <span className={styles.name}>{viewer.name}</span>
+            <button type="button" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </>
+        ) : (
+          <Link href="/sign-in">Sign in</Link>
+        )}
+      </nav>
+
       <section className={styles.lead}>
-        <button type="button" className={styles.start} onClick={startMeeting} disabled={phase !== 'idle'} aria-label="Start a meeting">
+        <button
+          type="button"
+          className={styles.start}
+          onClick={startMeeting}
+          disabled={phase !== 'idle'}
+          aria-label="Start a meeting"
+        >
           <NameTag lines={['Start a', 'meeting']} size="display" as="span" />
         </button>
         <p className={styles.sub} aria-live="polite">

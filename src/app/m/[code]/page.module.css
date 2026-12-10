@@ -1,4 +1,4 @@
-.invalid {
+.notice {
   position: fixed;
   inset: 0;
   display: flex;
@@ -9,6 +9,6 @@
   font-size: 18px;
 }
 
-.invalid a {
+.notice a {
   color: var(--dim);
 }

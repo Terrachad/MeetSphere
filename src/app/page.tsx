@@ -1,5 +1,6 @@
 import { Home } from '@/features/home/Home';
+import { getViewer } from '@/server/session';
 
-export default function HomePage() {
-  return <Home />;
+export default async function HomePage() {
+  return <Home viewer={await getViewer()} />;
 }

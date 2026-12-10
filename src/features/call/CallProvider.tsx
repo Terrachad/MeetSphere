@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NameTag } from '@/components/NameTag';
+import { splitName } from '@/lib/names';
 import { WORDMARK } from '@/components/wordmark-geometry';
 import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
 import { flyAlongArc } from './point-flight';
@@ -11,14 +12,17 @@ import { useVoiceLevel } from './useVoiceLevel';
 import styles from './Stage.module.css';
 
 export type Phase = 'idle' | 'opening' | 'lobby' | 'joining' | 'room' | 'leaving';
-export type Meeting = { code: string; title: [string, string] };
+export type Meeting = { title: [string, string] };
+/** The code may still be on its way from the server while the camera opens. */
+export type MeetingRequest = Meeting & { code: string | Promise<string> };
+export type Viewer = { id: string; name: string };
 
 type CallContextValue = {
   phase: Phase;
   meeting: Meeting | null;
   media: LocalMedia;
   joinedAt: number | null;
-  open: (meeting: Meeting) => Promise<void>;
+  open: (request: MeetingRequest) => Promise<void>;
   join: () => Promise<void>;
   leave: () => Promise<void>;
   bindVoice: (element: HTMLElement | null) => void;
@@ -56,7 +60,7 @@ const boxStyle = (box: Box, radius: number) => ({
 });
 const TILE_RADIUS = 6;
 
-export function CallProvider({ children }: { children: ReactNode }) {
+export function CallProvider({ viewer, children }: { viewer: Viewer | null; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const media = useLocalMedia();
@@ -172,11 +176,40 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (pointEl.current) pointEl.current.style.transform = `translate(${at.x}px, ${at.y}px)`;
   }, []);
 
+  const leave = useCallback(async () => {
+    const was = phaseRef.current;
+    if (was === 'idle' || was === 'leaving') return;
+    setPhase('leaving');
+
+    const pointBack = flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
+    const stage = stageEl.current;
+    const stageOut = stage
+      ?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], {
+        duration: ms(TIMING.leave),
+        easing: EASE.settle,
+        fill: 'forwards',
+      })
+      .finished.catch(() => undefined);
+    await Promise.all([pointBack, stageOut]);
+
+    media.stop();
+    if (stage) {
+      stage.getAnimations().forEach((animation) => animation.cancel());
+      stage.removeAttribute('style');
+    }
+    placePoint({ x: 0, y: 0 });
+    if (pointEl.current) pointEl.current.style.transform = '';
+    setMeeting(null);
+    setJoinedAt(null);
+    setPhase('idle');
+    if (window.location.pathname !== '/') router.push('/');
+  }, [flyPoint, media, ms, placePoint, router, setPhase]);
+
   const open = useCallback(
-    async (next: Meeting) => {
+    async (request: MeetingRequest) => {
       if (phaseRef.current !== 'idle') return;
       setPhase('opening');
-      setMeeting(next);
+      setMeeting({ title: request.title });
       await media.start();
       setPhase('lobby');
 
@@ -198,11 +231,19 @@ export function CallProvider({ children }: { children: ReactNode }) {
           { duration: ms(TIMING.lobbySettle), easing: EASE.settle, fill: 'forwards' },
         );
       }
-      if (window.location.pathname !== meetingPath(next.code)) {
-        window.setTimeout(() => router.push(meetingPath(next.code)), ms(TIMING.lobbyRoute));
+      const routeAt = Date.now() + ms(TIMING.lobbyRoute);
+      let code: string;
+      try {
+        code = await request.code;
+      } catch {
+        void leave();
+        return;
+      }
+      if (window.location.pathname !== meetingPath(code)) {
+        window.setTimeout(() => router.push(meetingPath(code)), Math.max(0, routeAt - Date.now()));
       }
     },
-    [media, ms, pointHome, router, setPhase],
+    [media, ms, pointHome, router, setPhase, leave],
   );
 
   const join = useCallback(async () => {
@@ -237,34 +278,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (currentPhase() === 'joining') setPhase('room');
   }, [currentPhase, flyPoint, landingFor, ms, setPhase, waitForSeat]);
 
-  const leave = useCallback(async () => {
-    const was = phaseRef.current;
-    if (was === 'idle' || was === 'leaving') return;
-    setPhase('leaving');
-
-    const pointBack = flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
-    const stage = stageEl.current;
-    const stageOut = stage
-      ?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], {
-        duration: ms(TIMING.leave),
-        easing: EASE.settle,
-        fill: 'forwards',
-      })
-      .finished.catch(() => undefined);
-    await Promise.all([pointBack, stageOut]);
-
-    media.stop();
-    if (stage) {
-      stage.getAnimations().forEach((animation) => animation.cancel());
-      stage.removeAttribute('style');
-    }
-    placePoint({ x: 0, y: 0 });
-    if (pointEl.current) pointEl.current.style.transform = '';
-    setMeeting(null);
-    setJoinedAt(null);
-    setPhase('idle');
-    if (window.location.pathname !== '/') router.push('/');
-  }, [flyPoint, media, ms, placePoint, router, setPhase]);
 
   // Keep the frame on its seat and the point on your name when the window or the room changes size.
   useEffect(() => {
@@ -340,7 +353,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       >
         <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
         <p className={styles.cameraNote}>{cameraNote}</p>
-        <NameTag lines={['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
+        <NameTag lines={viewer ? splitName(viewer.name) : ['You', '']} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />
     </CallContext.Provider>

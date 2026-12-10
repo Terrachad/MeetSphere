@@ -3,6 +3,7 @@ import { Archivo, Roboto_Flex } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Wordmark } from '@/components/Wordmark';
 import { CallProvider } from '@/features/call/CallProvider';
+import { getViewer } from '@/server/session';
 import './globals.css';
 
 const archivo = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--font-archivo' });
@@ -19,11 +20,12 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const viewer = await getViewer();
   return (
     <html lang="en" className={`${archivo.variable} ${cyrillic.variable}`}>
       <body>
-        <CallProvider>
+        <CallProvider viewer={viewer}>
           <Wordmark />
           {children}
         </CallProvider>

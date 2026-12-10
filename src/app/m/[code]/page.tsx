@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MeetingScreen } from '@/features/meeting/MeetingScreen';
+import { splitName } from '@/lib/names';
 import { isMeetingCode } from '@/lib/meeting-code';
+import { getDb } from '@/server/db';
+import { findMeeting } from '@/server/meetings';
+import { requireViewer } from '@/server/session';
 import styles from './page.module.css';
 
 type Props = { params: Promise<{ code: string }> };
@@ -11,15 +15,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${code} · MeetSphere` };
 }
 
+function Notice({ text }: { text: string }) {
+  return (
+    <main className={styles.notice}>
+      <p>{text}</p>
+      <Link href="/">Back to start</Link>
+    </main>
+  );
+}
+
 export default async function MeetingPage({ params }: Props) {
   const { code } = await params;
-  if (!isMeetingCode(code)) {
-    return (
-      <main className={styles.invalid}>
-        <p>This meeting link isn’t valid.</p>
-        <Link href="/">Back to start</Link>
-      </main>
-    );
-  }
-  return <MeetingScreen code={code} />;
+  if (!isMeetingCode(code)) return <Notice text="This meeting link isn’t valid." />;
+
+  const viewer = await requireViewer(`/m/${code}`);
+  const meeting = await findMeeting(await getDb(), code);
+  if (!meeting) return <Notice text="There’s no meeting with this link." />;
+
+  const title = meeting.kind === 'personal' && meeting.hostId === viewer.id ? 'Your room' : meeting.title;
+  return <MeetingScreen code={code} title={splitName(title)} />;
 }

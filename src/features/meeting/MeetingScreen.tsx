@@ -6,7 +6,7 @@ import { Lobby } from './Lobby';
 import { Room } from './Room';
 import styles from './MeetingScreen.module.css';
 
-export function MeetingScreen({ code }: { code: string }) {
+export function MeetingScreen({ code, title }: { code: string; title: [string, string] }) {
   const { phase, meeting, open, join, leave, media } = useCall();
 
   // Arriving straight from a link opens the camera here. Once per visit, so leaving does not reopen it.
@@ -14,8 +14,8 @@ export function MeetingScreen({ code }: { code: string }) {
   useEffect(() => {
     if (openedFor.current === code) return;
     openedFor.current = code;
-    void open({ code, title: ['Meeting', code] });
-  }, [code, open]);
+    void open({ code, title });
+  }, [code, title, open]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
