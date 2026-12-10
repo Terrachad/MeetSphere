@@ -70,6 +70,8 @@ Calls go through LiveKit. The server hands out a one-hour pass for one meeting w
 
 Cloudflare R2 has no spending cap, so the app keeps recordings inside its free plan. The limits live in `src/lib/recording-rules.ts`: 8 GB stored in all, 1 GB and one hour per recording, six uploads an hour per person, and deletion after 30 days. Room is reserved in the database before an upload starts, and the upload link is signed for that exact size.
 
+On a phone held upright, tiles take the shape of the space they get (from 16:9 down to 9:16), so one person fills the screen instead of a letterboxed strip. The page resizes to the space above the on-screen keyboard (`interactive-widget=resizes-content`), and the lobby keeps your name and Join on screen together while you type. These were checked on a Redmi Note 9S, where the room holds 60 frames a second.
+
 Recording happens in the browser: the whole room, every tile in the same layout as on screen and any shared screen, is drawn into a canvas at 30 frames a second, paced by a worker so a hidden tab keeps recording. Every voice is mixed in, and everyone in the call is told who is recording. The file is saved with `MediaRecorder` as MP4 where the browser supports it, WebM otherwise.
 
 ## Status
@@ -86,5 +88,6 @@ Works now:
 - The camera check, mic and camera toggles (Ctrl D, Ctrl E), and leaving
 - Recording the whole call (the host, or anyone alone in the room), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
 - A Recordings page to play and delete them
+- Phones: full-height tiles, forms that stay above the keyboard
 
 Next: previous meetings, choosing a camera and microphone, reactions, then deploying to Vercel with Neon.
