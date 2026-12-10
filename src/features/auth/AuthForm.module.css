@@ -61,45 +61,6 @@
   font-size: 15px;
 }
 
-/* A long name or title is cut before it reaches what sits beside it. */
-.form > h1 {
-  max-width: calc(100% - min(560px, 34vw) - var(--edge));
-}
-
-/* What the form gives you, beside it on a computer and under it on a phone. */
-.aside {
-  position: absolute;
-  right: var(--edge);
-  top: 172px;
-  width: min(560px, 34vw);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.asideLabel {
-  margin: 0;
-  font-size: 14px;
-  color: var(--dim);
-}
-
-.asideText {
-  margin: 0;
-  max-width: 30em;
-  font-size: 16px;
-  color: var(--dim);
-}
-
-.when {
-  margin: 0;
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(72px, 7vw, 132px);
-  line-height: 0.85;
-  font-variant-numeric: tabular-nums;
-}
-
 .foot {
   margin-top: auto;
   padding-top: 40px;
@@ -181,34 +142,6 @@
     padding-bottom: 28px;
   }
 
-  .form > h1 {
-    max-width: none;
-  }
-
-  .aside {
-    position: static;
-    width: auto;
-    margin-top: 16px;
-    gap: 10px;
-  }
-
-  .asideText {
-    font-size: 15px;
-  }
-
-  .when {
-    font-size: 64px;
-  }
-
-  /* Small enough, and without its explanation, that the button and the line below it stay on screen. */
-  .aside .roomName {
-    font-size: 30px;
-  }
-
-  .aside .roomName + .asideText {
-    display: none;
-  }
-
   .foot {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -229,11 +162,4 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
-}
-
-/* A shorter phone keeps the button and the line under it on screen by dropping the preview's label. */
-@media (max-width: 640px) and (max-height: 820px) {
-  .asideLabel {
-    display: none;
-  }
 }

@@ -14,30 +14,9 @@
   }
 }
 
-/* How much of the shared storage is used, set large beside the title. */
 .usage {
-  position: absolute;
-  right: var(--edge);
-  top: 172px;
-  width: min(480px, 30vw);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.used {
-  margin: 0;
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(64px, 6.4vw, 124px);
-  line-height: 0.85;
-  font-variant-numeric: tabular-nums;
-}
-
-.usageText {
-  margin: 0;
-  font-size: 16px;
+  margin: 26px 0 0;
+  font-size: 15px;
   color: var(--dim);
 }
 
@@ -110,21 +89,6 @@
 @media (max-width: 640px) {
   .page {
     padding-top: 110px;
-  }
-
-  .usage {
-    position: static;
-    width: auto;
-    margin-top: 28px;
-    gap: 8px;
-  }
-
-  .used {
-    font-size: 56px;
-  }
-
-  .usageText {
-    font-size: 15px;
   }
 
   .line {
