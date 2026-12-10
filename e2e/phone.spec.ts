@@ -30,7 +30,7 @@ test('the keyboard never hides the button that sends a form', async ({ page }) =
   expect(box.y + box.height).toBeLessThanOrEqual(420);
 });
 
-test('with the keyboard up, the guest lobby scrolls below the wordmark and Join stays in reach', async ({ page, browser }) => {
+test('with the keyboard up, the guest lobby stays below the wordmark with Join on screen', async ({ page, browser }) => {
   await signUp(page);
   await startAndJoin(page);
   const code = new URL(page.url()).pathname.split('/').pop();
@@ -41,9 +41,7 @@ test('with the keyboard up, the guest lobby scrolls below the wordmark and Join 
   const wordmark = (await guest.getByRole('link', { name: 'MeetSphere' }).boundingBox())!;
   const title = (await guest.getByRole('heading', { level: 1 }).boundingBox())!;
   expect(title.y).toBeGreaterThanOrEqual(wordmark.y + wordmark.height);
-  const join = guest.getByRole('button', { name: /join/i });
-  await join.scrollIntoViewIfNeeded();
-  const box = (await join.boundingBox())!;
+  const box = (await guest.getByRole('button', { name: /join/i }).boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(420);
   await guest.close();
 });

@@ -165,3 +165,15 @@
 .account a {
   color: #fff;
 }
+
+/* A phone with the keyboard up: keep what you need to join (your name and Join) on screen together. */
+@media (max-height: 560px) {
+  .hint,
+  .account {
+    display: none;
+  }
+
+  .guest {
+    margin-top: 14px;
+  }
+}
