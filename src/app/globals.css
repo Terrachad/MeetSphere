@@ -60,6 +60,8 @@
    so pictures are seen in true colour. */
 :root[data-focus='off'] {
   --warm: linear-gradient(155deg in oklab, #673d30 0%, #5c2c48 48%, #4e1863 100%);
+  /* Quiet text over the light's brightest corner still reads at 4.5:1. */
+  --dim: rgba(242, 241, 238, 0.68);
   --page: var(--warm) fixed;
   --tile: var(--warm);
   --surface: #2a1424;
