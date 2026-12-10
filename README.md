@@ -104,9 +104,9 @@ Works now:
 - Pinning someone to the big frame, on your screen only, and a speaker view that gives it to whoever is talking
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends
 - Pop out: in Chrome and Edge on a computer, the call floats in a small always-on-top window with your mic and camera switches (Document Picture-in-Picture), and Chrome can open it by itself when you switch tabs
-- Host controls: mute someone or everyone, remove someone, lower every raised hand, end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do)
+- Host controls: mute someone or everyone, remove someone (who then can't come straight back), lower every raised hand, and end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do). On a computer they sit in the Host menu; on a phone, under More with recording and blur
 - Raised hands numbered in the order they went up, once more than one is up
-- Ask to join, where everyone but the host waits in the room until the host lets them in or refuses, and a lock that keeps everyone new out. Both are decided on the server, where the call pass is given
+- Ask to join, where everyone but the host waits in the room until the host lets them in or refuses, and a lock that keeps everyone new out. Both are decided on the server, where the call pass is given, and a lock or refusal lasts only for the call it was made in
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
