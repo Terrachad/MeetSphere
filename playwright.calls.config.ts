@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { fakeVoiceFile } from './e2e/fake-voice';
 import { FAKE_MEDIA } from './playwright.config';
 
 const PORT = 3102;
@@ -20,7 +21,8 @@ export default defineConfig({
     channel: 'chrome',
     viewport: { width: 1891, height: 884 },
     permissions: ['camera', 'microphone'],
-    launchOptions: { args: ['--disable-gpu', '--mute-audio', ...FAKE_MEDIA] },
+    // Everyone in these calls talks: a steady tone from a file, so LiveKit hears who is speaking.
+    launchOptions: { args: ['--disable-gpu', '--mute-audio', ...FAKE_MEDIA, `--use-file-for-fake-audio-capture=${fakeVoiceFile()}`] },
   },
   webServer: {
     command: `npm run dev -- --port ${PORT}`,
