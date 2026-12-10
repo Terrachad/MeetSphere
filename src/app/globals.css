@@ -47,6 +47,8 @@
   --z-lobby: 30;
   --z-mark: 40;
   --z-point: 50;
+  /* Panels opened over the room cover everything under them, the point included. */
+  --z-panel: 60;
 
   --font-display: var(--font-archivo), var(--font-cyrillic), system-ui, sans-serif;
   --font-text: var(--font-archivo), var(--font-cyrillic), system-ui, sans-serif;

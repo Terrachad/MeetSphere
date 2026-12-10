@@ -1,6 +1,6 @@
 .panel {
   position: fixed;
-  z-index: var(--z-mark);
+  z-index: var(--z-panel);
   right: var(--edge);
   top: 104px;
   bottom: 120px;

@@ -20,7 +20,7 @@
 
 .tray {
   position: fixed;
-  z-index: var(--z-mark);
+  z-index: var(--z-panel);
   left: calc(var(--tray-left) - 14px);
   bottom: calc(var(--tray-bottom) + 12px);
   display: flex;
