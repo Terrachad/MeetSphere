@@ -128,7 +128,10 @@ const PEOPLE_EVENTS = [
 
 /** One meeting's call: connects with a pass from the server, publishes your own camera and mic, lists everyone else. */
 /** `onMutedByHost` runs when the host mutes your mic, so the toggle can follow. */
-export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedByHost: () => void) {
+export function useCallRoom(
+  media: { micOn: boolean; camOn: boolean; stream: MediaStream | null },
+  onMutedByHost: () => void,
+) {
   const roomRef = useRef<Room | null>(null);
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
@@ -398,6 +401,13 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   }, []);
 
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
+
+  // Blurring your background mid-call swaps the picture everyone gets, without leaving the call.
+  const outgoing = media.stream?.getVideoTracks()[0] ?? null;
+  useEffect(() => {
+    const camera = published.current.camera?.track;
+    if (camera && outgoing && camera.mediaStreamTrack !== outgoing) quietly(camera.replaceTrack(outgoing, true));
+  }, [outgoing]);
 
   // Muting through the publication tells everyone else, so they see a name tag rather than a frozen picture.
   useEffect(() => {

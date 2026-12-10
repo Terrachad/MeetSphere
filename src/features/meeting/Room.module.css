@@ -92,6 +92,13 @@
   color: var(--fg);
 }
 
+/* Blur on a phone is chosen in the lobby; the call's bar keeps to what fits. */
+@media (max-width: 640px) {
+  .wide {
+    display: none;
+  }
+}
+
 .unread {
   margin-left: -2px;
   font-size: 13px;

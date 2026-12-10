@@ -465,3 +465,34 @@ test('pop out floats the call in a small window, whose mic switch works', async 
   await host.close();
   await guest.close();
 });
+
+test('blurring the background works in the lobby and mid-call, and the other side keeps a live picture', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const host = await (await browser.newContext()).newPage();
+  await signUp(host, PEOPLE.latin);
+  await host.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  const shownTrack = () =>
+    host.evaluate(() => ((document.querySelector('div[data-phase] video') as HTMLVideoElement).srcObject as MediaStream | null)?.getVideoTracks()[0]?.id);
+  const camera = await shownTrack();
+
+  await host.getByRole('button', { name: /blur off/i }).click();
+  await expect(host.getByRole('button', { name: /blur on/i })).toBeVisible();
+  await expect.poll(shownTrack, { timeout: 30_000 }).not.toBe(camera);
+
+  // The test browser has no graphics card, so the blur runs slowly and everything around it waits longer.
+  await host.keyboard.press('Enter');
+  await expect(stage(host)).toHaveAttribute('data-phase', 'room', { timeout: 60_000 });
+  const code = meetingCodeFrom(host);
+  const guest = await aThirdPerson(browser, code, PEOPLE.cyrillic);
+  const hostSeenByGuest = tileOf(guest, PEOPLE.latin);
+  const playing = () => hostSeenByGuest.locator('video').evaluate((video: HTMLVideoElement) => video.videoWidth > 0 && !video.paused);
+  await expect.poll(playing, { timeout: 60_000 }).toBe(true);
+
+  await host.getByRole('button', { name: /blur on/i }).click();
+  await expect.poll(shownTrack, { timeout: 30_000 }).toBe(camera);
+  await expect.poll(playing, { timeout: 30_000 }).toBe(true);
+
+  await host.close();
+  await guest.close();
+});

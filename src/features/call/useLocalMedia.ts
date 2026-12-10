@@ -37,37 +37,118 @@ async function listDevices(): Promise<Devices> {
   return { camera: named('camera'), mic: named('mic') };
 }
 
+/** How soft the background goes, in pixels of blur. */
+const BLUR_RADIUS = 12;
+const BLUR_KEY = 'meetsphere:blur';
+
+type Blur = { stop: () => Promise<void>; track: MediaStreamTrack };
+
+/**
+ * Blurs the background of a camera track on this device, loading the code that does it only now. Its
+ * runtime comes from jsDelivr and the file that tells a person from a room from Google's storage.
+ */
+async function blurBehind(camera: MediaStreamTrack): Promise<Blur | null> {
+  const [{ BackgroundBlur, supportsBackgroundProcessors }, { Track }] = await Promise.all([
+    import('@livekit/track-processors'),
+    import('livekit-client'),
+  ]);
+  if (!supportsBackgroundProcessors()) return null;
+  const source = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
+  source.srcObject = new MediaStream([camera]);
+  await source.play();
+  const processor = BackgroundBlur(BLUR_RADIUS);
+  await processor.init({ kind: Track.Kind.Video, track: camera, element: source });
+  const track = processor.processedTrack;
+  if (!track) {
+    await processor.destroy();
+    return null;
+  }
+  return {
+    track,
+    stop: async () => {
+      await processor.destroy();
+      source.srcObject = null;
+    },
+  };
+}
+
+export const blurSupported = () =>
+  typeof window !== 'undefined' &&
+  (('MediaStreamTrackProcessor' in window && 'MediaStreamTrackGenerator' in window) ||
+    ('VideoFrame' in window && 'captureStream' in HTMLCanvasElement.prototype));
+
 const readChosen = (stream: MediaStream | null): Record<DeviceKind, string | null> => ({
   camera: stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null,
   mic: stream?.getAudioTracks()[0]?.getSettings().deviceId ?? null,
 });
 
 export function useLocalMedia() {
+  // What the page shows and the call sends: your camera as it is, or blurred behind you.
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [cameraIssue, setCameraIssue] = useState<CameraIssue>(null);
+  // The camera and mic as they come; switching them on and off, or for another device, happens here.
   const streamRef = useRef<MediaStream | null>(null);
   const [devices, setDevices] = useState<Devices>({ camera: [], mic: [] });
   const [chosen, setChosen] = useState<Record<DeviceKind, string | null>>({ camera: null, mic: null });
+  const [blur, setBlurState] = useState(false);
+  const blurRef = useRef<Blur | null>(null);
+  const blurWanted = useRef(false);
+
+  /** Shows `raw` as it is, or with the background blurred when that is wanted and works here. */
+  const present = useCallback(async (raw: MediaStream | null) => {
+    const before = blurRef.current;
+    blurRef.current = null;
+    const camera = raw?.getVideoTracks()[0];
+    const blurred = blurWanted.current && camera ? await blurBehind(camera).catch(() => null) : null;
+    void before?.stop();
+    // Another change may have come while the blur was loading; the newest one wins.
+    if (streamRef.current !== raw) {
+      void blurred?.stop();
+      return;
+    }
+    blurRef.current = blurred;
+    if (blurred && camera) blurred.track.enabled = camera.enabled;
+    setStream(raw && blurred ? new MediaStream([blurred.track, ...raw.getAudioTracks()]) : raw);
+    if (blurWanted.current && camera && !blurred) {
+      blurWanted.current = false;
+      setBlurState(false);
+    }
+  }, []);
+
+  const setBlur = useCallback(
+    (on: boolean) => {
+      blurWanted.current = on;
+      setBlurState(on);
+      window.localStorage.setItem(BLUR_KEY, on ? 'on' : 'off');
+      void present(streamRef.current);
+    },
+    [present],
+  );
 
   const start = useCallback(async () => {
     const { stream: next, firstError } = await requestMedia();
     const hasCamera = Boolean(next?.getVideoTracks().length);
     const hasMic = Boolean(next?.getAudioTracks().length);
     streamRef.current = next;
+    blurWanted.current = window.localStorage.getItem(BLUR_KEY) === 'on' && blurSupported();
+    setBlurState(blurWanted.current);
     setStream(next);
+    if (blurWanted.current) void present(next);
     setCamOn(hasCamera);
     setMicOn(hasMic);
     setCameraIssue(hasCamera ? null : firstError === 'NotAllowedError' ? 'blocked' : 'missing');
     setChosen(readChosen(next));
     if (next) setDevices(await listDevices());
     return next;
-  }, []);
+  }, [present]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    void blurRef.current?.stop();
+    blurRef.current = null;
     setStream(null);
   }, []);
 
@@ -80,6 +161,7 @@ export function useLocalMedia() {
   const setCam = useCallback((on: boolean) => {
     const tracks = streamRef.current?.getVideoTracks() ?? [];
     tracks.forEach((track) => (track.enabled = on));
+    if (blurRef.current) blurRef.current.track.enabled = on;
     setCamOn(on && tracks.length > 0);
   }, []);
 
@@ -112,9 +194,10 @@ export function useLocalMedia() {
     const next = new MediaStream(replacement ? [...kept, replacement] : kept);
     streamRef.current = next;
     setStream(next);
+    if (kind === 'camera' && blurWanted.current) void present(next);
     setChosen(readChosen(next));
     if (!replacement) (kind === 'camera' ? setCamOn : setMicOn)(false);
-  }, []);
+  }, [present]);
 
   // Plugging in a headset or a webcam shows up in the lists straight away.
   useEffect(() => {
@@ -124,9 +207,15 @@ export function useLocalMedia() {
     return () => navigator.mediaDevices.removeEventListener('devicechange', refresh);
   }, [stream]);
 
-  useEffect(() => () => streamRef.current?.getTracks().forEach((track) => track.stop()), []);
+  useEffect(
+    () => () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      void blurRef.current?.stop();
+    },
+    [],
+  );
 
-  return { stream, micOn, camOn, cameraIssue, devices, chosen, start, stop, setMic, setCam, choose };
+  return { stream, micOn, camOn, cameraIssue, devices, chosen, blur, start, stop, setMic, setCam, choose, setBlur };
 }
 
 export type LocalMedia = ReturnType<typeof useLocalMedia>;

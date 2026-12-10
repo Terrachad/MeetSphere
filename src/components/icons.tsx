@@ -168,3 +168,25 @@ export function CalendarIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** A person, sharp, in front of a background broken into soft dots. */
+function BlurShape() {
+  return (
+    <>
+      <circle cx="12" cy="9" r="3.4" />
+      <path d="M5.6 20.4a6.4 6.4 0 0 1 12.8 0Z" />
+      <rect x="2.6" y="3.4" width="2" height="2" />
+      <rect x="2.6" y="8.6" width="2" height="2" />
+      <rect x="19.4" y="3.4" width="2" height="2" />
+      <rect x="19.4" y="8.6" width="2" height="2" />
+    </>
+  );
+}
+
+export function BlurIcon(props: IconProps) {
+  return <Icon {...props}><BlurShape /></Icon>;
+}
+
+export function BlurOffIcon(props: IconProps) {
+  return <Icon {...props}><Struck><BlurShape /></Struck></Icon>;
+}

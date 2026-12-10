@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { CameraIcon, CameraOffIcon, MicIcon, MicOffIcon } from '@/components/icons';
+import { BlurIcon, BlurOffIcon, CameraIcon, CameraOffIcon, MicIcon, MicOffIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
+import { blurSupported } from '@/features/call/useLocalMedia';
 import { authClient } from '@/lib/auth-client';
 import { DevicePicker } from './DevicePicker';
 import styles from './Lobby.module.css';
@@ -91,6 +92,15 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
               disabled={!hasCamera}
               shortcut="Ctrl E"
             />
+            {hasCamera && blurSupported() && (
+              <ToggleButton
+                label="Blur"
+                on={media.blur}
+                iconOn={<BlurIcon />}
+                iconOff={<BlurOffIcon />}
+                onToggle={() => media.setBlur(!media.blur)}
+              />
+            )}
           </div>
           <div className={styles.devices}>
             <DevicePicker

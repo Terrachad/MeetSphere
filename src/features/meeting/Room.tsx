@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  BlurIcon,
+  BlurOffIcon,
   CameraIcon,
   CameraOffIcon,
   ChatIcon,
@@ -18,6 +20,7 @@ import { ToggleButton } from '@/components/ToggleButton';
 import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
+import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus } from '@/features/call/useCallRoom';
 import { endMeetingForEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
@@ -49,6 +52,9 @@ const STATUS_LINE: Partial<Record<CallStatus, string>> = {
 };
 
 const YOU_ENDED = 'You ended the meeting for everyone.';
+
+/** Phones offer no way to share a screen from a page, so they get no button for it. */
+const screenSharingSupported = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
 
 /** The call is over for you, though you are still on the page. */
 const OVER: CallStatus[] = ['refused', 'locked', 'replaced', 'removed', 'ended'];
@@ -410,6 +416,18 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
             shortcut="Ctrl E"
             compact
           />
+          {mounted && hasCamera && blurSupported() && (
+            <span className={styles.wide}>
+              <ToggleButton
+                label="Blur"
+                on={media.blur}
+                iconOn={<BlurIcon />}
+                iconOff={<BlurOffIcon />}
+                onToggle={() => media.setBlur(!media.blur)}
+                compact
+              />
+            </span>
+          )}
           {connected && <ReactionTray onReact={call.sendReaction} handRaised={call.yourHand} onHand={call.raiseHand} />}
           {connected && (
             <button
@@ -424,7 +442,7 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
               {unread > 0 && <span className={styles.unread}>{unread}</span>}
             </button>
           )}
-          {call.status === 'connected' && (
+          {connected && mounted && screenSharingSupported() && (
             <button
               type="button"
               className={styles.record}
