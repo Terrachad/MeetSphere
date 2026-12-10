@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, gte } from 'drizzle-orm';
 import { createMeetingCode } from '@/lib/meeting-code';
 import type { Database } from './db';
 import { meeting, user, type MeetingKind } from './db/schema';
@@ -34,6 +34,27 @@ export async function findMeeting(db: Database, code: string): Promise<MeetingRe
     .where(eq(meeting.code, code))
     .limit(1);
   return row ?? null;
+}
+
+export type UpcomingMeeting = { code: string; title: string; startsAt: Date };
+
+const STILL_UPCOMING_MS = 60 * 60_000;
+
+/** Scheduled meetings you host, soonest first, including any that began within the last hour. */
+export async function upcomingMeetings(db: Database, hostId: string, now: Date, limit = 6): Promise<UpcomingMeeting[]> {
+  const rows = await db
+    .select({ code: meeting.code, title: meeting.title, startsAt: meeting.startsAt })
+    .from(meeting)
+    .where(
+      and(
+        eq(meeting.hostId, hostId),
+        eq(meeting.kind, 'scheduled'),
+        gte(meeting.startsAt, new Date(now.getTime() - STILL_UPCOMING_MS)),
+      ),
+    )
+    .orderBy(asc(meeting.startsAt))
+    .limit(limit);
+  return rows.filter((row): row is UpcomingMeeting => row.startsAt !== null);
 }
 
 /** Every person has one room with a link that never changes. */

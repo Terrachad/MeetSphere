@@ -73,6 +73,23 @@ export function LeaveIcon(props: IconProps) {
   );
 }
 
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6.5 15.5H3.75V3.75H15.5V6.5" {...STROKE} />
+      <rect x="8.75" y="8.75" width="12" height="12" rx="1.2" />
+    </Icon>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m4 12.5 5 5L20 6.5" {...STROKE} strokeWidth={2.6} />
+    </Icon>
+  );
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return (
     <Icon {...props}>

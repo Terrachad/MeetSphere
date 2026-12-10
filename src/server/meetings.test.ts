@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Database } from './db';
 import { schema, user } from './db/schema';
-import { createMeeting, findMeeting, personalRoomCode } from './meetings';
+import { createMeeting, findMeeting, personalRoomCode, upcomingMeetings } from './meetings';
 
 async function freshDatabase(): Promise<Database> {
   const db = drizzle({ client: new PGlite(), schema });
@@ -54,5 +54,25 @@ describe('meetings', () => {
 
   it('returns nothing for a code no one created', async () => {
     expect(await findMeeting(db, 'abc-defg-hjk')).toBeNull();
+  });
+});
+
+describe('upcoming meetings', () => {
+  it('lists only your scheduled meetings, soonest first, including one that just began', async () => {
+    const db = await freshDatabase();
+    const you = await addPerson(db, 'Ana Ruiz');
+    const someoneElse = await addPerson(db, 'Mei');
+    const now = new Date('2026-12-10T09:00:00Z');
+    const at = (iso: string) => new Date(iso);
+
+    await createMeeting(db, { hostId: you.id, title: 'Later', kind: 'scheduled', startsAt: at('2026-12-10T15:00:00Z') });
+    await createMeeting(db, { hostId: you.id, title: 'Soon', kind: 'scheduled', startsAt: at('2026-12-10T09:30:00Z') });
+    await createMeeting(db, { hostId: you.id, title: 'Just began', kind: 'scheduled', startsAt: at('2026-12-10T08:40:00Z') });
+    await createMeeting(db, { hostId: you.id, title: 'Yesterday', kind: 'scheduled', startsAt: at('2026-12-09T09:00:00Z') });
+    await createMeeting(db, { hostId: you.id, title: 'Instant', kind: 'instant' });
+    await createMeeting(db, { hostId: someoneElse.id, title: 'Not yours', kind: 'scheduled', startsAt: at('2026-12-10T10:00:00Z') });
+
+    const titles = (await upcomingMeetings(db, you.id, now)).map((m) => m.title);
+    expect(titles).toEqual(['Just began', 'Soon', 'Later']);
   });
 });
