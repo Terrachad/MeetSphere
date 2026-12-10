@@ -83,11 +83,11 @@ Works now:
 - Screen sharing, shown whole in the main space with everyone else in a column beside it
 - Host controls: mute someone, remove someone, end the meeting for everyone (with a second click)
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
-- Starting a meeting, scheduling one with a title and time, and a list of what's coming up on Home with copyable links
+- Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Your own room, with a link that never changes
 - The camera check, mic and camera toggles (Ctrl D, Ctrl E), and leaving
 - Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
 - A Recordings page to play and delete them
 - Phones: full-height tiles, forms that stay above the keyboard
 
-Next: previous meetings, choosing a camera and microphone, reactions, then deploying to Vercel with Neon.
+Next: choosing a camera and microphone, reactions, then deploying to Vercel with Neon.
