@@ -23,10 +23,13 @@
   object-fit: contain;
 }
 
+/* Cut into the corner of the screen, so it reads over whatever is shared. */
 .label {
   position: absolute;
-  left: 18px;
-  bottom: 14px;
+  left: 0;
+  bottom: 0;
+  padding: 8px 14px 7px 14px;
+  border-top-right-radius: 6px;
+  background: #000;
   font-size: 13px;
-  color: var(--dim);
 }

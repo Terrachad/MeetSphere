@@ -104,7 +104,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
   const area = { x: PADDING, y: PADDING, width: WIDTH - PADDING * 2, height: HEIGHT - PADDING * 2 };
   const screen = scene.screen && hasPicture(scene.screen.video) ? scene.screen : null;
   const { seats, spotlight } = screen
-    ? layoutWithSpotlight(scene.tiles.length, area, GAP)
+    ? layoutWithSpotlight(scene.tiles.length, area, GAP, screen.video.videoWidth / screen.video.videoHeight)
     : { seats: layoutTiles(scene.tiles.length, area, GAP), spotlight: null };
 
   if (screen && spotlight) {

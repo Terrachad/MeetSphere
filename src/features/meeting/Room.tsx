@@ -111,7 +111,7 @@ function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promis
  * Everyone's place in the grid, and the shared screen's when there is one.
  * Your camera frame is the stage, which travels onto the last seat.
  */
-function useSeats(count: number, withScreen: boolean) {
+function useSeats(count: number, withScreen: boolean, screenAspect: number | undefined) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null; origin: { x: number; y: number } }>({
     seats: [],
@@ -128,7 +128,7 @@ function useSeats(count: number, withScreen: boolean) {
       const origin = { x: left, y: top };
       setLayout(
         withScreen
-          ? { ...layoutWithSpotlight(count, area), origin }
+          ? { ...layoutWithSpotlight(count, area, undefined, screenAspect), origin }
           : { seats: layoutTiles(count, area), spotlight: null, origin },
       );
     };
@@ -136,7 +136,7 @@ function useSeats(count: number, withScreen: boolean) {
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [count, withScreen]);
+  }, [count, withScreen, screenAspect]);
 
   return { gridRef, ...layout };
 }
@@ -145,7 +145,12 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
-  const { gridRef, seats, spotlight, origin } = useSeats(others.length + 1, Boolean(sharer || call.yourScreen));
+  const [screenAspect, setScreenAspect] = useState<number>();
+  const { gridRef, seats, spotlight, origin } = useSeats(
+    others.length + 1,
+    Boolean(sharer || call.yourScreen),
+    screenAspect,
+  );
   // Everyone's picture, for drawing the room into a recording.
   const videos = useRef(new Map<string, HTMLVideoElement>());
   const screenVideo = useRef<HTMLVideoElement | null>(null);
@@ -226,10 +231,22 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
           />
         )}
         {spotlight && sharer?.screen && (
-          <ScreenTile rect={spotlight} remote={sharer.screen} label={`${sharer.name}’s screen`} onVideo={keepScreenVideo} />
+          <ScreenTile
+            rect={spotlight}
+            remote={sharer.screen}
+            label={`${sharer.name}’s screen`}
+            onVideo={keepScreenVideo}
+            onShape={setScreenAspect}
+          />
         )}
         {spotlight && !sharer && call.yourScreen && (
-          <ScreenTile rect={spotlight} local={call.yourScreen} label="Your screen" onVideo={keepScreenVideo} />
+          <ScreenTile
+            rect={spotlight}
+            local={call.yourScreen}
+            label="Your screen"
+            onVideo={keepScreenVideo}
+            onShape={setScreenAspect}
+          />
         )}
         {others.map((person, index) =>
           seats[index] ? (

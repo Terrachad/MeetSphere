@@ -10,18 +10,33 @@ type ScreenTileProps = {
   label: string;
   /** Receives the picture element, for drawing the screen into a recording. */
   onVideo?: (element: HTMLVideoElement | null) => void;
+  /** Receives the screen's shape, width over height, whenever it is known or changes. */
+  onShape: (aspect: number) => void;
 } & (
   | { remote: RemoteTrack; local?: never }
   | { local: MediaStreamTrack; remote?: never }
 );
 
 /** A shared screen, shown whole rather than cropped, with whose it is. */
-export function ScreenTile({ rect, label, remote, local, onVideo }: ScreenTileProps) {
+export function ScreenTile({ rect, label, remote, local, onVideo, onShape }: ScreenTileProps) {
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     onVideo?.(video.current);
     return () => onVideo?.(null);
   }, [onVideo]);
+
+  // A shared window can be resized while it is shared.
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const report = () => element.videoHeight > 0 && onShape(element.videoWidth / element.videoHeight);
+    element.addEventListener('loadedmetadata', report);
+    element.addEventListener('resize', report);
+    return () => {
+      element.removeEventListener('loadedmetadata', report);
+      element.removeEventListener('resize', report);
+    };
+  }, [onShape]);
 
   useEffect(() => {
     const element = video.current;

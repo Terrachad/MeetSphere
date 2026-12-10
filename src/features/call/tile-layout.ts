@@ -44,20 +44,36 @@ const STRIP_SHARE = 0.22;
 const STRIP_MIN = 260;
 
 /**
- * When someone shares their screen it takes most of the area, and everyone's tiles stack in a strip
- * on the right. On a narrow screen the strip goes underneath instead.
+ * When someone shares their screen it takes most of the area at its own shape (`aspect`, width over
+ * height), and everyone's tiles stack in a strip beside it, the two centred together. On a narrow
+ * screen the strip goes underneath instead.
  */
-export function layoutWithSpotlight(count: number, area: Rect, gap = 12): { spotlight: Rect; seats: Rect[] } {
-  const upright = area.height > area.width;
-  if (upright) {
-    const stripHeight = Math.max(area.height * 0.3, 120);
-    const spotlight = { x: area.x, y: area.y, width: area.width, height: area.height - stripHeight - gap };
-    const strip = { x: area.x, y: area.y + spotlight.height + gap, width: area.width, height: stripHeight };
+export function layoutWithSpotlight(
+  count: number,
+  area: Rect,
+  gap = 12,
+  aspect = VIDEO_ASPECT,
+): { spotlight: Rect; seats: Rect[] } {
+  const fit = (width: number, height: number) => {
+    const fitted = Math.max(0, Math.min(width, height * aspect));
+    return { width: fitted, height: fitted / aspect };
+  };
+
+  if (area.height > area.width) {
+    const screen = fit(area.width, area.height - Math.max(area.height * 0.3, 120) - gap);
+    const spotlight = { x: area.x + (area.width - screen.width) / 2, y: area.y, ...screen };
+    const stripTop = area.y + screen.height + gap;
+    const strip = { x: area.x, y: stripTop, width: area.width, height: area.y + area.height - stripTop };
     return { spotlight, seats: layoutTiles(count, strip, gap) };
   }
-  const stripWidth = Math.max(area.width * STRIP_SHARE, STRIP_MIN);
-  const spotlight = { x: area.x, y: area.y, width: area.width - stripWidth - gap, height: area.height };
-  const strip = { x: area.x + spotlight.width + gap, y: area.y, width: stripWidth, height: area.height };
-  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9.
-  return { spotlight, seats: layoutTiles(count, strip, gap, VIDEO_ASPECT) };
+
+  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9, and it is only as
+  // wide as they turn out to be.
+  const strip = { x: 0, y: area.y, width: Math.max(area.width * STRIP_SHARE, STRIP_MIN), height: area.height };
+  const seatWidth = layoutTiles(count, strip, gap, VIDEO_ASPECT)[0]?.width ?? 0;
+  const screen = fit(area.width - seatWidth - gap, area.height);
+  const left = area.x + (area.width - (screen.width + gap + seatWidth)) / 2;
+  const spotlight = { x: left, y: area.y + (area.height - screen.height) / 2, ...screen };
+  const seats = layoutTiles(count, { ...strip, x: left + screen.width + gap, width: seatWidth }, gap, VIDEO_ASPECT);
+  return { spotlight, seats };
 }

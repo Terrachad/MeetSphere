@@ -64,13 +64,22 @@ describe('layoutTiles', () => {
 });
 
 describe('layoutWithSpotlight', () => {
-  it('gives a shared screen most of a wide area and stacks people on the right', () => {
+  it('gives a shared screen the full height of a wide area and stacks people on its right', () => {
     const { spotlight, seats } = layoutWithSpotlight(3, area);
-    expect(spotlight.width).toBeGreaterThan(area.width * 0.7);
+    expect(spotlight.height).toBeCloseTo(area.height);
+    expect(spotlight.width / spotlight.height).toBeCloseTo(16 / 9);
     for (const seat of seats) {
       expect(seat.x).toBeGreaterThan(spotlight.x + spotlight.width);
       expect(seat.x + seat.width).toBeLessThanOrEqual(area.width + 0.001);
     }
+  });
+
+  it('keeps the screen at its own shape, and centres it with the people as one block', () => {
+    const { spotlight, seats } = layoutWithSpotlight(2, area, 12, 4 / 3);
+    expect(spotlight.width / spotlight.height).toBeCloseTo(4 / 3);
+    const right = Math.max(...seats.map((seat) => seat.x + seat.width));
+    expect(spotlight.x - area.x).toBeCloseTo(area.x + area.width - right);
+    expect(seats[0]!.x - (spotlight.x + spotlight.width)).toBeCloseTo(12);
   });
 
   it('keeps people beside a shared screen 16:9, even one alone in the tall strip', () => {
@@ -78,8 +87,14 @@ describe('layoutWithSpotlight', () => {
     expect(seats[0]!.width / seats[0]!.height).toBeCloseTo(16 / 9);
   });
 
-  it('puts people underneath on an upright phone', () => {
-    const { spotlight, seats } = layoutWithSpotlight(2, { x: 0, y: 0, width: 366, height: 656 });
-    for (const seat of seats) expect(seat.y).toBeGreaterThan(spotlight.y + spotlight.height);
+  it('puts people underneath on an upright phone, in the room the screen leaves', () => {
+    const phone = { x: 0, y: 0, width: 366, height: 656 };
+    const { spotlight, seats } = layoutWithSpotlight(2, phone);
+    expect(spotlight.width).toBeCloseTo(366);
+    expect(spotlight.height).toBeCloseTo(366 / (16 / 9));
+    for (const seat of seats) {
+      expect(seat.y).toBeGreaterThan(spotlight.y + spotlight.height);
+      expect(seat.y + seat.height).toBeLessThanOrEqual(phone.height + 0.001);
+    }
   });
 });
