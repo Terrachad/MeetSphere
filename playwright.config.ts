@@ -34,6 +34,7 @@ export default defineConfig({
     // Empty values override .env, which Next never lets a file do to a variable already set.
     env: {
       NEXT_DIST_DIR: '.next-test',
+      DATABASE_URL: '',
       LOCAL_DATABASE_DIR: '.data/test-db',
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       LIVEKIT_URL: '',
