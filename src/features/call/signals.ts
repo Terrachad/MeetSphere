@@ -11,11 +11,18 @@ export const NOTHING_TO_SAY: PersonState = { recording: false, hand: false };
 
 export const STATE_TOPIC = 'state';
 export const REACTION_TOPIC = 'reaction';
+export const CHAT_TOPIC = 'chat';
+
+/** The longest chat message, in characters. */
+export const CHAT_MAX = 1000;
+
+/** One chat message as it travels; who sent it comes from the call, never from the message. */
+export type ChatLine = { id: string; text: string };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export const encodeSignal = (value: PersonState | { reaction: Reaction }): Uint8Array<ArrayBuffer> =>
+export const encodeSignal = (value: PersonState | { reaction: Reaction } | { chat: ChatLine }): Uint8Array<ArrayBuffer> =>
   encoder.encode(JSON.stringify(value));
 
 function parse(payload: Uint8Array): Record<string, unknown> | null {
@@ -36,6 +43,15 @@ export function readState(payload: Uint8Array): PersonState | null {
 export function readReaction(payload: Uint8Array): Reaction | null {
   const value = parse(payload);
   return isReaction(value?.reaction) ? value.reaction : null;
+}
+
+export function readChat(payload: Uint8Array): ChatLine | null {
+  const chat = parse(payload)?.chat;
+  if (typeof chat !== 'object' || chat === null) return null;
+  const { id, text } = chat as Record<string, unknown>;
+  if (typeof id !== 'string' || id.length === 0 || id.length > 64 || typeof text !== 'string') return null;
+  const trimmed = text.trim();
+  return trimmed && trimmed.length <= CHAT_MAX ? { id, text: trimmed } : null;
 }
 
 export const hasNews = (state: PersonState) => state.recording || state.hand;

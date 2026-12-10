@@ -147,3 +147,13 @@ export function FocusIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function ChatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.6 4.6h16.8v11.2H10.2L5.4 20v-4.2H3.6Z" {...STROKE} />
+      <rect x="7.4" y="8.4" width="9.2" height="2" />
+      <rect x="7.4" y="11.6" width="5.6" height="2" />
+    </Icon>
+  );
+}

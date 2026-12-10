@@ -1,7 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CameraIcon, CameraOffIcon, CheckIcon, CopyIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon } from '@/components/icons';
+import {
+  CameraIcon,
+  CameraOffIcon,
+  ChatIcon,
+  CheckIcon,
+  CopyIcon,
+  LeaveIcon,
+  MicIcon,
+  MicOffIcon,
+  RecordIcon,
+  ScreenIcon,
+} from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
@@ -12,6 +23,7 @@ import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
+import { ChatPanel } from './ChatPanel';
 import { ReactionTray } from './ReactionTray';
 import { RoomOverlay, type OverlaySeat } from './RoomOverlay';
 import { useRecording, type RecordingSources } from './useRecording';
@@ -170,6 +182,17 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
       (speakerView ? others.find((person) => person.id === speaker) : undefined) ??
       null);
   const strip = featured ? others.filter((person) => person !== featured) : others;
+  const [chatOpen, setChatOpen] = useState(false);
+  // The last message on screen when the chat was closed; everyone else's after it are unread.
+  const [chatSeen, setChatSeen] = useState<string | null>(null);
+  const connected = call.status === 'connected';
+  const showChat = chatOpen && connected;
+  const seenUpTo = call.messages.findIndex((message) => message.id === chatSeen);
+  const unread = showChat ? 0 : call.messages.slice(seenUpTo + 1).filter((message) => message.from !== null).length;
+  const toggleChat = (open: boolean) => {
+    if (!open) setChatSeen(call.messages.at(-1)?.id ?? null);
+    setChatOpen(open);
+  };
   const { gridRef, seats, spotlight, origin } = useSeats(
     strip.length + 1,
     screenShared || featured !== null,
@@ -232,7 +255,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const hasCamera = Boolean(media.stream?.getVideoTracks().length);
 
   return (
-    <section className={styles.room} data-leaving={phase === 'leaving'} aria-label="Meeting">
+    <section className={styles.room} data-leaving={phase === 'leaving'} data-chat={showChat} aria-label="Meeting">
       <header className={styles.top}>
         <p className={styles.title}>
           <b>{meeting.title.join(' ')}</b>
@@ -308,6 +331,8 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         )}
       </div>
 
+      {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
+
       {phase === 'room' && (
         <RoomOverlay origin={origin} reactions={call.reactions} seatOf={seatOf} yourHandRaised={call.yourHand} />
       )}
@@ -334,8 +359,19 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             shortcut="Ctrl E"
             compact
           />
-          {call.status === 'connected' && (
-            <ReactionTray onReact={call.sendReaction} handRaised={call.yourHand} onHand={call.raiseHand} />
+          {connected && <ReactionTray onReact={call.sendReaction} handRaised={call.yourHand} onHand={call.raiseHand} />}
+          {connected && (
+            <button
+              type="button"
+              className={styles.record}
+              aria-expanded={showChat}
+              aria-label={unread ? `Chat, ${unread} unread` : 'Chat'}
+              onClick={() => toggleChat(!showChat)}
+            >
+              <ChatIcon />
+              <span className={styles.recordLabel}>Chat</span>
+              {unread > 0 && <span className={styles.unread}>{unread}</span>}
+            </button>
           )}
           {call.status === 'connected' && (
             <button

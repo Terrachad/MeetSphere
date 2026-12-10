@@ -333,3 +333,33 @@ test('speaker view gives the big frame to whoever is talking', async ({ browser 
 
   for (const page of [host, guest, mei]) await page.close();
 });
+
+test('chat reaches everyone in the call, counts what you haven’t read, and turns addresses into links', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  await host.getByRole('button', { name: 'Chat', exact: true }).click();
+  const hostChat = host.getByRole('complementary', { name: 'Chat' });
+  await hostChat.getByRole('textbox', { name: 'Message everyone' }).fill('Notes are here: https://example.com/notes.');
+  await host.keyboard.press('Enter');
+  await expect(hostChat.getByText('Notes are here:')).toBeVisible();
+
+  await expect(guest.getByRole('button', { name: 'Chat, 1 unread' })).toBeVisible();
+  await guest.getByRole('button', { name: 'Chat, 1 unread' }).click();
+  const guestChat = guest.getByRole('complementary', { name: 'Chat' });
+  const link = guestChat.getByRole('link', { name: 'https://example.com/notes' });
+  await expect(link).toHaveAttribute('href', 'https://example.com/notes');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(guestChat.getByText(PEOPLE.latin)).toBeVisible();
+
+  await guestChat.getByRole('textbox', { name: 'Message everyone' }).fill('Дякую!');
+  await guestChat.getByRole('button', { name: 'Send' }).click();
+  await expect(hostChat.getByText('Дякую!')).toBeVisible();
+  await expect(host.getByRole('button', { name: 'Chat', exact: true })).toHaveAttribute('aria-expanded', 'true');
+
+  await host.keyboard.press('Escape');
+  await expect(hostChat).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});

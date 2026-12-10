@@ -1,0 +1,148 @@
+.panel {
+  position: fixed;
+  z-index: var(--z-mark);
+  right: var(--edge);
+  top: 104px;
+  bottom: 120px;
+  width: var(--chat-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  animation: open var(--t-hover) var(--ease-settle) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.head button {
+  font-size: 13px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.head button:hover {
+  color: var(--fg);
+}
+
+.empty {
+  flex: 1;
+  margin: 0;
+  padding: 18px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 18px 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.list li {
+  padding: 10px 0;
+}
+
+.meta {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 0 3px;
+  font-size: 13px;
+}
+
+.meta b {
+  font-weight: 500;
+}
+
+.meta time {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.list li[data-mine='true'] .meta b {
+  color: var(--dim);
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.text a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 14px 14px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.compose textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.compose textarea::placeholder {
+  color: var(--faint);
+}
+
+.compose button {
+  padding: 6px 4px;
+  font-size: 14px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--fg);
+}
+
+.compose button:disabled {
+  color: var(--faint);
+  border-color: transparent;
+  cursor: default;
+}
+
+/* On a phone the chat opens over the room, between its header and its controls. */
+@media (max-width: 640px) {
+  .panel {
+    left: 12px;
+    right: 12px;
+    top: 76px;
+    bottom: 112px;
+    width: auto;
+  }
+}

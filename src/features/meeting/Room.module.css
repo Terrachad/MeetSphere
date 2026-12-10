@@ -87,7 +87,15 @@
 }
 
 .record:hover,
-.record[aria-pressed='true'] {
+.record[aria-pressed='true'],
+.record[aria-expanded='true'] {
+  color: var(--fg);
+}
+
+.unread {
+  margin-left: -2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 
@@ -97,6 +105,11 @@
   right: var(--edge);
   top: 104px;
   bottom: 120px;
+}
+
+/* The chat sits at the right; the tiles make room for it. */
+.room[data-chat='true'] .grid {
+  right: calc(var(--chat-width) + var(--edge) + 24px);
 }
 
 .seat {
@@ -168,7 +181,8 @@
     display: none;
   }
 
-  .grid {
+  .grid,
+  .room[data-chat='true'] .grid {
     left: 12px;
     right: 12px;
     top: 76px;

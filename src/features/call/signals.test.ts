@@ -1,4 +1,4 @@
-import { encodeSignal, readReaction, readState } from './signals';
+import { CHAT_MAX, encodeSignal, readChat, readReaction, readState } from './signals';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -13,6 +13,14 @@ describe('signals', () => {
       expect(readState(bytes(junk))).toBeNull();
     }
     expect(readState(bytes('{"recording":true,"hand":true,"extra":"<script>"}'))).toEqual({ recording: true, hand: true });
+  });
+
+  it('reads a chat message, trimmed, and nothing that only looks like one', () => {
+    expect(readChat(encodeSignal({ chat: { id: 'a1', text: '  hello  ' } }))).toEqual({ id: 'a1', text: 'hello' });
+    expect(readChat(bytes('{"chat":{"id":"a1","text":"   "}}'))).toBeNull();
+    expect(readChat(bytes('{"chat":{"id":7,"text":"hi"}}'))).toBeNull();
+    expect(readChat(bytes('{"chat":"hi"}'))).toBeNull();
+    expect(readChat(bytes(JSON.stringify({ chat: { id: 'a1', text: 'x'.repeat(CHAT_MAX + 1) } })))).toBeNull();
   });
 
   it('accepts only the offered reactions', () => {

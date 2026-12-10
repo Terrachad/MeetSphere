@@ -13,9 +13,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_REACTIONS_SHOWN, REACTION_SHOWN_MS, type Reaction } from '@/lib/reactions';
 import { getCallPass } from '@/server/meeting-actions';
 import {
+  CHAT_MAX,
+  CHAT_TOPIC,
   encodeSignal,
   hasNews,
   NOTHING_TO_SAY,
+  readChat,
   readReaction,
   readState,
   REACTION_TOPIC,
@@ -49,6 +52,12 @@ export type RemotePerson = {
 
 /** A reaction on screen. `from` is the sender's id, or null for your own. */
 export type ShownReaction = { key: number; from: string | null; reaction: Reaction };
+
+/** A chat message in this call. `from` is the sender's id, or null for your own; `at` is when it arrived. */
+export type ChatMessage = { id: string; from: string | null; name: string; text: string; at: number };
+
+/** Chat is kept only for the call, and only this much of it. */
+const CHAT_KEPT = 200;
 
 function send(room: Room, topic: string, payload: Uint8Array<ArrayBuffer>, to?: string[]) {
   return room.localParticipant.publishData(payload, { reliable: true, topic, destinationIdentities: to });
@@ -105,6 +114,10 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const [reactions, setReactions] = useState<ShownReaction[]>([]);
   // Everyone else who is talking right now, loudest first.
   const [speakers, setSpeakers] = useState<string[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const addMessage = useCallback((message: ChatMessage) => {
+    setMessages((all) => [...all.slice(-(CHAT_KEPT - 1)), message]);
+  }, []);
   const reactionKey = useRef(0);
   const wanted = useRef(media);
   useEffect(() => {
@@ -139,6 +152,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     setYourHand(false);
     setReactions([]);
     setSpeakers([]);
+    setMessages([]);
   }, [stopSharing]);
 
   const refreshPeople = useCallback(() => {
@@ -175,6 +189,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         if (state) setStates((all) => new Map(all).set(participant.identity, state));
         const reaction = topic === REACTION_TOPIC ? readReaction(payload) : null;
         if (reaction) show(participant.identity, reaction);
+        const chat = topic === CHAT_TOPIC ? readChat(payload) : null;
+        if (chat) addMessage({ ...chat, from: participant.identity, name: participant.name || 'Guest', at: Date.now() });
       });
       room.on(RoomEvent.ParticipantDisconnected, (participant) => {
         setStates((all) => {
@@ -216,7 +232,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'failed';
       }
     },
-    [forget, onMutedByHost, refreshPeople, show],
+    [addMessage, forget, onMutedByHost, refreshPeople, show],
   );
 
   /** Shares a screen, window or tab the person picks. Stopping from the browser's own bar ends it too. */
@@ -269,6 +285,17 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       if (room) quietly(send(room, REACTION_TOPIC, encodeSignal({ reaction })));
     },
     [show],
+  );
+
+  const sendChat = useCallback(
+    (text: string) => {
+      const line = { id: crypto.randomUUID(), text: text.trim().slice(0, CHAT_MAX) };
+      if (!line.text) return;
+      addMessage({ ...line, from: null, name: 'You', at: Date.now() });
+      const room = roomRef.current;
+      if (room) quietly(send(room, CHAT_TOPIC, encodeSignal({ chat: line })));
+    },
+    [addMessage],
   );
 
   const people = useMemo(
@@ -332,6 +359,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       reactions,
       sendReaction,
       speakers,
+      messages,
+      sendChat,
     }),
     [
       status,
@@ -350,6 +379,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       reactions,
       sendReaction,
       speakers,
+      messages,
+      sendChat,
     ],
   );
 }
