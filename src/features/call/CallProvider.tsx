@@ -288,6 +288,8 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         return;
       }
       if (window.location.pathname !== meetingPath(code)) {
+        // The meeting's page loads while the aperture opens, so its lobby arrives with the move.
+        router.prefetch(meetingPath(code));
         window.setTimeout(() => router.push(meetingPath(code)), Math.max(0, routeAt - Date.now()));
       }
     },
