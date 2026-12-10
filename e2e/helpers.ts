@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { PEOPLE, TEST_PASSWORD, testEmail } from './fixtures';
 
 /** Distance in px between the centre of the live point and the centre of the spot it should occupy. */
 export async function pointDistanceTo(page: Page, selector: string): Promise<number> {
@@ -22,9 +23,21 @@ export async function pointOffset(page: Page): Promise<number> {
 }
 
 export const stage = (page: Page) => page.locator('div[data-phase]');
+export const LANDING = 'div[data-phase] [data-landing]';
+
+export async function signUp(page: Page, name: string = PEOPLE.latin) {
+  const email = testEmail();
+  await page.goto('/sign-in?mode=create');
+  await page.getByLabel(/your name/i).fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/password/i).fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: /create/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('navigation', { name: 'Account' })).toContainText(name);
+  return { name, email };
+}
 
 export async function startAndJoin(page: Page) {
-  await page.goto('/');
   await page.getByRole('button', { name: /start a meeting/i }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i);
   await expect(page).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
@@ -32,4 +45,4 @@ export async function startAndJoin(page: Page) {
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');
 }
 
-export const LANDING = 'div[data-phase] [data-landing]';
+export const meetingCodeFrom = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;

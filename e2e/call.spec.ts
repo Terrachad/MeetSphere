@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { LANDING, pointDistanceTo, pointOffset, stage, startAndJoin } from './helpers';
+import { LANDING, pointDistanceTo, pointOffset, signUp, stage, startAndJoin } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await signUp(page);
+});
 
 test('start a meeting, join it, and the point lands after your name', async ({ page }) => {
+  await page.goto('/');
   await startAndJoin(page);
   await expect(page.getByText('You’re the only one here.')).toBeVisible();
+  await expect(stage(page)).toContainText('Ana');
   expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
 });
 
@@ -27,7 +33,6 @@ test('a second meeting in the same visit works the same way', async ({ page }) =
 });
 
 test('with the camera off, your name moves to the middle and the point goes with it', async ({ page }) => {
-  await page.goto('/');
   await page.getByRole('button', { name: /start a meeting/i }).click();
   await page.getByRole('button', { name: /camera on/i }).click();
   await expect(stage(page)).toHaveAttribute('data-camera', 'off');
@@ -61,7 +66,6 @@ test('mic and camera follow their keyboard shortcuts in the room', async ({ page
 });
 
 test('Escape in the lobby goes back home and releases the camera', async ({ page }) => {
-  await page.goto('/');
   await page.getByRole('button', { name: /start a meeting/i }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Escape');

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { LANDING, pointDistanceTo, startAndJoin } from './helpers';
+import { LANDING, pointDistanceTo, signUp, startAndJoin } from './helpers';
 
 test('the whole flow fits an upright phone', async ({ page }) => {
+  await signUp(page);
   await startAndJoin(page);
   expect(await pointDistanceTo(page, LANDING)).toBeLessThan(1.5);
   for (const name of [/mic on/i, /camera on/i, /leave/i]) {

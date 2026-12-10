@@ -22,8 +22,9 @@ export default defineConfig({
     { name: 'desktop', testIgnore: /phone\.spec/ },
     { name: 'phone', testMatch: /phone\.spec/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
   ],
+  // Development server: sign-in needs BETTER_AUTH_SECRET in production mode, and tests never read .env files.
   webServer: {
-    command: 'npm run start',
+    command: 'npm run dev',
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 120_000,
