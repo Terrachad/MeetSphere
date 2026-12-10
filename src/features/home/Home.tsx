@@ -53,6 +53,7 @@ export function Home({ viewer, upcoming }: HomeProps) {
         {member ? (
           <>
             <Link href="/room">Your room</Link>
+            <Link href="/recordings">Recordings</Link>
             <span className={styles.name}>{member.name}</span>
             <button type="button" onClick={() => void signOut()}>
               Sign out
