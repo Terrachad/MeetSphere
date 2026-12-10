@@ -556,3 +556,25 @@ test('on a phone the host’s bar fits the screen, with recording and host contr
   await host.close();
   await guest.close();
 });
+
+test('Home shows when someone is in your room, with the point', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await signUp(host, PEOPLE.latin);
+  const room = await host.getByRole('link', { name: 'Open your room' }).getAttribute('href');
+  await expect(host.getByText('Nobody is in it right now.')).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(room!);
+  await guest.getByLabel(/your name/i).fill(PEOPLE.cyrillic);
+  await guest.keyboard.press('Enter');
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'room');
+
+  await host.reload();
+  await expect(host.getByText('Someone is in it now.')).toBeVisible();
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await host.reload();
+  await expect(host.getByText('Nobody is in it right now.')).toBeVisible({ timeout: 30_000 });
+
+  await host.close();
+  await guest.close();
+});

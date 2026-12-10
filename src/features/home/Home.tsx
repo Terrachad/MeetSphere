@@ -13,6 +13,7 @@ import { startInstantMeeting } from '@/server/meeting-actions';
 import type { Viewer } from '@/server/session';
 import { Clock } from './Clock';
 import { Meetings, type MeetingItem } from './Meetings';
+import { YourRoom } from './YourRoom';
 import styles from './Home.module.css';
 
 async function newMeetingCode(): Promise<string> {
@@ -24,11 +25,13 @@ async function newMeetingCode(): Promise<string> {
 type HomeProps = {
   viewer: Viewer | null;
   meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[] } | null;
+  /** Your own room's code, for members. */
+  room: string | null;
   /** Black and white when on, colour when off. */
   focus: boolean;
 };
 
-export function Home({ viewer, meetings, focus }: HomeProps) {
+export function Home({ viewer, meetings, room, focus }: HomeProps) {
   const router = useRouter();
   const member = viewer && !viewer.isGuest ? viewer : null;
   const { phase, open } = useCall();
@@ -116,7 +119,10 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
         )}
       </form>
 
-      {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} />}
+      <section className={styles.side}>
+        <YourRoom code={room} />
+        {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} />}
+      </section>
 
       <FocusSwitch initial={focus} className={styles.focus} />
       <Clock className={styles.clock} />

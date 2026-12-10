@@ -108,11 +108,18 @@
   font-size: 14px;
 }
 
-/* Above the clock; on a phone, at the end of the join field's label. */
+/* Beside the clock; on a phone, at the end of the join field's label. */
 .focus {
   position: absolute;
+  right: calc(var(--edge) + 220px);
+  bottom: 60px;
+}
+
+.side {
+  position: absolute;
   right: var(--edge);
-  bottom: 150px;
+  top: 172px;
+  width: min(560px, 34vw);
 }
 
 .clock {
@@ -160,6 +167,7 @@
   }
 
   .focus {
+    right: var(--edge);
     bottom: 98px;
   }
 
@@ -170,6 +178,12 @@
 
   .clock {
     display: none;
+  }
+
+  .side {
+    left: var(--edge);
+    top: 318px;
+    width: auto;
   }
 }
 
