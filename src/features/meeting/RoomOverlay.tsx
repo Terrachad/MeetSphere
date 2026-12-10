@@ -22,13 +22,15 @@ type RoomOverlayProps = {
   /** The seat of whoever sent a reaction: an id, or null for you. */
   seatOf: (from: string | null) => OverlaySeat | null;
   yourHandRaised: boolean;
+  /** Your place among raised hands, when more than one is up. */
+  yourHandPlace?: number;
 };
 
 /**
  * Drawn above every tile, including your own camera frame, which sits over the room: reactions rising
  * from whoever sent them, and your raised hand. It only shows; nothing here takes a click.
  */
-export function RoomOverlay({ origin, reactions, seatOf, yourHandRaised }: RoomOverlayProps) {
+export function RoomOverlay({ origin, reactions, seatOf, yourHandRaised, yourHandPlace }: RoomOverlayProps) {
   const mounted = useMounted();
   if (!mounted) return null;
   const yours = seatOf(null);
@@ -46,7 +48,7 @@ export function RoomOverlay({ origin, reactions, seatOf, yourHandRaised }: RoomO
       })}
       {yourHandRaised && yours && (
         <span className={styles.hand} style={{ left: yours.rect.x + yours.rect.width - 18, top: yours.rect.y + 14 }}>
-          Hand raised
+          Hand raised{yourHandPlace ? ` · ${yourHandPlace}` : ''}
         </span>
       )}
     </div>,

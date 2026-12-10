@@ -363,3 +363,32 @@ test('chat reaches everyone in the call, counts what you haven’t read, and tur
   await host.close();
   await guest.close();
 });
+
+test('hands show the order they went up, and the host can lower every hand and mute everyone at once', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  const mei = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
+
+  for (const page of [guest, mei]) {
+    await page.getByRole('button', { name: 'React' }).click();
+    await page.getByRole('button', { name: 'Raise hand' }).click();
+    await expect(tileOf(host, page === guest ? PEOPLE.cyrillic : PEOPLE.oneWord).getByText('Hand raised')).toBeVisible();
+  }
+  await expect(tileOf(host, PEOPLE.cyrillic).getByText('Hand raised · 1')).toBeVisible();
+  await expect(tileOf(host, PEOPLE.oneWord).getByText('Hand raised · 2')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Lower all hands' })).toHaveCount(0);
+
+  await host.getByRole('button', { name: 'Lower all hands' }).click();
+  await expect(host.getByText(/Hand raised/)).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'React' })).toBeVisible();
+  await expect(mei.getByRole('button', { name: 'React' })).toBeVisible();
+
+  await expect(guest.getByRole('button', { name: 'Mute everyone' })).toHaveCount(0);
+  await host.getByRole('button', { name: 'Mute everyone' }).click();
+  await expect(tileOf(host, PEOPLE.cyrillic).getByText('Muted')).toBeVisible();
+  await expect(tileOf(host, PEOPLE.oneWord).getByText('Muted')).toBeVisible();
+  await expect(guest.getByText('The host muted your mic.')).toBeVisible();
+  await expect(host.getByRole('button', { name: /mic on/i })).toBeVisible();
+
+  for (const page of [host, guest, mei]) await page.close();
+});

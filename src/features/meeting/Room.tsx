@@ -17,7 +17,7 @@ import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import type { CallStatus } from '@/features/call/useCallRoom';
-import { endMeetingForEveryone } from '@/server/meeting-actions';
+import { endMeetingForEveryone, lowerEveryHand, muteEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
@@ -187,6 +187,8 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
   const [chatSeen, setChatSeen] = useState<string | null>(null);
   const connected = call.status === 'connected';
   const showChat = chatOpen && connected;
+  // A hand's place in the queue, shown once more than one hand is up.
+  const handPlace = (id: string | null) => (call.handQueue.length > 1 ? call.handQueue.indexOf(id) + 1 || undefined : undefined);
   const seenUpTo = call.messages.findIndex((message) => message.id === chatSeen);
   const unread = showChat ? 0 : call.messages.slice(seenUpTo + 1).filter((message) => message.from !== null).length;
   const toggleChat = (open: boolean) => {
@@ -265,6 +267,16 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         </p>
         {call.status === 'connected' && (
           <div className={styles.actions}>
+            {isHost && others.length > 0 && (
+              <button type="button" className={styles.view} onClick={() => void muteEveryone(code).catch(() => undefined)}>
+                Mute everyone
+              </button>
+            )}
+            {isHost && call.handQueue.some((id) => id !== null) && (
+              <button type="button" className={styles.view} onClick={() => void lowerEveryHand(code).catch(() => undefined)}>
+                Lower all hands
+              </button>
+            )}
             {others.length > 0 && (
               <button
                 type="button"
@@ -317,6 +329,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
               voiceRef={voiceOf(person.id)}
               onVideo={(element) => (element ? videos.current.set(person.id, element) : videos.current.delete(person.id))}
               hostOf={isHost && call.status === 'connected' ? code : undefined}
+              handPlace={handPlace(person.id)}
               pinned={pinned === person.id}
               onPin={(pin) => setPinned(pin ? person.id : null)}
             />
@@ -334,7 +347,13 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
       {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
 
       {phase === 'room' && (
-        <RoomOverlay origin={origin} reactions={call.reactions} seatOf={seatOf} yourHandRaised={call.yourHand} />
+        <RoomOverlay
+          origin={origin}
+          reactions={call.reactions}
+          seatOf={seatOf}
+          yourHandRaised={call.yourHand}
+          yourHandPlace={handPlace(null)}
+        />
       )}
 
       <footer className={styles.controls}>
@@ -404,9 +423,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
             </button>
           )}
         </div>
-        {isHost && call.status === 'connected' && others.length > 0 && (
-          <EndForEveryone code={code} onEnded={leaveRoom} />
-        )}
+        {isHost && connected && others.length > 0 && <EndForEveryone code={code} onEnded={leaveRoom} />}
         <button type="button" className={styles.leave} onClick={() => void leaveRoom()}>
           <LeaveIcon size={18} />
           <span>Leave</span>

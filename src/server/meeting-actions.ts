@@ -1,11 +1,20 @@
 'use server';
 
 import { scheduleProblem, type ScheduleInput, type ScheduleProblem } from '@/lib/schedule-rules';
-import { callsConfigured, createCallPass, endCall, muteMicrophone, removeFromCall, type CallPass } from './calls';
+import {
+  callsConfigured,
+  createCallPass,
+  endCall,
+  muteEveryoneBut,
+  muteMicrophone,
+  removeFromCall,
+  sendHostNotice,
+  type CallPass,
+} from './calls';
 import { getDb } from './db';
 import { createMeeting, findMeeting, noteJoin } from './meetings';
 import { withinLimit } from './rate-limit';
-import { getViewer } from './session';
+import { getViewer, type Viewer } from './session';
 
 export async function startInstantMeeting(): Promise<{ code: string } | { error: 'signed-out' }> {
   const viewer = await getViewer();
@@ -51,12 +60,12 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
 type HostResult = { ok: true } | { error: 'not-host' | 'calls-off' };
 
 /** Every host control checks, on the server, that the person asking hosts this meeting. */
-async function asHost(code: string, act: () => Promise<void>): Promise<HostResult> {
+async function asHost(code: string, act: (host: Viewer) => Promise<void>): Promise<HostResult> {
   if (!callsConfigured()) return { error: 'calls-off' };
   const viewer = await getViewer();
   const meeting = viewer && !viewer.isGuest ? await findMeeting(await getDb(), code) : null;
   if (!viewer || meeting?.hostId !== viewer.id) return { error: 'not-host' };
-  await act();
+  await act(viewer);
   return { ok: true };
 }
 
@@ -66,6 +75,14 @@ export async function muteParticipant(code: string, identity: string): Promise<H
 
 export async function removeParticipant(code: string, identity: string): Promise<HostResult> {
   return asHost(code, () => removeFromCall(code, identity));
+}
+
+export async function muteEveryone(code: string): Promise<HostResult> {
+  return asHost(code, (host) => muteEveryoneBut(code, host.id));
+}
+
+export async function lowerEveryHand(code: string): Promise<HostResult> {
+  return asHost(code, () => sendHostNotice(code, { lowerHands: true }));
 }
 
 export async function endMeetingForEveryone(code: string): Promise<HostResult> {

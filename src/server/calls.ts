@@ -1,5 +1,6 @@
 import 'server-only';
-import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
+import { AccessToken, DataPacket_Kind, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
+import { encodeSignal, HOST_TOPIC, type HostNotice } from '@/features/call/signals';
 
 const PASS_LIFETIME = '1h';
 
@@ -35,6 +36,26 @@ export async function muteMicrophone(meetingCode: string, identity: string): Pro
   const person = await service.getParticipant(meetingCode, identity).catch(() => null);
   const mic = person?.tracks.find((track) => track.source === TrackSource.MICROPHONE);
   if (mic && !mic.muted) await service.mutePublishedTrack(meetingCode, identity, mic.sid, true);
+}
+
+/** Mutes every microphone in the call but `keep`'s. */
+export async function muteEveryoneBut(meetingCode: string, keep: string): Promise<void> {
+  const service = roomService();
+  const people = await service.listParticipants(meetingCode).catch(() => []);
+  await Promise.all(
+    people
+      .filter((person) => person.identity !== keep)
+      .flatMap((person) =>
+        person.tracks
+          .filter((track) => track.source === TrackSource.MICROPHONE && !track.muted)
+          .map((track) => service.mutePublishedTrack(meetingCode, person.identity, track.sid, true)),
+      ),
+  );
+}
+
+/** A notice from the server itself. It arrives with no sender, which nobody in the call can fake. */
+export async function sendHostNotice(meetingCode: string, notice: HostNotice): Promise<void> {
+  await roomService().sendData(meetingCode, encodeSignal(notice), DataPacket_Kind.RELIABLE, { topic: HOST_TOPIC });
 }
 
 export async function removeFromCall(meetingCode: string, identity: string): Promise<void> {

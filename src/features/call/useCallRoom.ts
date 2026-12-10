@@ -16,9 +16,11 @@ import {
   CHAT_MAX,
   CHAT_TOPIC,
   encodeSignal,
+  HOST_TOPIC,
   hasNews,
   NOTHING_TO_SAY,
   readChat,
+  readHostNotice,
   readReaction,
   readState,
   REACTION_TOPIC,
@@ -55,6 +57,9 @@ export type ShownReaction = { key: number; from: string | null; reaction: Reacti
 
 /** A chat message in this call. `from` is the sender's id, or null for your own; `at` is when it arrived. */
 export type ChatMessage = { id: string; from: string | null; name: string; text: string; at: number };
+
+/** What someone told us about themselves, and when we heard their hand go up, for the order hands are taken in. */
+type HeardState = PersonState & { handAt: number | null };
 
 /** Chat is kept only for the call, and only this much of it. */
 const CHAT_KEPT = 200;
@@ -108,9 +113,9 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   const [participants, setPeople] = useState<RemotePerson[]>([]);
   const [yourScreen, setYourScreen] = useState<MediaStreamTrack | null>(null);
   // What everyone else has told us about themselves, and what we tell them.
-  const [states, setStates] = useState<ReadonlyMap<string, PersonState>>(new Map());
+  const [states, setStates] = useState<ReadonlyMap<string, HeardState>>(new Map());
   const yourState = useRef<PersonState>(NOTHING_TO_SAY);
-  const [yourHand, setYourHand] = useState(false);
+  const [yourHandAt, setYourHandAt] = useState<number | null>(null);
   const [reactions, setReactions] = useState<ShownReaction[]>([]);
   // Everyone else who is talking right now, loudest first.
   const [speakers, setSpeakers] = useState<string[]>([]);
@@ -131,6 +136,23 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     window.setTimeout(() => setReactions((shown) => shown.filter((item) => item.key !== key)), REACTION_SHOWN_MS);
   }, []);
 
+  /** Tells everyone in the call what changed about you. */
+  const tell = useCallback((change: Partial<PersonState>) => {
+    yourState.current = { ...yourState.current, ...change };
+    const room = roomRef.current;
+    if (room) quietly(send(room, STATE_TOPIC, encodeSignal(yourState.current)));
+  }, []);
+
+  const announceRecording = useCallback((recording: boolean) => tell({ recording }), [tell]);
+
+  const raiseHand = useCallback(
+    (up: boolean) => {
+      setYourHandAt(up ? Date.now() : null);
+      tell({ hand: up });
+    },
+    [tell],
+  );
+
   const sharing = useRef<{ track: MediaStreamTrack; publication: LocalTrackPublication } | null>(null);
   const stopSharing = useCallback(() => {
     const current = sharing.current;
@@ -149,7 +171,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     yourState.current = NOTHING_TO_SAY;
     setPeople([]);
     setStates(new Map());
-    setYourHand(false);
+    setYourHandAt(null);
     setReactions([]);
     setSpeakers([]);
     setMessages([]);
@@ -184,9 +206,19 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         setSpeakers(active.filter((speaker) => speaker !== room.localParticipant).map((speaker) => speaker.identity));
       });
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
-        if (!participant) return;
+        // Only the server sends without a sender, on the host's behalf.
+        if (!participant) {
+          if (topic === HOST_TOPIC && readHostNotice(payload)?.lowerHands && yourState.current.hand) raiseHand(false);
+          return;
+        }
         const state = topic === STATE_TOPIC ? readState(payload) : null;
-        if (state) setStates((all) => new Map(all).set(participant.identity, state));
+        if (state) {
+          setStates((all) => {
+            const before = all.get(participant.identity);
+            const handAt = state.hand ? (before?.handAt ?? Date.now()) : null;
+            return new Map(all).set(participant.identity, { ...state, handAt });
+          });
+        }
         const reaction = topic === REACTION_TOPIC ? readReaction(payload) : null;
         if (reaction) show(participant.identity, reaction);
         const chat = topic === CHAT_TOPIC ? readChat(payload) : null;
@@ -232,7 +264,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'failed';
       }
     },
-    [addMessage, forget, onMutedByHost, refreshPeople, show],
+    [addMessage, forget, onMutedByHost, raiseHand, refreshPeople, show],
   );
 
   /** Shares a screen, window or tab the person picks. Stopping from the browser's own bar ends it too. */
@@ -261,23 +293,6 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     quietly(room?.disconnect(false));
   }, [forget]);
 
-  /** Tells everyone in the call what changed about you. */
-  const tell = useCallback((change: Partial<PersonState>) => {
-    yourState.current = { ...yourState.current, ...change };
-    const room = roomRef.current;
-    if (room) quietly(send(room, STATE_TOPIC, encodeSignal(yourState.current)));
-  }, []);
-
-  const announceRecording = useCallback((recording: boolean) => tell({ recording }), [tell]);
-
-  const raiseHand = useCallback(
-    (up: boolean) => {
-      setYourHand(up);
-      tell({ hand: up });
-    },
-    [tell],
-  );
-
   const sendReaction = useCallback(
     (reaction: Reaction) => {
       show(null, reaction);
@@ -302,6 +317,15 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     () => participants.map((person) => ({ ...person, handRaised: states.get(person.id)?.hand ?? false })),
     [participants, states],
   );
+  /** Raised hands in the order they went up: ids, and null for yours. */
+  const handQueue = useMemo(() => {
+    const hands: [string | null, number][] = participants.flatMap((person) => {
+      const at = states.get(person.id)?.handAt;
+      return at ? [[person.id, at] as [string, number]] : [];
+    });
+    if (yourHandAt) hands.push([null, yourHandAt]);
+    return hands.sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  }, [participants, states, yourHandAt]);
   /** The name of whoever is recording this call, when it isn't you. */
   const recordingBy = useMemo(
     () => participants.find((person) => states.get(person.id)?.recording)?.name ?? null,
@@ -354,7 +378,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       recordingBy,
       announceRecording,
       remoteVoices,
-      yourHand,
+      yourHand: yourHandAt !== null,
+      handQueue,
       raiseHand,
       reactions,
       sendReaction,
@@ -374,7 +399,8 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       recordingBy,
       announceRecording,
       remoteVoices,
-      yourHand,
+      yourHandAt,
+      handQueue,
       raiseHand,
       reactions,
       sendReaction,
