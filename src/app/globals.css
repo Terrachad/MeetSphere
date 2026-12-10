@@ -27,6 +27,7 @@
   --t-room-out: 380ms;
   --t-tag-in: 400ms;
   --t-tag-in-delay: 700ms;
+  --t-reseat: 600ms;
 
   --edge: 48px;
   --edge-top: 40px;

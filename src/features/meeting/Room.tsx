@@ -1,13 +1,24 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CameraIcon, CameraOffIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon } from '@/components/icons';
+import { CameraIcon, CameraOffIcon, CheckIcon, CopyIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon } from '@/components/icons';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, type Rect } from '@/features/call/tile-layout';
+import type { CallStatus } from '@/features/call/useCallRoom';
+import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
+import { RemoteTile } from './RemoteTile';
 import { useRecording } from './useRecording';
+
+const COPIED_FOR_MS = 1400;
+
+const STATUS_LINE: Partial<Record<CallStatus, string>> = {
+  connecting: 'Connecting…',
+  failed: 'Couldn’t connect to the call. Only you can see this.',
+  replaced: 'You joined this meeting from another window, so this one left the call.',
+};
 
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
@@ -16,6 +27,45 @@ function Elapsed({ since }: { since: number }) {
     return () => window.clearInterval(timer);
   }, []);
   return <span className={styles.elapsed}>{formatElapsed(now - since)}</span>;
+}
+
+function CopyLinkButton() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), COPIED_FOR_MS);
+  };
+  return (
+    <button type="button" className={styles.copy} onClick={() => void copy()}>
+      {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
+    </button>
+  );
+}
+
+/** Fills each person's bar from LiveKit's measure of how loudly they are speaking, smoothed per frame. */
+function useRemoteVoices(levelOf: (id: string) => number) {
+  const bars = useRef(new Map<string, { element: HTMLElement; level: number }>());
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      for (const [id, bar] of bars.current) {
+        if (!bar.element.isConnected) {
+          bars.current.delete(id);
+          continue;
+        }
+        bar.level = smoothLevel(bar.level, Math.min(1, levelOf(id) * 2.5));
+        bar.element.style.setProperty('--voice', `${(bar.level * 100).toFixed(1)}%`);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [levelOf]);
+  return (id: string) => (element: HTMLElement | null) => {
+    if (element) bars.current.set(id, { element, level: bars.current.get(id)?.level ?? 0 });
+  };
 }
 
 /** Your tile's place in the grid. The camera frame itself is the stage, which travels onto this seat. */
@@ -40,10 +90,17 @@ function useSeat(count: number) {
 }
 
 export function Room({ code }: { code: string }) {
-  const { phase, meeting, media, joinedAt, leave, seatRef } = useCall();
-  const { gridRef, seats } = useSeat(1);
+  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat } = useCall();
+  const others = call.people;
+  const { gridRef, seats } = useSeat(others.length + 1);
   const recorder = useRecording(code);
-  const mine = seats[0];
+  const voiceOf = useRemoteVoices(call.levelOf);
+  // You sit last, after everyone already here.
+  const mine = seats[others.length];
+
+  useEffect(() => {
+    reseat();
+  }, [mine?.x, mine?.y, mine?.width, mine?.height, reseat]);
 
   if (!meeting) return null;
   const hasMic = Boolean(media.stream?.getAudioTracks().length);
@@ -57,6 +114,11 @@ export function Room({ code }: { code: string }) {
           {joinedAt && <Elapsed since={joinedAt} />}
           {recorder.recording && <span className={styles.recording}>Recording</span>}
         </p>
+        {call.status === 'connected' && (
+          <div className={styles.actions}>
+            <CopyLinkButton />
+          </div>
+        )}
       </header>
 
       <div ref={gridRef} className={styles.grid}>
@@ -67,9 +129,12 @@ export function Room({ code }: { code: string }) {
             style={{ left: mine.x, top: mine.y, width: mine.width, height: mine.height }}
           />
         )}
+        {others.map((person, index) =>
+          seats[index] ? <RemoteTile key={person.id} person={person} rect={seats[index]} voiceRef={voiceOf(person.id)} /> : null,
+        )}
         {mine && (
-          <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }}>
-            You’re the only one here.
+          <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
+            {STATUS_LINE[call.status] ?? (others.length === 0 ? 'You’re the only one here.' : '')}
           </p>
         )}
       </div>
@@ -96,23 +161,26 @@ export function Room({ code }: { code: string }) {
             shortcut="Ctrl E"
             compact
           />
-          <button
-            type="button"
-            className={styles.record}
-            aria-pressed={recorder.recording}
-            onClick={() => void (recorder.recording ? recorder.stop() : recorder.start())}
-          >
-            <RecordIcon />
-            <span className={styles.recordLabel}>
-              {recorder.recording && recorder.startedAt ? (
-                <>
-                  Stop recording <Elapsed since={recorder.startedAt.getTime()} />
-                </>
-              ) : (
-                'Record'
-              )}
-            </span>
-          </button>
+          {/* Recording captures only your own picture so far, so it is offered only while you are alone. */}
+          {(others.length === 0 || recorder.recording) && (
+            <button
+              type="button"
+              className={styles.record}
+              aria-pressed={recorder.recording}
+              onClick={() => void (recorder.recording ? recorder.stop() : recorder.start())}
+            >
+              <RecordIcon />
+              <span className={styles.recordLabel}>
+                {recorder.recording && recorder.startedAt ? (
+                  <>
+                    Stop recording <Elapsed since={recorder.startedAt.getTime()} />
+                  </>
+                ) : (
+                  'Record'
+                )}
+              </span>
+            </button>
+          )}
         </div>
         <button
           type="button"
