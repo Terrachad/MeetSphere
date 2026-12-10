@@ -23,30 +23,46 @@ npm install
 npm run dev        # http://localhost:3100
 ```
 
+With nothing configured, the app keeps its data in a Postgres file under `.data/` (PGlite) and signs people in with email and password. To use the hosted services, copy `.env.example` to `.env.local` and fill it in:
+
+| Variable | What it turns on |
+|---|---|
+| `DATABASE_URL` | Neon instead of the local file. Run `npm run db:migrate` once against it. |
+| `BETTER_AUTH_SECRET` | Required for `npm run build && npm start`. Development uses a built-in one. |
+| `BETTER_AUTH_URL` | The site's public address, once it is deployed. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google" on the sign-in page. |
+
 | Script | What it does |
 |---|---|
 | `npm run check` | Type check, lint and unit tests |
 | `npm test` | Unit and component tests (Vitest) |
-| `npm run test:e2e` | Browser tests (Playwright): starts or reuses the server on port 3100 and uses Chrome's fake camera and microphone |
+| `npm run test:e2e` | Browser tests (Playwright) against the dev server on port 3100, with Chrome's fake camera and microphone |
+| `npm run db:generate` | A new migration after a schema change |
+| `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run build` | Production build |
 
 ## Layout
 
 ```
 src/
-  app/                   routes: Home at /, a meeting at /m/[code]
+  app/                   routes: Home, /sign-in, /room, a meeting at /m/[code], /api/auth
   components/            Wordmark, NameTag, ToggleButton, icons
+  features/auth/         the sign-in and create-account form
   features/call/         camera and mic, the moving frame, the point, motion values, tile layout
   features/home/         start a meeting, join with a code, clock
   features/meeting/      lobby and room
-  lib/                   meeting codes, name splitting, time formatting
+  lib/                   meeting codes, name splitting, time, sign-in rules
+  server/                database, sessions, meetings
+drizzle/                 SQL migrations
 e2e/                     browser tests
 ```
 
 The camera frame and the point live in the root layout (`CallProvider`), so they survive the move from Home to the meeting page. The lobby and the room share one route, so the frame can travel between them without a page change.
 
+Starting a meeting creates it on the server while the camera prompt is still open, so the opening never waits on the network.
+
 ## Status
 
-Works now, on one machine: starting a meeting, opening one by code or link, the camera check, mic and camera toggles with Ctrl D and Ctrl E, the room, and leaving. Any well-formed code opens a lobby, because there is no meetings store to check it against yet.
+Works now, on one machine: creating an account and signing in, starting a meeting, your own room with a link that never changes, opening a meeting by code or link (unknown codes are refused), the camera check, mic and camera toggles with Ctrl D and Ctrl E, the room, and leaving. Signed out, a meeting link leads to sign-in and back.
 
-Next: sign-in (Better Auth), meetings and rooms in Postgres (Neon), calls between people (LiveKit), and recording in the browser to Cloudflare R2. Until calls are wired, the room holds only you.
+Next: calls between people (LiveKit), joining as a guest with just a name, scheduling, and recording in the browser to Cloudflare R2. Until calls are wired, the room holds only you.
