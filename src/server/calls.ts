@@ -1,0 +1,24 @@
+import 'server-only';
+import { AccessToken } from 'livekit-server-sdk';
+
+const PASS_LIFETIME = '1h';
+
+export type CallPass = { url: string; token: string };
+
+function settings() {
+  const { LIVEKIT_URL: url, LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret } = process.env;
+  return url && key && secret ? { url, key, secret } : null;
+}
+
+export function callsConfigured(): boolean {
+  return settings() !== null;
+}
+
+/** A pass into one meeting's call: join, send and receive media, nothing else. */
+export async function createCallPass(person: { id: string; name: string }, meetingCode: string): Promise<CallPass> {
+  const config = settings();
+  if (!config) throw new Error('LiveKit is not configured');
+  const token = new AccessToken(config.key, config.secret, { identity: person.id, name: person.name, ttl: PASS_LIFETIME });
+  token.addGrant({ room: meetingCode, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false });
+  return { url: config.url, token: await token.toJwt() };
+}
