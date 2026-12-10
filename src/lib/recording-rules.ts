@@ -35,8 +35,11 @@ export const UPLOAD_REFUSAL_MESSAGES: Record<UploadRefusal | 'too-many' | 'not-c
   failed: 'Couldn’t upload the recording, so it was saved to this computer.',
 };
 
+/** Rounds to `places` decimals and drops the zeros a person wouldn't say: 8 GB, not 8.00 GB. */
+const spoken = (value: number, places: number) => String(Number(value.toFixed(places)));
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 ** 2) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  if (bytes < GB) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${(bytes / GB).toFixed(2)} GB`;
+  if (bytes < GB) return `${spoken(bytes / 1024 ** 2, 1)} MB`;
+  return `${spoken(bytes / GB, 2)} GB`;
 }

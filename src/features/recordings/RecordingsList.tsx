@@ -64,11 +64,11 @@ export function RecordingsList({ recordings, used }: { recordings: RecordingItem
     <main className={styles.page}>
       <NameTag lines={['Your', 'recordings']} size="display" as="h1" />
       <p className={styles.usage}>
-        {formatBytes(used)} of {formatBytes(RECORDING_LIMITS.storageBytes)} used. Recordings are deleted after{' '}
-        {RECORDING_LIMITS.keepDays} days.
+        Everyone’s recordings share {formatBytes(RECORDING_LIMITS.storageBytes)} and are kept for{' '}
+        {RECORDING_LIMITS.keepDays} days. {used > 0 ? `${formatBytes(used)} is in use.` : 'None of it is in use yet.'}
       </p>
       {recordings.length === 0 ? (
-        <p className={styles.empty}>No recordings yet. Record from a meeting while you’re alone in the room.</p>
+        <p className={styles.empty}>No recordings yet. Record a meeting you host, or one you’re alone in.</p>
       ) : (
         <ol className={styles.list}>
           {recordings.map((item) => (

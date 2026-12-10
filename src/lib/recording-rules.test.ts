@@ -21,7 +21,9 @@ describe('uploadRefusal', () => {
 describe('formatBytes', () => {
   it('reads like people talk about file sizes', () => {
     expect(formatBytes(512)).toBe('1 KB');
-    expect(formatBytes(200 * MB)).toBe('200.0 MB');
-    expect(formatBytes(3 * 1024 ** 3)).toBe('3.00 GB');
+    expect(formatBytes(200 * MB)).toBe('200 MB');
+    expect(formatBytes(12.5 * MB)).toBe('12.5 MB');
+    expect(formatBytes(3 * 1024 ** 3)).toBe('3 GB');
+    expect(formatBytes(1.5 * 1024 ** 3)).toBe('1.5 GB');
   });
 });
