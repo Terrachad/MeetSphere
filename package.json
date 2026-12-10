@@ -15,12 +15,15 @@
     "check": "tsc --noEmit && eslint . && vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test:calls": "playwright test -c playwright.calls.config.ts"
+    "test:calls": "playwright test -c playwright.calls.config.ts",
+    "r2:setup": "node scripts/r2-setup.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1188.0",
+    "@aws-sdk/s3-request-presigner": "3.1188.0",
     "@electric-sql/pglite": "0.6.3",
     "@neondatabase/serverless": "1.2.2",
     "better-auth": "1.7.30",

@@ -100,4 +100,24 @@ export const meeting = pgTable(
   ],
 );
 
-export const schema = { user, session, account, verification, rateLimit, meeting };
+export type RecordingStatus = 'uploading' | 'ready';
+
+export const recording = pgTable(
+  'recording',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    meetingCode: text('meeting_code').notNull(),
+    objectKey: text('object_key').notNull().unique(),
+    bytes: bigint('bytes', { mode: 'number' }).notNull(),
+    mimeType: text('mime_type').notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    status: text('status').$type<RecordingStatus>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index('recording_owner_idx').on(table.ownerId)],
+);
+
+export const schema = { user, session, account, verification, rateLimit, meeting, recording };

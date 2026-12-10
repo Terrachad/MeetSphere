@@ -40,6 +40,9 @@ export default defineConfig({
       LIVEKIT_URL: '',
       LIVEKIT_API_KEY: '',
       LIVEKIT_API_SECRET: '',
+      R2_ACCOUNT_ID: '',
+      R2_ACCESS_KEY_ID: '',
+      R2_SECRET_ACCESS_KEY: '',
     },
   },
 });
