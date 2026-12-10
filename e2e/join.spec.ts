@@ -35,6 +35,14 @@ test('a broken meeting link says so', async ({ page }) => {
   await expect(page.getByText('This meeting link isn’t valid.')).toBeVisible();
 });
 
+test('an address that is no page says so, and leads back to the start', async ({ page }) => {
+  await page.goto('/no-such-page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/nothing\s*here/i);
+  await page.getByRole('link', { name: 'Back to start' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Start a meeting' })).toBeVisible();
+});
+
 test('your room keeps the same link', async ({ page }) => {
   await page.goto('/room');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/your\s*room/i);
