@@ -17,13 +17,15 @@ import { ToggleButton } from '@/components/ToggleButton';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import type { CallStatus } from '@/features/call/useCallRoom';
-import { endMeetingForEveryone, lowerEveryHand, muteEveryone } from '@/server/meeting-actions';
+import { endMeetingForEveryone } from '@/server/meeting-actions';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
 import { ChatPanel } from './ChatPanel';
+import { HostMenu } from './HostMenu';
+import { Knocks } from './Knocks';
 import { ReactionTray } from './ReactionTray';
 import { RoomOverlay, type OverlaySeat } from './RoomOverlay';
 import { useRecording, type RecordingSources } from './useRecording';
@@ -33,6 +35,9 @@ const COPIED_FOR_MS = 1400;
 
 const STATUS_LINE: Partial<Record<CallStatus, string>> = {
   connecting: 'Connecting…',
+  waiting: 'Waiting for the host to let you in.',
+  refused: 'The host didn’t let you in.',
+  locked: 'The host has locked this meeting.',
   failed: 'Couldn’t connect to the call. Only you can see this.',
   replaced: 'You joined this meeting from another window, so this one left the call.',
   removed: 'The host removed you from the call.',
@@ -42,7 +47,10 @@ const STATUS_LINE: Partial<Record<CallStatus, string>> = {
 const YOU_ENDED = 'You ended the meeting for everyone.';
 
 /** The call is over for you, though you are still on the page. */
-const OVER: CallStatus[] = ['replaced', 'removed', 'ended'];
+const OVER: CallStatus[] = ['refused', 'locked', 'replaced', 'removed', 'ended'];
+
+/** Who may come in: ask to join makes everyone but the host wait; locked keeps everyone new out. */
+export type MeetingRules = { askToJoin: boolean; locked: boolean };
 
 const CONFIRM_FOR_MS = 3000;
 /** How long someone must be the loudest before speaker view moves them to the big frame. */
@@ -166,7 +174,7 @@ function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number
   return { gridRef, ...layout };
 }
 
-export function Room({ code, isHost }: { code: string; isHost: boolean }) {
+export function Room({ code, isHost, rules: initialRules }: { code: string; isHost: boolean; rules: MeetingRules }) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
@@ -182,6 +190,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
       (speakerView ? others.find((person) => person.id === speaker) : undefined) ??
       null);
   const strip = featured ? others.filter((person) => person !== featured) : others;
+  const [rules, setRules] = useState(initialRules);
   const [chatOpen, setChatOpen] = useState(false);
   // The last message on screen when the chat was closed; everyone else's after it are unread.
   const [chatSeen, setChatSeen] = useState<string | null>(null);
@@ -267,15 +276,8 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         </p>
         {call.status === 'connected' && (
           <div className={styles.actions}>
-            {isHost && others.length > 0 && (
-              <button type="button" className={styles.view} onClick={() => void muteEveryone(code).catch(() => undefined)}>
-                Mute everyone
-              </button>
-            )}
-            {isHost && call.handQueue.some((id) => id !== null) && (
-              <button type="button" className={styles.view} onClick={() => void lowerEveryHand(code).catch(() => undefined)}>
-                Lower all hands
-              </button>
+            {isHost && (
+              <HostMenu code={code} rules={rules} onRules={setRules} handsUp={call.handQueue.some((id) => id !== null)} />
             )}
             {others.length > 0 && (
               <button
@@ -344,6 +346,7 @@ export function Room({ code, isHost }: { code: string; isHost: boolean }) {
         )}
       </div>
 
+      {isHost && <Knocks code={code} active={connected} refreshKey={`${call.knocks} ${rules.askToJoin}`} />}
       {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
 
       {phase === 'room' && (

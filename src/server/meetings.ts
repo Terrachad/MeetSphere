@@ -15,6 +15,8 @@ export type MeetingRecord = {
   hostName: string;
   /** Set for a scheduled meeting. */
   startsAt: Date | null;
+  askToJoin: boolean;
+  locked: boolean;
 };
 
 /** Inserts a meeting under a fresh code, trying again in the rare case the code is taken. */
@@ -45,6 +47,8 @@ export async function findMeeting(db: Database, code: string): Promise<MeetingRe
       hostId: meeting.hostId,
       hostName: user.name,
       startsAt: meeting.startsAt,
+      askToJoin: meeting.askToJoin,
+      locked: meeting.locked,
     })
     .from(meeting)
     .innerJoin(user, eq(user.id, meeting.hostId))

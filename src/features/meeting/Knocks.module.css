@@ -1,0 +1,69 @@
+.knocks {
+  position: fixed;
+  z-index: var(--z-mark);
+  right: var(--edge);
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+}
+
+.knock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  animation: knock var(--t-lobby-in) var(--ease-settle) both;
+}
+
+@keyframes knock {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.knock p {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.knock b {
+  font-weight: 500;
+}
+
+.answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 22px;
+}
+
+.answers button {
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.answers button:hover {
+  color: var(--fg);
+}
+
+.answers .yes {
+  color: var(--fg);
+  border-bottom: 1px solid var(--fg);
+}
+
+@media (max-width: 640px) {
+  .knocks {
+    left: 12px;
+    right: 12px;
+    top: 76px;
+    width: auto;
+  }
+}

@@ -91,6 +91,11 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       setMutedByHost(true);
     }, [media]),
   );
+  // The point means live: on your name only while others can see you, or while it is just you.
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = call.status === 'connected' || call.status === 'solo';
+  }, [call.status]);
   const meetingCode = useRef<string | null>(null);
 
   const [phase, setPhaseState] = useState<Phase>('idle');
@@ -320,7 +325,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
 
       // The point means live, so it only leaves the wordmark once others can actually see you.
       const outcome = await connection;
-      if (outcome !== 'failed' && outcome !== 'replaced') {
+      if (outcome === 'connected' || outcome === 'solo') {
         const waited = performance.now() - joinedAt;
         const current = seatEl.current?.getBoundingClientRect();
         const box = current ? { x: current.left, y: current.top, width: current.width, height: current.height } : target;
@@ -378,7 +383,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
       Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
       seatPoint();
-      placePoint(landingFor(box));
+      placePoint(live.current ? landingFor(box) : { x: 0, y: 0 });
     };
     const observer = new ResizeObserver(settle);
     if (seatEl.current) observer.observe(seatEl.current);
@@ -389,16 +394,23 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     };
   }, [phase, landingFor, placePoint, seatPoint]);
 
-  // Taken out of the call, or the call ended: you are no longer live, so the point goes home.
+  // Taken out of the call, or the call ended: you are no longer live, so the point goes home. Let in after
+  // waiting: you are live now, so it flies to your name.
   useEffect(() => {
-    if (phaseRef.current === 'room' && (call.status === 'removed' || call.status === 'ended' || call.status === 'replaced')) {
+    if (phaseRef.current !== 'room') return;
+    if (call.status === 'removed' || call.status === 'ended' || call.status === 'replaced') {
       void flyPoint({ x: 0, y: 0 }, { duration: TIMING.pointHome, lift: POINT_LIFT.home });
     }
-  }, [call.status, flyPoint]);
+    const seat = seatEl.current?.getBoundingClientRect();
+    if (call.status === 'connected' && seat) {
+      const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
+      void flyPoint(landingFor(box), { duration: TIMING.pointFlight, lift: POINT_LIFT.join });
+    }
+  }, [call.status, flyPoint, landingFor]);
 
   // Turning the camera off centres your name tag, so the point follows it there.
   useEffect(() => {
-    if (phaseRef.current !== 'room') return;
+    if (phaseRef.current !== 'room' || !live.current) return;
     const seat = seatEl.current?.getBoundingClientRect();
     if (!seat) return;
     const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };

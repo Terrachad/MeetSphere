@@ -90,6 +90,10 @@ export const meeting = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     startsAt: timestamp('starts_at'),
+    /** Everyone but the host waits until the host lets them in. */
+    askToJoin: boolean('ask_to_join').notNull().default(false),
+    /** Nobody new gets in, not even by asking. */
+    locked: boolean('locked').notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [
@@ -119,6 +123,27 @@ export const meetingVisit = pgTable(
   ],
 );
 
+export type EntryStatus = 'waiting' | 'admitted' | 'refused';
+
+/** Who asked to come into which meeting, and what the host said. Anyone let in can come back while it is locked. */
+export const meetingEntry = pgTable(
+  'meeting_entry',
+  {
+    meetingId: text('meeting_id')
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: text('status').$type<EntryStatus>().notNull(),
+    askedAt: timestamp('asked_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.meetingId, table.userId] }),
+    index('meeting_entry_status_idx').on(table.meetingId, table.status),
+  ],
+);
+
 export type RecordingStatus = 'uploading' | 'ready';
 
 export const recording = pgTable(
@@ -139,4 +164,4 @@ export const recording = pgTable(
   (table) => [index('recording_owner_idx').on(table.ownerId)],
 );
 
-export const schema = { user, session, account, verification, rateLimit, meeting, meetingVisit, recording };
+export const schema = { user, session, account, verification, rateLimit, meeting, meetingVisit, meetingEntry, recording };

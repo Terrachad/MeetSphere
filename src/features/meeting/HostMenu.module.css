@@ -1,0 +1,67 @@
+.root {
+  position: relative;
+}
+
+.toggle {
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  color: var(--fg);
+}
+
+.menu {
+  position: absolute;
+  z-index: var(--z-mark);
+  right: 0;
+  top: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  animation: open var(--t-hover) var(--ease-settle) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu button {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--t-hover) var(--ease-fade);
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.menu button span {
+  color: var(--dim);
+}
+
+.menu button[aria-checked='true'] span {
+  color: var(--fg);
+}
+
+.menu hr {
+  width: 100%;
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}

@@ -11,8 +11,9 @@ import {
   sendHostNotice,
   type CallPass,
 } from './calls';
+import { admissionOf, admit, answer, setRules, waitingFor, type Admission, type Knock } from './admission';
 import { getDb } from './db';
-import { createMeeting, findMeeting, noteJoin } from './meetings';
+import { createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
@@ -41,7 +42,9 @@ export async function scheduleMeeting(
 
 const PASSES_PER_MINUTE = 20;
 
-export type CallPassResult = CallPass | { error: 'calls-off' | 'signed-out' | 'not-found' | 'too-many' };
+export type CallPassResult =
+  | CallPass
+  | { error: 'calls-off' | 'signed-out' | 'not-found' | 'too-many' | Exclude<Admission, 'in'> };
 
 /** Asked for at the moment someone joins, never while a page renders. */
 export async function getCallPass(code: string): Promise<CallPassResult> {
@@ -54,19 +57,58 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
   // Asking to join is what makes it a meeting you were in, whether or not calls are set up here.
   if (!viewer.isGuest) await noteJoin(db, meeting.id, viewer.id, new Date());
   if (!callsConfigured()) return { error: 'calls-off' };
+  const { admission, knocked } = await admit(db, meeting, viewer.id, new Date());
+  // The host hears a knock at once, rather than finding out on their own next look.
+  if (knocked) await sendHostNotice(code, { knock: true }, [meeting.hostId]).catch(() => undefined);
+  if (admission !== 'in') return { error: admission };
   return createCallPass(viewer, code);
+}
+
+const LOOKS_PER_MINUTE = 40;
+
+/** Where you stand while waiting to be let in. Asked every few seconds, so it only reads. */
+export async function admissionStatus(code: string): Promise<Admission | 'too-many'> {
+  const viewer = await getViewer();
+  if (!viewer) return 'refused';
+  const db = await getDb();
+  if (!(await withinLimit(db, `admission:${viewer.id}`, LOOKS_PER_MINUTE, 60_000))) return 'too-many';
+  const meeting = await findMeeting(db, code);
+  return meeting ? admissionOf(db, meeting, viewer.id) : 'refused';
 }
 
 type HostResult = { ok: true } | { error: 'not-host' | 'calls-off' };
 
-/** Every host control checks, on the server, that the person asking hosts this meeting. */
-async function asHost(code: string, act: (host: Viewer) => Promise<void>): Promise<HostResult> {
-  if (!callsConfigured()) return { error: 'calls-off' };
+/** The meeting, when the person asking hosts it. Every host control checks this on the server. */
+async function hostedMeeting(code: string): Promise<{ host: Viewer; meeting: MeetingRecord } | null> {
   const viewer = await getViewer();
   const meeting = viewer && !viewer.isGuest ? await findMeeting(await getDb(), code) : null;
-  if (!viewer || meeting?.hostId !== viewer.id) return { error: 'not-host' };
-  await act(viewer);
+  return viewer && meeting?.hostId === viewer.id ? { host: viewer, meeting } : null;
+}
+
+async function asHost(code: string, act: (host: Viewer, meeting: MeetingRecord) => Promise<void>): Promise<HostResult> {
+  if (!callsConfigured()) return { error: 'calls-off' };
+  const hosted = await hostedMeeting(code);
+  if (!hosted) return { error: 'not-host' };
+  await act(hosted.host, hosted.meeting);
   return { ok: true };
+}
+
+/** Who is waiting to be let in, for the host. */
+export async function waitingToJoin(code: string): Promise<Knock[]> {
+  const hosted = await hostedMeeting(code);
+  return hosted ? waitingFor(await getDb(), hosted.meeting.id) : [];
+}
+
+export async function letIn(code: string, userId: string, yes: boolean): Promise<HostResult> {
+  return asHost(code, async (_host, meeting) => answer(await getDb(), meeting.id, userId, yes));
+}
+
+export async function setMeetingRules(code: string, rules: { askToJoin?: boolean; locked?: boolean }): Promise<HostResult> {
+  const change = {
+    ...(typeof rules.askToJoin === 'boolean' && { askToJoin: rules.askToJoin }),
+    ...(typeof rules.locked === 'boolean' && { locked: rules.locked }),
+  };
+  return asHost(code, async (_host, meeting) => setRules(await getDb(), meeting.id, change));
 }
 
 export async function muteParticipant(code: string, identity: string): Promise<HostResult> {

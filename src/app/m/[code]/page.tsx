@@ -23,5 +23,13 @@ export default async function MeetingPage({ params }: Props) {
 
   const title = meeting.kind === 'personal' && meeting.hostId === viewer?.id ? 'Your room' : meeting.title;
   // Without an account you still see your camera first, then give a name to join as a guest.
-  return <MeetingScreen code={code} title={splitName(title)} asGuest={!viewer} isHost={meeting.hostId === viewer?.id} />;
+  return (
+    <MeetingScreen
+      code={code}
+      title={splitName(title)}
+      asGuest={!viewer}
+      isHost={meeting.hostId === viewer?.id}
+      rules={{ askToJoin: meeting.askToJoin, locked: meeting.locked }}
+    />
+  );
 }

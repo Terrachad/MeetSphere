@@ -11,7 +11,7 @@ import {
 } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_REACTIONS_SHOWN, REACTION_SHOWN_MS, type Reaction } from '@/lib/reactions';
-import { getCallPass } from '@/server/meeting-actions';
+import { admissionStatus, getCallPass } from '@/server/meeting-actions';
 import {
   CHAT_MAX,
   CHAT_TOPIC,
@@ -30,10 +30,32 @@ import {
 
 /**
  * solo: no call service configured, the room is you alone.
+ * waiting: the host asks people to wait, and hasn't let you in yet. refused: they said no. locked: nobody new gets in.
  * replaced: the same account joined this meeting somewhere else, which ends this connection.
  * removed, ended: the host took you out of the call, or ended it for everyone.
  */
-export type CallStatus = 'solo' | 'connecting' | 'connected' | 'failed' | 'replaced' | 'removed' | 'ended';
+export type CallStatus =
+  | 'solo'
+  | 'waiting'
+  | 'refused'
+  | 'locked'
+  | 'connecting'
+  | 'connected'
+  | 'failed'
+  | 'replaced'
+  | 'removed'
+  | 'ended';
+
+/** How often someone waiting asks whether they have been let in. */
+const ADMISSION_CHECK_MS = 2500;
+
+/** What the room says when the server gives no call pass. */
+const WHEN_REFUSED: Partial<Record<string, CallStatus>> = {
+  'calls-off': 'solo',
+  waiting: 'waiting',
+  refused: 'refused',
+  locked: 'locked',
+};
 
 const ENDINGS: Partial<Record<DisconnectReason, CallStatus>> = {
   [DisconnectReason.DUPLICATE_IDENTITY]: 'replaced',
@@ -120,6 +142,10 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
   // Everyone else who is talking right now, loudest first.
   const [speakers, setSpeakers] = useState<string[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Raised each time someone knocks, so the host looks again at who is waiting.
+  const [knocks, setKnocks] = useState(0);
+  // The meeting you are waiting to be let into, cleared when you leave.
+  const waitingFor = useRef<string | null>(null);
   const addMessage = useCallback((message: ChatMessage) => {
     setMessages((all) => [...all.slice(-(CHAT_KEPT - 1)), message]);
   }, []);
@@ -175,6 +201,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     setReactions([]);
     setSpeakers([]);
     setMessages([]);
+    waitingFor.current = null;
   }, [stopSharing]);
 
   const refreshPeople = useCallback(() => {
@@ -182,11 +209,34 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
     setPeople(room ? [...room.remoteParticipants.values()].map(describe) : []);
   }, []);
 
+  /** Asks every few seconds whether the host has let you in, until they answer or you leave. */
+  const untilLetIn = useCallback(async (code: string) => {
+    while (waitingFor.current === code) {
+      await new Promise((settle) => window.setTimeout(settle, ADMISSION_CHECK_MS));
+      if (waitingFor.current !== code) return 'left';
+      const now = await admissionStatus(code).catch(() => 'waiting' as const);
+      if (now === 'waiting' || now === 'too-many') continue;
+      waitingFor.current = null;
+      if (now !== 'in') setStatus(now);
+      return now;
+    }
+    return 'left';
+  }, []);
+
+  // Joining once let in runs the same connection again; a ref lets it reach itself.
+  const reconnect = useRef<(code: string, stream: MediaStream | null) => Promise<CallStatus>>(async () => 'failed');
+
   const connect = useCallback(
     async (code: string, stream: MediaStream | null): Promise<CallStatus> => {
       const pass = await getCallPass(code);
       if ('error' in pass) {
-        const outcome = pass.error === 'calls-off' ? 'solo' : 'failed';
+        if (pass.error === 'waiting') {
+          waitingFor.current = code;
+          void untilLetIn(code).then((decision) => {
+            if (decision === 'in') void reconnect.current(code, stream);
+          });
+        }
+        const outcome = WHEN_REFUSED[pass.error] ?? 'failed';
         setStatus(outcome);
         return outcome;
       }
@@ -208,7 +258,9 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       room.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
         // Only the server sends without a sender, on the host's behalf.
         if (!participant) {
-          if (topic === HOST_TOPIC && readHostNotice(payload)?.lowerHands && yourState.current.hand) raiseHand(false);
+          const notice = topic === HOST_TOPIC ? readHostNotice(payload) : null;
+          if (notice && 'lowerHands' in notice && yourState.current.hand) raiseHand(false);
+          if (notice && 'knock' in notice) setKnocks((count) => count + 1);
           return;
         }
         const state = topic === STATE_TOPIC ? readState(payload) : null;
@@ -264,8 +316,11 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
         return 'failed';
       }
     },
-    [addMessage, forget, onMutedByHost, raiseHand, refreshPeople, show],
+    [addMessage, forget, onMutedByHost, raiseHand, refreshPeople, show, untilLetIn],
   );
+  useEffect(() => {
+    reconnect.current = connect;
+  }, [connect]);
 
   /** Shares a screen, window or tab the person picks. Stopping from the browser's own bar ends it too. */
   const shareScreen = useCallback(async () => {
@@ -386,6 +441,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       speakers,
       messages,
       sendChat,
+      knocks,
     }),
     [
       status,
@@ -407,6 +463,7 @@ export function useCallRoom(media: { micOn: boolean; camOn: boolean }, onMutedBy
       speakers,
       messages,
       sendChat,
+      knocks,
     ],
   );
 }

@@ -15,7 +15,7 @@ export const CHAT_TOPIC = 'chat';
 /** Notices the server sends for the host; they arrive with no sender. */
 export const HOST_TOPIC = 'host';
 
-export type HostNotice = { lowerHands: true };
+export type HostNotice = { lowerHands: true } | { knock: true };
 
 /** The longest chat message, in characters. */
 export const CHAT_MAX = 1000;
@@ -61,7 +61,10 @@ export function readChat(payload: Uint8Array): ChatLine | null {
 }
 
 export function readHostNotice(payload: Uint8Array): HostNotice | null {
-  return parse(payload)?.lowerHands === true ? { lowerHands: true } : null;
+  const value = parse(payload);
+  if (value?.lowerHands === true) return { lowerHands: true };
+  if (value?.knock === true) return { knock: true };
+  return null;
 }
 
 export const hasNews = (state: PersonState) => state.recording || state.hand;

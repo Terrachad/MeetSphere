@@ -3,12 +3,12 @@
 import { useEffect, useRef } from 'react';
 import { useCall } from '@/features/call/CallProvider';
 import { Lobby } from './Lobby';
-import { Room } from './Room';
+import { Room, type MeetingRules } from './Room';
 import styles from './MeetingScreen.module.css';
 
-type MeetingScreenProps = { code: string; title: [string, string]; asGuest: boolean; isHost: boolean };
+type MeetingScreenProps = { code: string; title: [string, string]; asGuest: boolean; isHost: boolean; rules: MeetingRules };
 
-export function MeetingScreen({ code, title, asGuest, isHost }: MeetingScreenProps) {
+export function MeetingScreen({ code, title, asGuest, isHost, rules }: MeetingScreenProps) {
   const { phase, meeting, open, join, leave, media } = useCall();
 
   // Arriving straight from a link opens the camera here. Once per visit, so leaving does not reopen it.
@@ -45,6 +45,6 @@ export function MeetingScreen({ code, title, asGuest, isHost }: MeetingScreenPro
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
   if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
-  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} />;
+  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} />;
   return null;
 }

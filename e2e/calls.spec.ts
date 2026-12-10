@@ -378,12 +378,13 @@ test('hands show the order they went up, and the host can lower every hand and m
   await expect(tileOf(host, PEOPLE.oneWord).getByText('Hand raised · 2')).toBeVisible();
   await expect(guest.getByRole('button', { name: 'Lower all hands' })).toHaveCount(0);
 
+  await host.getByRole('button', { name: 'Host' }).click();
   await host.getByRole('button', { name: 'Lower all hands' }).click();
   await expect(host.getByText(/Hand raised/)).toHaveCount(0);
   await expect(guest.getByRole('button', { name: 'React' })).toBeVisible();
   await expect(mei.getByRole('button', { name: 'React' })).toBeVisible();
 
-  await expect(guest.getByRole('button', { name: 'Mute everyone' })).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Host' })).toHaveCount(0);
   await host.getByRole('button', { name: 'Mute everyone' }).click();
   await expect(tileOf(host, PEOPLE.cyrillic).getByText('Muted')).toBeVisible();
   await expect(tileOf(host, PEOPLE.oneWord).getByText('Muted')).toBeVisible();
@@ -391,4 +392,50 @@ test('hands show the order they went up, and the host can lower every hand and m
   await expect(host.getByRole('button', { name: /mic on/i })).toBeVisible();
 
   for (const page of [host, guest, mei]) await page.close();
+});
+
+test('with ask to join on, people wait in the room until the host lets them in, or refuses', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await signUp(host, PEOPLE.latin);
+  await startAndJoin(host);
+  const code = meetingCodeFrom(host);
+  await host.getByRole('button', { name: 'Host' }).click();
+  await host.getByRole('switch', { name: /ask to join/i }).click();
+  await expect(host.getByRole('switch', { name: /ask to join/i })).toHaveAttribute('aria-checked', 'true');
+  await host.keyboard.press('Escape');
+
+  const guest = await aThirdPerson(browser, code, PEOPLE.cyrillic);
+  await expect(guest.getByText('Waiting for the host to let you in.')).toBeVisible();
+  // Not live yet, so the point stays home.
+  expect(await pointDistanceTo(guest, LANDING)).toBeGreaterThan(40);
+  const knocks = host.getByRole('region', { name: 'Asking to join' });
+  await expect(knocks).toContainText(`${PEOPLE.cyrillic} wants to join`);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toHaveCount(0);
+
+  await knocks.getByRole('button', { name: 'Let in' }).click();
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
+  await expect.poll(() => pointDistanceTo(guest, LANDING)).toBeLessThan(1.5);
+
+  const mei = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  await expect(knocks).toContainText(`${PEOPLE.oneWord} wants to join`);
+  await knocks.getByRole('button', { name: 'Refuse' }).click();
+  await expect(mei.getByText('The host didn’t let you in.')).toBeVisible();
+  await expect(tileOf(host, PEOPLE.oneWord)).toHaveCount(0);
+
+  for (const page of [host, guest, mei]) await page.close();
+});
+
+test('a locked meeting keeps everyone new out, but not the people already in', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  await host.getByRole('button', { name: 'Host' }).click();
+  await host.getByRole('switch', { name: /lock meeting/i }).click();
+  await expect(host.getByRole('switch', { name: /lock meeting/i })).toHaveAttribute('aria-checked', 'true');
+
+  const late = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  await expect(late.getByText('The host has locked this meeting.')).toBeVisible();
+  await expect(tileOf(host, PEOPLE.oneWord)).toHaveCount(0);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  for (const page of [host, guest, late]) await page.close();
 });

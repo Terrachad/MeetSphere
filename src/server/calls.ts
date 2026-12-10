@@ -53,9 +53,12 @@ export async function muteEveryoneBut(meetingCode: string, keep: string): Promis
   );
 }
 
-/** A notice from the server itself. It arrives with no sender, which nobody in the call can fake. */
-export async function sendHostNotice(meetingCode: string, notice: HostNotice): Promise<void> {
-  await roomService().sendData(meetingCode, encodeSignal(notice), DataPacket_Kind.RELIABLE, { topic: HOST_TOPIC });
+/** A notice from the server itself, to everyone or to `to`. It arrives with no sender, which nobody can fake. */
+export async function sendHostNotice(meetingCode: string, notice: HostNotice, to?: string[]): Promise<void> {
+  await roomService().sendData(meetingCode, encodeSignal(notice), DataPacket_Kind.RELIABLE, {
+    topic: HOST_TOPIC,
+    destinationIdentities: to,
+  });
 }
 
 export async function removeFromCall(meetingCode: string, identity: string): Promise<void> {
