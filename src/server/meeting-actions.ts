@@ -4,7 +4,6 @@ import { scheduleProblem, type ScheduleInput, type ScheduleProblem } from '@/lib
 import {
   callIsEmpty,
   callsConfigured,
-  peopleInCall,
   createCallPass,
   endCall,
   muteEveryoneBut,
@@ -15,7 +14,7 @@ import {
 } from './calls';
 import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
 import { getDb } from './db';
-import { createMeeting, findMeeting, noteJoin, personalRoomCode, type MeetingRecord } from './meetings';
+import { createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
@@ -75,15 +74,6 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
 }
 
 const LOOKS_PER_MINUTE = 40;
-
-/** How many people are in your own room right now, for Home; asked again every little while. */
-export async function peopleInYourRoom(): Promise<number | null> {
-  const viewer = await getViewer();
-  if (!viewer || viewer.isGuest) return null;
-  const db = await getDb();
-  if (!(await withinLimit(db, `presence:${viewer.id}`, LOOKS_PER_MINUTE, 60_000))) return null;
-  return peopleInCall(await personalRoomCode(db, viewer));
-}
 
 /** Where you stand while waiting to be let in. Asked every few seconds, so it only reads. */
 export async function admissionStatus(code: string): Promise<Admission | 'too-many'> {

@@ -61,16 +61,13 @@ export async function sendHostNotice(meetingCode: string, notice: HostNotice, to
   });
 }
 
-/** How many people are in the meeting's call right now; none when it hasn't been started. */
-export async function peopleInCall(meetingCode: string): Promise<number> {
-  if (!callsConfigured()) return 0;
+/** True when nobody is in the meeting's call, including when it hasn't been started. */
+export async function callIsEmpty(meetingCode: string): Promise<boolean> {
   const people = await roomService()
     .listParticipants(meetingCode)
     .catch(() => []);
-  return people.length;
+  return people.length === 0;
 }
-
-export const callIsEmpty = async (meetingCode: string) => (await peopleInCall(meetingCode)) === 0;
 
 export async function removeFromCall(meetingCode: string, identity: string): Promise<void> {
   await roomService().removeParticipant(meetingCode, identity);

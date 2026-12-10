@@ -48,18 +48,71 @@
   width: min(620px, 42vw);
 }
 
-/* Beside the clock; on a phone, at the end of the join field's label. */
-.focus {
-  position: absolute;
-  right: calc(var(--edge) + 220px);
-  bottom: 60px;
+.label {
+  font-size: 14px;
+  color: var(--dim);
 }
 
-.side {
+.field {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--faint);
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.field:focus-within {
+  border-color: var(--fg);
+}
+
+.field[data-error='true'] {
+  border-color: var(--fg);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-stretch: 112%;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.field input::placeholder {
+  color: var(--faint);
+}
+
+.go {
+  color: var(--dim);
+  padding: 6px;
+  transition: color var(--t-hover) var(--ease-fade), transform var(--t-hover) var(--ease-settle);
+}
+
+.field:focus-within .go,
+.go:hover {
+  color: var(--fg);
+}
+
+.go:hover {
+  transform: translateX(3px);
+}
+
+/* Hangs below the line, so the field stays where it was when a reason appears. */
+.error {
+  position: absolute;
+  top: 100%;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+/* Above the clock; on a phone, at the end of the join field's label. */
+.focus {
   position: absolute;
   right: var(--edge);
-  top: 172px;
-  width: min(560px, 34vw);
+  bottom: 150px;
 }
 
 .clock {
@@ -102,19 +155,21 @@
     bottom: 40px;
   }
 
+  .field input {
+    font-size: 26px;
+  }
+
   .focus {
-    right: var(--edge);
     bottom: 98px;
+  }
+
+  /* One line even on a 360px phone, in the room under the field. */
+  .error {
+    font-size: 13px;
   }
 
   .clock {
     display: none;
-  }
-
-  .side {
-    left: var(--edge);
-    top: 318px;
-    width: auto;
   }
 }
 

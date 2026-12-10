@@ -110,7 +110,7 @@ Works now:
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
-- Your own room, with a link that never changes, on Home with whether anyone is in it now (the point marks it live)
+- Your own room, with a link that never changes
 - The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving
 - Background blur, worked out on your own device and remembered for next time. It can be switched in the lobby, or mid-call on a computer, and what others see and what you record are blurred too. The code that does it loads only when blur is first switched on: its runtime from jsDelivr, and the file that tells a person from a room from Google's storage
 - Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
