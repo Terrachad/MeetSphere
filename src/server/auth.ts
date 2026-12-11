@@ -16,6 +16,8 @@ async function createAuth() {
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3100',
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD_LENGTH, autoSignIn: true },
+    // Another app on the same machine, such as xDocs beside it in development, would share cookie names.
+    advanced: { cookiePrefix: process.env.AUTH_COOKIE_PREFIX || undefined },
     // Per address, in the database so every server instance shares the count. Better Auth applies it in production.
     rateLimit: {
       storage: 'database',
