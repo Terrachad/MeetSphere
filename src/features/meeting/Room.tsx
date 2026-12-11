@@ -29,6 +29,7 @@ import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
 import { ChatPanel } from './ChatPanel';
+import { PeoplePanel } from './PeoplePanel';
 import { HostControls, HostMenu, Popover } from './HostMenu';
 import { Knocks } from './Knocks';
 import { PipView } from './PipView';
@@ -109,17 +110,19 @@ function CopyLinkButton() {
 
 /** Fills each person's bar from LiveKit's measure of how loudly they are speaking, smoothed per frame. */
 function useRemoteVoices(levelOf: (id: string) => number) {
-  const bars = useRef(new Map<string, { element: HTMLElement; level: number }>());
+  // A person's bar can be on screen twice, on their tile and in the people list; each one follows the voice.
+  const bars = useRef(new Map<string, { elements: Set<HTMLElement>; level: number }>());
   useEffect(() => {
     let frame = 0;
     const tick = () => {
       for (const [id, bar] of bars.current) {
-        if (!bar.element.isConnected) {
+        for (const element of bar.elements) if (!element.isConnected) bar.elements.delete(element);
+        if (bar.elements.size === 0) {
           bars.current.delete(id);
           continue;
         }
         bar.level = smoothLevel(bar.level, Math.min(1, levelOf(id) * 2.5));
-        bar.element.style.setProperty('--voice', `${(bar.level * 100).toFixed(1)}%`);
+        for (const element of bar.elements) element.style.setProperty('--voice', `${(bar.level * 100).toFixed(1)}%`);
       }
       frame = requestAnimationFrame(tick);
     };
@@ -127,7 +130,10 @@ function useRemoteVoices(levelOf: (id: string) => number) {
     return () => cancelAnimationFrame(frame);
   }, [levelOf]);
   return (id: string) => (element: HTMLElement | null) => {
-    if (element) bars.current.set(id, { element, level: bars.current.get(id)?.level ?? 0 });
+    if (!element) return;
+    const bar = bars.current.get(id) ?? { elements: new Set<HTMLElement>(), level: 0 };
+    bar.elements.add(element);
+    bars.current.set(id, bar);
   };
 }
 
@@ -184,18 +190,24 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   const [rules, setRules] = useState(initialRules);
   const mounted = useMounted();
   const pip = usePictureInPicture();
-  const [chatOpen, setChatOpen] = useState(false);
+  // The chat and the people list share the room's right side; one is open at a time.
+  const [panel, setPanel] = useState<'chat' | 'people' | null>(null);
   // The last message on screen when the chat was closed; everyone else's after it are unread.
   const [chatSeen, setChatSeen] = useState<string | null>(null);
   const connected = call.status === 'connected';
-  const showChat = chatOpen && connected;
+  const showChat = panel === 'chat' && connected;
+  const showPeople = panel === 'people' && connected;
   // A hand's place in the queue, shown once more than one hand is up.
   const handPlace = (id: string | null) => (call.handQueue.length > 1 ? call.handQueue.indexOf(id) + 1 || undefined : undefined);
   const seenUpTo = call.messages.findIndex((message) => message.id === chatSeen);
   const unread = showChat ? 0 : call.messages.slice(seenUpTo + 1).filter((message) => message.from !== null).length;
   const toggleChat = (open: boolean) => {
     if (!open) setChatSeen(call.messages.at(-1)?.id ?? null);
-    setChatOpen(open);
+    setPanel(open ? 'chat' : null);
+  };
+  const togglePeople = (open: boolean) => {
+    if (showChat) setChatSeen(call.messages.at(-1)?.id ?? null);
+    setPanel(open ? 'people' : null);
   };
   const { gridRef, seats, spotlight, origin } = useSeats(
     strip.length + 1,
@@ -261,13 +273,13 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   const canShare = connected && mounted && screenSharingSupported();
   const canBlur = mounted && hasCamera && blurSupported();
   const showRecord = (canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording;
-  // A phone's bar keeps the call's own controls; recording, sharing, blur and the host's controls go in More.
-  const moreOnPhone = showRecord || canShare || canBlur || (isHost && connected);
+  // A phone's bar keeps the call's own controls; people, recording, sharing, blur and the host's controls go in More.
+  const moreOnPhone = connected || showRecord || canShare || canBlur;
   const toggleRecording = () => void (recorder.recording ? recorder.stop() : recorder.start());
   const toggleSharing = () => void (call.yourScreen ? call.stopSharing() : call.shareScreen());
 
   return (
-    <section className={styles.room} data-leaving={phase === 'leaving'} data-chat={showChat} aria-label="Meeting">
+    <section className={styles.room} data-leaving={phase === 'leaving'} data-panel={showChat || showPeople} aria-label="Meeting">
       <header className={styles.top}>
         <p className={styles.title}>
           <b>{meeting.title.join(' ')}</b>
@@ -304,6 +316,11 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
                 onClick={() => setSpeakerView(!speakerView)}
               >
                 Speaker view
+              </button>
+            )}
+            {connected && (
+              <button type="button" className={styles.view} aria-expanded={showPeople} onClick={() => togglePeople(!showPeople)}>
+                People <span className={styles.count}>{others.length + 1}</span>
               </button>
             )}
             <CopyLinkButton />
@@ -379,6 +396,16 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
         )}
       {isHost && <Knocks code={code} active={connected} refreshKey={`${call.knocks} ${rules.askToJoin}`} />}
       {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
+      {showPeople && (
+        <PeoplePanel
+          you={{ name: yourNameLines.filter(Boolean).join(' '), micOn: media.micOn, handRaised: call.yourHand, handPlace: handPlace(null) }}
+          people={others}
+          handPlace={handPlace}
+          voiceOf={voiceOf}
+          hostOf={isHost ? code : undefined}
+          onClose={() => togglePeople(false)}
+        />
+      )}
 
       {phase === 'room' && (
         <RoomOverlay
@@ -465,6 +492,11 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
           {moreOnPhone && (
             <span className={styles.narrow}>
               <Popover label={<MoreIcon />} ariaLabel="More" className={styles.record}>
+                {connected && (
+                  <button type="button" aria-expanded={showPeople} onClick={() => togglePeople(!showPeople)}>
+                    People <span>{others.length + 1}</span>
+                  </button>
+                )}
                 {showRecord && (
                   <button type="button" aria-pressed={recorder.recording} onClick={toggleRecording}>
                     {recorder.recording ? 'Stop recording' : 'Record'}

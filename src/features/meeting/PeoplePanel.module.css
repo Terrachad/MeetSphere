@@ -1,0 +1,55 @@
+.count {
+  margin-left: 6px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 18px 12px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+/* Each person is set as their tile sets them: the name with its bar, which fills while they speak. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.person:last-child {
+  border-bottom: none;
+}
+
+.about {
+  grid-column: 1;
+  margin: 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.actions button {
+  color: var(--dim);
+  border-bottom: 1px solid var(--faint);
+  transition: color var(--t-hover) var(--ease-fade), border-color var(--t-hover) var(--ease-fade);
+}
+
+.actions button:hover,
+.actions button:focus-visible {
+  color: var(--fg);
+  border-color: var(--fg);
+}

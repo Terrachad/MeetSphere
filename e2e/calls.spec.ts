@@ -464,6 +464,30 @@ test('a locked meeting keeps everyone new out, but not the people already in', a
   for (const page of [host, guest, late]) await page.close();
 });
 
+test('the people list shows everyone, and only the host gets mute and remove in it', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await host.getByRole('button', { name: /^People/ }).click();
+  const list = host.getByRole('complementary', { name: 'People' });
+  await expect(list.getByText('2', { exact: true })).toBeVisible();
+  const guestRow = list.locator(`[data-person="${PEOPLE.cyrillic}"]`);
+  await expect(guestRow).toBeVisible();
+  await guestRow.getByRole('button', { name: 'Mute' }).click();
+  await expect(guestRow.getByText('Muted')).toBeVisible();
+  await expect(guest.getByText('The host muted your mic.')).toBeVisible();
+
+  await guest.getByRole('button', { name: /^People/ }).click();
+  const theirs = guest.getByRole('complementary', { name: 'People' });
+  await expect(theirs.locator(`[data-person="${PEOPLE.latin}"]`)).toBeVisible();
+  await expect(theirs.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+
+  // The chat takes the same place, so opening it closes the list.
+  await host.getByRole('button', { name: /^Chat/ }).click();
+  await expect(list).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});
+
 type Floating = Window & { documentPictureInPicture?: { window: Window | null } };
 
 test('pop out floats the call in a small window, whose mic switch works', async ({ browser }) => {

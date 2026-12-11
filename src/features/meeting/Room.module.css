@@ -60,6 +60,11 @@
 }
 
 .copy,
+/* How many are in the call, beside People. */
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
 .view {
   display: inline-flex;
   align-items: center;
@@ -72,7 +77,8 @@
 
 .copy:hover,
 .view:hover,
-.view[aria-pressed='true'] {
+.view[aria-pressed='true'],
+.view[aria-expanded='true'] {
   color: var(--fg);
 }
 
@@ -122,8 +128,8 @@
   bottom: 120px;
 }
 
-/* The chat sits at the right; the tiles make room for it. */
-.room[data-chat='true'] .grid {
+/* The chat or the people list sits at the right; the tiles make room for it. */
+.room[data-panel='true'] .grid {
   right: calc(var(--chat-width) + var(--edge) + 24px);
 }
 
@@ -184,7 +190,7 @@
   }
 
   .grid,
-  .room[data-chat='true'] .grid {
+  .room[data-panel='true'] .grid {
     left: 12px;
     right: 12px;
     top: 76px;
