@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useCall } from '@/features/call/CallProvider';
 import { Lobby } from './Lobby';
 import { Room, type MeetingRules } from './Room';
@@ -19,8 +19,15 @@ export function MeetingScreen({ code, title, asGuest, isHost, rules }: MeetingSc
     void open({ code, title });
   }, [code, title, open]);
 
+  // One listener for the whole visit, reading what is current: a key pressed the moment the lobby
+  // appears still counts, instead of falling between one listener and the next.
+  const current = useRef({ phase, join, leave, media, asGuest });
+  useLayoutEffect(() => {
+    current.current = { phase, join, leave, media, asGuest };
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const { phase, join, leave, media, asGuest } = current.current;
       const typing = event.target instanceof HTMLInputElement;
       // A guest's Enter belongs to the name field, which joins once a name is there.
       if (event.key === 'Enter' && phase === 'lobby' && !typing && !asGuest) {
@@ -38,7 +45,7 @@ export function MeetingScreen({ code, title, asGuest, isHost, rules }: MeetingSc
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, join, leave, media, asGuest]);
+  }, []);
 
   if (phase === 'opening' && !meeting) return null;
   if (phase === 'opening') {
