@@ -4,14 +4,20 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChatMessage } from '@/features/call/useCallRoom';
 import { CHAT_MAX } from '@/features/call/signals';
+import { isSurfaceLink } from './BoardPicker';
 import styles from './ChatPanel.module.css';
 
 const LINK = /(https?:\/\/[^\s<>"]+)/g;
 // A link at the end of a sentence keeps its full stop out of the address.
 const TRAILING = /[.,!?;:)\]]+$/;
 
-/** The text with its web addresses made into links that open in a new tab. Everything else stays text. */
-function Linked({ text }: { text: string }) {
+type BoardOffer = { origin: string; open: (link: string) => void };
+
+/**
+ * The text with its web addresses made into links that open in a new tab. Everything else stays text. A link
+ * to a page or board in xDocs can be opened in the call's big frame, for everyone.
+ */
+function Linked({ text, board }: { text: string; board: BoardOffer | null }) {
   return text.split(LINK).map((part, index) => {
     if (index % 2 === 0) return part;
     const href = part.replace(TRAILING, '');
@@ -21,6 +27,11 @@ function Linked({ text }: { text: string }) {
           {href}
         </a>
         {part.slice(href.length)}
+        {board && isSurfaceLink(href, board.origin) && (
+          <button type="button" className={styles.openBoard} onClick={() => board.open(href)}>
+            Open for everyone
+          </button>
+        )}
       </span>
     );
   });
@@ -28,13 +39,19 @@ function Linked({ text }: { text: string }) {
 
 const clock = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 
-type ChatPanelProps = { messages: ChatMessage[]; onSend: (text: string) => void; onClose: () => void };
+type ChatPanelProps = {
+  messages: ChatMessage[];
+  onSend: (text: string) => void;
+  onClose: () => void;
+  /** Set when an xDocs link in the chat can be opened in the big frame for everyone. */
+  board?: BoardOffer | null;
+};
 
 /**
  * The call's chat, drawn at the top of the page like the reaction tray, so your own camera frame never
  * covers it. Messages last only as long as the call.
  */
-export function ChatPanel({ messages, onSend, onClose }: ChatPanelProps) {
+export function ChatPanel({ messages, onSend, onClose, board = null }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const list = useRef<HTMLOListElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -87,7 +104,7 @@ export function ChatPanel({ messages, onSend, onClose }: ChatPanelProps) {
                 <time>{clock(message.at)}</time>
               </p>
               <p className={styles.text}>
-                <Linked text={message.text} />
+                <Linked text={message.text} board={board} />
               </p>
             </li>
           ))}

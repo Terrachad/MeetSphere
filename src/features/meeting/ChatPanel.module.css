@@ -98,6 +98,21 @@
   text-underline-offset: 3px;
 }
 
+/* Under an xDocs link: puts that page or board in the big frame for everyone. */
+.openBoard {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--faint);
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.openBoard:hover,
+.openBoard:focus-visible {
+  border-color: var(--fg);
+}
+
 .compose {
   display: flex;
   align-items: flex-end;

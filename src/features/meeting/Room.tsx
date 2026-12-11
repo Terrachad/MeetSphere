@@ -30,6 +30,7 @@ import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
 import { BoardFrame } from './BoardFrame';
+import { BoardPicker } from './BoardPicker';
 import { ChatPanel } from './ChatPanel';
 import { PeoplePanel } from './PeoplePanel';
 import { HostControls, HostMenu, Popover } from './HostMenu';
@@ -195,8 +196,12 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
   const [speakerView, setSpeakerView] = useState(false);
   const speaker = useHeldSpeaker(speakerView ? (call.speakers[0] ?? null) : null);
   // A board you are opening shows for you first; everyone else sees it once xDocs has it open for you.
-  const [boardOpening, setBoardOpening] = useState(false);
+  // What you asked to open for everyone: the meeting's own board, or a pasted xDocs link. Each request gets
+  // a fresh frame; everyone else's follows once xDocs has it open for you.
+  const [boardRequest, setBoardRequest] = useState<{ link: string | null; key: number } | null>(null);
   const [boardAnnounced, setBoardAnnounced] = useState(false);
+  const [pickerAt, setPickerAt] = useState<{ left: number; bottom: number } | null>(null);
+  const boardOpening = boardRequest !== null;
   const boardShown = Boolean(board) && call.status === 'connected' && !screenShared && (boardOpening || call.boardBy !== null);
   const featured =
     screenShared || boardShown
@@ -232,11 +237,23 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     screenShared || boardShown || featured !== null,
     screenShared ? screenAspect : boardShown ? BOARD_ASPECT : undefined,
   );
-  const toggleBoard = () => {
-    if (!boardOpening) return setBoardOpening(true);
-    setBoardOpening(false);
+  const closeBoard = () => {
+    setBoardRequest(null);
     if (boardAnnounced) call.announceBoard(false);
     setBoardAnnounced(false);
+  };
+  // Opening something else first takes the old one off everyone's screens, so theirs reload with the new one.
+  const openBoard = (link: string | null) => {
+    if (boardAnnounced) call.announceBoard(false);
+    setBoardAnnounced(false);
+    setBoardRequest({ link, key: Date.now() });
+    setPickerAt(null);
+  };
+  const canOpenBoard = Boolean(board) && call.status === 'connected' && (!call.boardBy || boardOpening);
+  const pickBoard = (from: HTMLElement | null) => {
+    if (boardOpening) return closeBoard();
+    const box = from?.getBoundingClientRect();
+    setPickerAt(box ? { left: box.left, bottom: window.innerHeight - box.top } : { left: 12, bottom: 100 });
   };
   const onBoardOpen = () => {
     if (!boardOpening || boardAnnounced) return;
@@ -374,11 +391,13 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
         )}
         {spotlight && boardShown && board && (
           <BoardFrame
+            key={boardRequest?.key ?? 'theirs'}
             rect={spotlight}
             origin={board}
             code={code}
-            label={call.boardBy && !boardOpening ? `${call.boardBy.name}’s board` : 'Your board'}
+            label={`Board · opened by ${call.boardBy && !boardOpening ? call.boardBy.name : 'you'}`}
             opening={boardOpening}
+            link={boardRequest?.link ?? null}
             onOpen={onBoardOpen}
             levels={voicesForBoard}
           />
@@ -442,7 +461,15 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
           pip.floating.document.body,
         )}
       {isHost && <Knocks code={code} active={connected} refreshKey={`${call.knocks} ${rules.askToJoin}`} />}
-      {showChat && <ChatPanel messages={call.messages} onSend={call.sendChat} onClose={() => toggleChat(false)} />}
+      {showChat && (
+        <ChatPanel
+          messages={call.messages}
+          onSend={call.sendChat}
+          onClose={() => toggleChat(false)}
+          board={canOpenBoard && board ? { origin: board, open: openBoard } : null}
+        />
+      )}
+      {pickerAt && board && <BoardPicker at={pickerAt} origin={board} onOpen={openBoard} onClose={() => setPickerAt(null)} />}
       {showPeople && (
         <PeoplePanel
           you={{ name: yourNameLines.filter(Boolean).join(' '), micOn: media.micOn, handRaised: call.yourHand, handPlace: handPlace(null) }}
@@ -526,8 +553,9 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 type="button"
                 className={styles.record}
                 aria-pressed={boardShown}
-                disabled={Boolean(call.boardBy) && !boardOpening}
-                onClick={toggleBoard}
+                aria-expanded={pickerAt !== null}
+                disabled={!canOpenBoard}
+                onClick={(event) => pickBoard(event.currentTarget)}
               >
                 <BoardIcon />
                 <span className={styles.recordLabel}>{boardOpening ? 'Close board' : 'Board'}</span>
@@ -569,7 +597,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                   </button>
                 )}
                 {canBoard && (
-                  <button type="button" aria-pressed={boardShown} disabled={Boolean(call.boardBy) && !boardOpening} onClick={toggleBoard}>
+                  <button type="button" aria-pressed={boardShown} disabled={!canOpenBoard} onClick={() => pickBoard(null)}>
                     {boardOpening ? 'Close board' : 'Board'}
                   </button>
                 )}

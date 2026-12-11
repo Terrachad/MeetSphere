@@ -14,8 +14,9 @@ type BoardFrameProps = {
   origin: string;
   code: string;
   label: string;
-  /** You are the one opening it: xDocs makes the board yours, which takes an xDocs account. */
+  /** You are the one opening it: the meeting's own board, yours in xDocs, or the link you pasted. */
   opening: boolean;
+  link: string | null;
   /** xDocs has the board open in this frame. */
   onOpen: () => void;
   /** Everyone's voice level now, by their id in the call; yours included once your id is known. */
@@ -26,12 +27,12 @@ type BoardFrameProps = {
  * The meeting's board from xDocs, in the big frame. The frame asks for a pass when it is ready, and gets it
  * by message, only from and to xDocs' own address; nothing secret goes in the frame's address.
  */
-export function BoardFrame({ rect, origin, code, label, opening, onOpen, levels }: BoardFrameProps) {
+export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, levels }: BoardFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const you = useRef<string | null>(null);
-  const latest = useRef({ opening, onOpen, levels });
+  const latest = useRef({ opening, link, onOpen, levels });
   useEffect(() => {
-    latest.current = { opening, onOpen, levels };
+    latest.current = { opening, link, onOpen, levels };
   });
 
   useEffect(() => {
@@ -43,7 +44,8 @@ export function BoardFrame({ rect, origin, code, label, opening, onOpen, levels 
         void getBoardPass(code, latest.current.opening).then((result) => {
           if (!('pass' in result)) return;
           you.current = result.identity;
-          target.postMessage({ type: 'meetsphere:pass', pass: result.pass, identity: result.identity }, origin);
+          const link = latest.current.opening ? latest.current.link : null;
+          target.postMessage({ type: 'meetsphere:pass', pass: result.pass, identity: result.identity, link }, origin);
         });
       } else if (type === 'xdocs:board-open') latest.current.onOpen();
     };

@@ -1,0 +1,88 @@
+/* Opens above the Board button, like the reaction tray above React. */
+.picker {
+  position: fixed;
+  z-index: var(--z-panel);
+  left: calc(var(--picker-left) - 14px);
+  bottom: calc(var(--picker-bottom) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 340px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  animation: open var(--t-hover) var(--ease-settle) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.fresh,
+.open {
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--t-hover) var(--ease-fade);
+}
+
+.fresh {
+  border: 1px solid var(--line);
+}
+
+.open {
+  align-self: flex-start;
+  background: var(--fg);
+  color: #000;
+}
+
+.fresh:hover,
+.fresh:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.field input {
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--faint);
+  outline: none;
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.field input:focus,
+.field[data-wrong='true'] input {
+  border-color: var(--fg);
+}
+
+.wrong,
+.hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.hint {
+  color: var(--dim);
+}
+
+/* A phone opens it across the screen, above the call's controls. */
+@media (max-width: 640px) {
+  .picker {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 112px;
+  }
+}
