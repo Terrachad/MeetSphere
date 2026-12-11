@@ -59,12 +59,12 @@
   gap: 30px;
 }
 
-.copy,
 /* How many are in the call, beside People. */
 .count {
   font-variant-numeric: tabular-nums;
 }
 
+.copy,
 .view {
   display: inline-flex;
   align-items: center;
