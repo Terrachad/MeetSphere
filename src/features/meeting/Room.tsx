@@ -22,7 +22,7 @@ import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
 import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
 import { blurSupported } from '@/features/call/useLocalMedia';
-import type { CallStatus } from '@/features/call/useCallRoom';
+import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
@@ -52,6 +52,13 @@ const STATUS_LINE: Partial<Record<CallStatus, string>> = {
 };
 
 const YOU_ENDED = 'You ended the meeting for everyone.';
+
+/** Said under your tile while your own connection is in trouble; nothing while it is fine. */
+const LINK_LINE: Record<YourLink, string | undefined> = {
+  good: undefined,
+  weak: 'Your connection is weak. Others may see and hear you late.',
+  reconnecting: 'Reconnecting…',
+};
 
 /** Phones offer no way to share a screen from a page, so they get no button for it. */
 const screenSharingSupported = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
@@ -350,6 +357,7 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
             {(isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
+              (connected ? LINK_LINE[call.yourLink] : undefined) ??
               recorder.notice ??
               (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '')}
           </p>

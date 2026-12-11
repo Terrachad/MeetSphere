@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ConnectionQuality,
   DisconnectReason,
   Room,
   RoomEvent,
@@ -74,7 +75,14 @@ export type RemotePerson = {
   micOn: boolean;
   screen: RemoteTrack | null;
   handRaised: boolean;
+  /** Their connection is poor or lost: what they send arrives late or not at all. */
+  weak: boolean;
 };
+
+/** Your own link to the call: fine, poor, or dropped and being rejoined. */
+export type YourLink = 'good' | 'weak' | 'reconnecting';
+
+const isWeak = (quality: ConnectionQuality) => quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
 
 /** A reaction on screen. `from` is the sender's id, or null for your own. */
 export type ShownReaction = { key: number; from: string | null; reaction: Reaction };
@@ -106,6 +114,7 @@ function describe(participant: RemoteParticipant): RemotePerson {
     micOn: Boolean(mic?.track && !mic.isMuted),
     screen: (screen?.track as RemoteTrack | undefined) ?? null,
     handRaised: false,
+    weak: isWeak(participant.connectionQuality),
   };
 }
 
@@ -137,6 +146,7 @@ export function useCallRoom(
   const roomRef = useRef<Room | null>(null);
   const published = useRef<{ mic?: LocalTrackPublication; camera?: LocalTrackPublication }>({});
   const [status, setStatus] = useState<CallStatus>('solo');
+  const [yourLink, setYourLink] = useState<YourLink>('good');
   const [participants, setPeople] = useState<RemotePerson[]>([]);
   const [yourScreen, setYourScreen] = useState<MediaStreamTrack | null>(null);
   // What everyone else has told us about themselves, and what we tell them.
@@ -206,6 +216,7 @@ export function useCallRoom(
     setReactions([]);
     setSpeakers([]);
     setMessages([]);
+    setYourLink('good');
     waitingFor.current = null;
   }, [stopSharing]);
 
@@ -258,6 +269,14 @@ export function useCallRoom(
         if (roomRef.current !== room) return; // we left on purpose
         forget();
         setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
+      });
+      // LiveKit rejoins by itself after a drop; meanwhile you are told, rather than left looking at a still room.
+      room.on(RoomEvent.Reconnecting, () => setYourLink('reconnecting'));
+      room.on(RoomEvent.Reconnected, () => setYourLink(isWeak(room.localParticipant.connectionQuality) ? 'weak' : 'good'));
+      room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+        if (participant === room.localParticipant) {
+          setYourLink((link) => (link === 'reconnecting' ? link : isWeak(quality) ? 'weak' : 'good'));
+        } else refreshPeople();
       });
       room.on(RoomEvent.ActiveSpeakersChanged, (active) => {
         setSpeakers(active.filter((speaker) => speaker !== room.localParticipant).map((speaker) => speaker.identity));
@@ -437,6 +456,7 @@ export function useCallRoom(
   return useMemo(
     () => ({
       status,
+      yourLink,
       people,
       connect,
       disconnect,
@@ -459,6 +479,7 @@ export function useCallRoom(
     }),
     [
       status,
+      yourLink,
       people,
       connect,
       disconnect,

@@ -59,6 +59,7 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
       <div className={styles.corner}>
         {person.handRaised && <span>Hand raised{handPlace ? ` · ${handPlace}` : ''}</span>}
         {!person.micOn && <span className={styles.muted}>Muted</span>}
+        {person.weak && <span className={styles.muted}>Weak connection</span>}
         <span className={styles.controls}>
           <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
             {pinned ? 'Unpin' : 'Pin'}
