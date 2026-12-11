@@ -106,6 +106,8 @@ Works now:
 - Pop out: in Chrome and Edge on a computer, the call floats in a small always-on-top window with your mic and camera switches (Document Picture-in-Picture), and Chrome can open it by itself when you switch tabs
 - Host controls: mute someone or everyone, remove someone (who then can't come straight back), lower every raised hand, and end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do). On a computer they sit in the Host menu; on a phone, under More with recording and blur
 - Raised hands numbered in the order they went up, once more than one is up
+- A People list beside the tiles, in the chat's place: everyone's name with its voice bar, who is muted, whose hand is up and whose connection is weak, with mute and remove for the host. On a phone it is under More
+- Connection trouble said plainly: Reconnecting under your own tile while the call rejoins by itself, a note when your connection is weak, and Weak connection on someone else's tile
 - Ask to join, where everyone but the host waits in the room until the host lets them in or refuses, and a lock that keeps everyone new out. Both are decided on the server, where the call pass is given, and a lock or refusal lasts only for the call it was made in
 - Limits per address on sign-ups, guest visits and sign-in attempts, and per person on call passes
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
@@ -116,5 +118,7 @@ Works now:
 - Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
 - A Recordings page to play and delete them
 - Phones: full-height tiles, forms that stay above the keyboard
+
+Home carries none of the call's code: LiveKit's client loads while the camera prompt is up, so Join never waits for it.
 
 Deployed on Vercel, with Neon, LiveKit Cloud and Cloudflare R2, all on their free plans.
