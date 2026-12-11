@@ -100,6 +100,7 @@ Works now:
 - Accounts with email and password, and guests who join a meeting with just a name
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving. Tiles take the shape of the space, from 16:9 down to 4:3 on a computer, so a few people fill the screen's height
 - Screen sharing, shown whole at its own shape with everyone else in a column beside it
+- A board from xDocs in the same big frame, when `XDOCS_URL` and `CALL_BOARD_SECRET` are set: whoever opens it owns it in xDocs (an xDocs account is needed for that), and everyone in the call edits it, a guest under their call name. Each person's pointer on the board carries their voice bar. The frame gets its pass by message, never in its address, and only people the call let in get one. A recording shows the tiles, not the board
 - Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
 - Pinning someone to the big frame, on your screen only, and a speaker view that gives it to whoever is talking
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends

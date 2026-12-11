@@ -7,6 +7,7 @@ import {
   BlurOffIcon,
   CameraIcon,
   CameraOffIcon,
+  BoardIcon,
   ChatIcon,
   CheckIcon,
   CopyIcon,
@@ -28,6 +29,7 @@ import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile } from './RemoteTile';
 import { ScreenTile } from './ScreenTile';
+import { BoardFrame } from './BoardFrame';
 import { ChatPanel } from './ChatPanel';
 import { PeoplePanel } from './PeoplePanel';
 import { HostControls, HostMenu, Popover } from './HostMenu';
@@ -171,7 +173,18 @@ function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number
   return { gridRef, ...layout };
 }
 
-export function Room({ code, isHost, rules: initialRules }: { code: string; isHost: boolean; rules: MeetingRules }) {
+type RoomProps = {
+  code: string;
+  isHost: boolean;
+  rules: MeetingRules;
+  /** xDocs' address, when a board can be opened in the call. */
+  board: string | null;
+};
+
+/** A board in the big frame is wider than tall, like the boards people make in xDocs. */
+const BOARD_ASPECT = 16 / 10;
+
+export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
   const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
@@ -181,7 +194,12 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   const [pinned, setPinned] = useState<string | null>(null);
   const [speakerView, setSpeakerView] = useState(false);
   const speaker = useHeldSpeaker(speakerView ? (call.speakers[0] ?? null) : null);
-  const featured = screenShared
+  // A board you are opening shows for you first; everyone else sees it once xDocs has it open for you.
+  const [boardOpening, setBoardOpening] = useState(false);
+  const [boardAnnounced, setBoardAnnounced] = useState(false);
+  const boardShown = Boolean(board) && call.status === 'connected' && !screenShared && (boardOpening || call.boardBy !== null);
+  const featured =
+    screenShared || boardShown
     ? null
     : (others.find((person) => person.id === pinned) ??
       (speakerView ? others.find((person) => person.id === speaker) : undefined) ??
@@ -211,9 +229,26 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   };
   const { gridRef, seats, spotlight, origin } = useSeats(
     strip.length + 1,
-    screenShared || featured !== null,
-    screenShared ? screenAspect : undefined,
+    screenShared || boardShown || featured !== null,
+    screenShared ? screenAspect : boardShown ? BOARD_ASPECT : undefined,
   );
+  const toggleBoard = () => {
+    if (!boardOpening) return setBoardOpening(true);
+    setBoardOpening(false);
+    if (boardAnnounced) call.announceBoard(false);
+    setBoardAnnounced(false);
+  };
+  const onBoardOpen = () => {
+    if (!boardOpening || boardAnnounced) return;
+    call.announceBoard(true);
+    setBoardAnnounced(true);
+  };
+  const voicesForBoard = (you: string | null) => {
+    const levels: Record<string, number> = {};
+    for (const person of others) levels[person.id] = Math.min(1, call.levelOf(person.id) * 2.5);
+    if (you) levels[you] = Math.min(1, call.yourLevel() * 2.5);
+    return levels;
+  };
   // Everyone's picture, for drawing the room into a recording.
   const videos = useRef(new Map<string, HTMLVideoElement>());
   const screenVideo = useRef<HTMLVideoElement | null>(null);
@@ -271,6 +306,7 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
   const hasCamera = Boolean(media.stream?.getVideoTracks().length);
   const handsUp = call.handQueue.some((id) => id !== null);
   const canShare = connected && mounted && screenSharingSupported();
+  const canBoard = Boolean(board) && connected;
   const canBlur = mounted && hasCamera && blurSupported();
   const showRecord = (canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording;
   // A phone's bar keeps the call's own controls; people, recording, sharing, blur and the host's controls go in More.
@@ -334,6 +370,17 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
             ref={seatRef}
             className={styles.seat}
             style={{ left: mine.x, top: mine.y, width: mine.width, height: mine.height }}
+          />
+        )}
+        {spotlight && boardShown && board && (
+          <BoardFrame
+            rect={spotlight}
+            origin={board}
+            code={code}
+            label={call.boardBy && !boardOpening ? `${call.boardBy.name}’s board` : 'Your board'}
+            opening={boardOpening}
+            onOpen={onBoardOpen}
+            levels={voicesForBoard}
           />
         )}
         {spotlight && sharer?.screen && (
@@ -473,6 +520,20 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
               </button>
             </span>
           )}
+          {canBoard && (
+            <span className={styles.wide}>
+              <button
+                type="button"
+                className={styles.record}
+                aria-pressed={boardShown}
+                disabled={Boolean(call.boardBy) && !boardOpening}
+                onClick={toggleBoard}
+              >
+                <BoardIcon />
+                <span className={styles.recordLabel}>{boardOpening ? 'Close board' : 'Board'}</span>
+              </button>
+            </span>
+          )}
           {showRecord && (
             <span className={styles.wide}>
               <button type="button" className={styles.record} aria-pressed={recorder.recording} onClick={toggleRecording}>
@@ -505,6 +566,11 @@ export function Room({ code, isHost, rules: initialRules }: { code: string; isHo
                 {canShare && (
                   <button type="button" aria-pressed={Boolean(call.yourScreen)} onClick={toggleSharing}>
                     {call.yourScreen ? 'Stop sharing' : 'Share screen'}
+                  </button>
+                )}
+                {canBoard && (
+                  <button type="button" aria-pressed={boardShown} disabled={Boolean(call.boardBy) && !boardOpening} onClick={toggleBoard}>
+                    {boardOpening ? 'Close board' : 'Board'}
                   </button>
                 )}
                 {canBlur && (

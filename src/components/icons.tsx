@@ -148,6 +148,16 @@ export function FocusIcon(props: IconProps) {
   );
 }
 
+/** A board with one card pinned on it. */
+export function BoardIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.6" y="4.6" width="16.8" height="14.8" rx="1.6" {...STROKE} />
+      <rect x="7" y="8" width="5.6" height="5.6" />
+    </Icon>
+  );
+}
+
 export function ChatIcon(props: IconProps) {
   return (
     <Icon {...props}>

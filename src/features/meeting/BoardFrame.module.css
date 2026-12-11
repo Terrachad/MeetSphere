@@ -1,0 +1,36 @@
+/* Framed like a shared screen: the board's own page fills it, and whose it is sits in the corner. */
+.board {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: open var(--t-lobby-in) var(--ease-settle) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 8px 14px 7px 14px;
+  border-top-right-radius: 6px;
+  background: #000;
+  font-size: 13px;
+  pointer-events: none;
+}

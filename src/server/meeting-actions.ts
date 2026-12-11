@@ -13,6 +13,7 @@ import {
   type CallPass,
 } from './calls';
 import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
+import { boardEnabled, boardPass } from './board';
 import { getDb } from './db';
 import { createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
@@ -74,6 +75,27 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
 }
 
 const LOOKS_PER_MINUTE = 40;
+const BOARD_PASSES_PER_MINUTE = 20;
+
+/**
+ * A pass to this meeting's board in xDocs, for someone the call has let in: the same rule as the call
+ * itself, so a locked meeting, a refusal or a removal keeps them off the board too.
+ */
+export async function getBoardPass(
+  code: string,
+  opening: boolean,
+): Promise<{ pass: string; identity: string } | { error: 'off' | 'signed-out' | 'not-found' | 'not-in' | 'too-many' }> {
+  if (!boardEnabled()) return { error: 'off' };
+  const viewer = await getViewer();
+  if (!viewer) return { error: 'signed-out' };
+  const db = await getDb();
+  if (!(await withinLimit(db, `board:${viewer.id}`, BOARD_PASSES_PER_MINUTE, 60_000))) return { error: 'too-many' };
+  const meeting = await findMeeting(db, code);
+  if (!meeting) return { error: 'not-found' };
+  if ((await admissionOf(db, meeting, viewer.id)) !== 'in') return { error: 'not-in' };
+  const pass = await boardPass({ m: code, t: meeting.title, u: viewer.id, n: viewer.name, o: opening });
+  return { pass, identity: viewer.id };
+}
 
 /** Where you stand while waiting to be let in. Asked every few seconds, so it only reads. */
 export async function admissionStatus(code: string): Promise<Admission | 'too-many'> {

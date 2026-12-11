@@ -3,6 +3,7 @@ import { Notice } from '@/components/Notice';
 import { MeetingScreen } from '@/features/meeting/MeetingScreen';
 import { splitName } from '@/lib/names';
 import { isMeetingCode } from '@/lib/meeting-code';
+import { boardEnabled, xdocsOrigin } from '@/server/board';
 import { getDb } from '@/server/db';
 import { findMeeting } from '@/server/meetings';
 import { getViewer } from '@/server/session';
@@ -30,6 +31,7 @@ export default async function MeetingPage({ params }: Props) {
       asGuest={!viewer}
       isHost={meeting.hostId === viewer?.id}
       rules={{ askToJoin: meeting.askToJoin, locked: meeting.locked }}
+      board={boardEnabled() ? xdocsOrigin() : null}
     />
   );
 }

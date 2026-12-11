@@ -205,6 +205,7 @@ export function useCallRoom(
   }, []);
 
   const announceRecording = useCallback((recording: boolean) => tell({ recording }), [tell]);
+  const announceBoard = useCallback((board: boolean) => tell({ board }), [tell]);
 
   const raiseHand = useCallback(
     (up: boolean) => {
@@ -434,6 +435,11 @@ export function useCallRoom(
     () => participants.find((person) => states.get(person.id)?.recording)?.name ?? null,
     [participants, states],
   );
+  /** Whoever else has a board open in the call; it shows for everyone until they close it or leave. */
+  const boardBy = useMemo(() => {
+    const opener = participants.find((person) => states.get(person.id)?.board);
+    return opener ? { id: opener.id, name: opener.name } : null;
+  }, [participants, states]);
 
   /** Everyone else's microphone, for mixing into a recording. */
   const remoteVoices = useCallback((): MediaStreamTrack[] => {
@@ -446,6 +452,7 @@ export function useCallRoom(
   }, []);
 
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
+  const yourLevel = useCallback(() => roomRef.current?.localParticipant.audioLevel ?? 0, []);
 
   // Blurring your background mid-call swaps the picture everyone gets, without leaving the call.
   const outgoing = media.stream?.getVideoTracks()[0] ?? null;
@@ -488,6 +495,9 @@ export function useCallRoom(
       stopSharing,
       recordingBy,
       announceRecording,
+      boardBy,
+      announceBoard,
+      yourLevel,
       remoteVoices,
       yourHand: yourHandAt !== null,
       handQueue,
@@ -511,6 +521,9 @@ export function useCallRoom(
       stopSharing,
       recordingBy,
       announceRecording,
+      boardBy,
+      announceBoard,
+      yourLevel,
       remoteVoices,
       yourHandAt,
       handQueue,

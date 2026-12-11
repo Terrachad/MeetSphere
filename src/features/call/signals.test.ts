@@ -4,7 +4,9 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 
 describe('signals', () => {
   it('reads back what it sends', () => {
-    expect(readState(encodeSignal({ recording: true, hand: false }))).toEqual({ recording: true, hand: false });
+    expect(readState(encodeSignal({ recording: true, hand: false, board: true }))).toEqual({ recording: true, hand: false, board: true });
+    // Someone on an older page says nothing about a board: none is open.
+    expect(readState(bytes('{"recording":false,"hand":true}'))).toEqual({ recording: false, hand: true, board: false });
     expect(readReaction(encodeSignal({ reaction: '🎉' }))).toBe('🎉');
   });
 
@@ -12,7 +14,7 @@ describe('signals', () => {
     for (const junk of ['', 'not json', 'null', '[]', '{"recording":"yes","hand":false}', '{"recording":true}']) {
       expect(readState(bytes(junk))).toBeNull();
     }
-    expect(readState(bytes('{"recording":true,"hand":true,"extra":"<script>"}'))).toEqual({ recording: true, hand: true });
+    expect(readState(bytes('{"recording":true,"hand":true,"extra":"<script>"}'))).toEqual({ recording: true, hand: true, board: false });
   });
 
   it('reads a chat message, trimmed, and nothing that only looks like one', () => {

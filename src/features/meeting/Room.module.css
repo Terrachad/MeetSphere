@@ -162,6 +162,13 @@
   gap: 40px;
 }
 
+/* A laptop's width holds every control, the board's and a running recording's included, with Leave clear. */
+@media (min-width: 641px) and (max-width: 1400px) {
+  .toggles {
+    gap: 28px;
+  }
+}
+
 .leave {
   position: absolute;
   right: var(--edge);

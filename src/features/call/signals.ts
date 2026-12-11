@@ -6,8 +6,9 @@ import { isReaction, type Reaction } from '@/lib/reactions';
  */
 
 /** What each person tells everyone else about themselves; sent whole on every change. */
-export type PersonState = { recording: boolean; hand: boolean };
-export const NOTHING_TO_SAY: PersonState = { recording: false, hand: false };
+/** board: they opened a board in the call, which everyone sees until they close it or leave. */
+export type PersonState = { recording: boolean; hand: boolean; board: boolean };
+export const NOTHING_TO_SAY: PersonState = { recording: false, hand: false, board: false };
 
 export const STATE_TOPIC = 'state';
 export const REACTION_TOPIC = 'reaction';
@@ -43,7 +44,7 @@ function parse(payload: Uint8Array): Record<string, unknown> | null {
 export function readState(payload: Uint8Array): PersonState | null {
   const value = parse(payload);
   if (typeof value?.recording !== 'boolean' || typeof value.hand !== 'boolean') return null;
-  return { recording: value.recording, hand: value.hand };
+  return { recording: value.recording, hand: value.hand, board: value.board === true };
 }
 
 export function readReaction(payload: Uint8Array): Reaction | null {
@@ -67,4 +68,4 @@ export function readHostNotice(payload: Uint8Array): HostNotice | null {
   return null;
 }
 
-export const hasNews = (state: PersonState) => state.recording || state.hand;
+export const hasNews = (state: PersonState) => state.recording || state.hand || state.board;

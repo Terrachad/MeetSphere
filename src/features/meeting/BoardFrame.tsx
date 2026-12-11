@@ -1,0 +1,66 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import type { Rect } from '@/features/call/tile-layout';
+import { getBoardPass } from '@/server/meeting-actions';
+import styles from './BoardFrame.module.css';
+
+/** How often everyone's voice level goes to the board, for the bars on their pointers. */
+const VOICES_EVERY_MS = 100;
+
+type BoardFrameProps = {
+  rect: Rect;
+  /** xDocs' address. */
+  origin: string;
+  code: string;
+  label: string;
+  /** You are the one opening it: xDocs makes the board yours, which takes an xDocs account. */
+  opening: boolean;
+  /** xDocs has the board open in this frame. */
+  onOpen: () => void;
+  /** Everyone's voice level now, by their id in the call; yours included once your id is known. */
+  levels: (you: string | null) => Record<string, number>;
+};
+
+/**
+ * The meeting's board from xDocs, in the big frame. The frame asks for a pass when it is ready, and gets it
+ * by message, only from and to xDocs' own address; nothing secret goes in the frame's address.
+ */
+export function BoardFrame({ rect, origin, code, label, opening, onOpen, levels }: BoardFrameProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const you = useRef<string | null>(null);
+  const latest = useRef({ opening, onOpen, levels });
+  useEffect(() => {
+    latest.current = { opening, onOpen, levels };
+  });
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const target = frame.current?.contentWindow;
+      if (event.origin !== origin || !target || event.source !== target) return;
+      const type = (event.data as { type?: unknown })?.type;
+      if (type === 'xdocs:ready') {
+        void getBoardPass(code, latest.current.opening).then((result) => {
+          if (!('pass' in result)) return;
+          you.current = result.identity;
+          target.postMessage({ type: 'meetsphere:pass', pass: result.pass, identity: result.identity }, origin);
+        });
+      } else if (type === 'xdocs:board-open') latest.current.onOpen();
+    };
+    window.addEventListener('message', onMessage);
+    const voices = window.setInterval(() => {
+      frame.current?.contentWindow?.postMessage({ type: 'meetsphere:voices', levels: latest.current.levels(you.current) }, origin);
+    }, VOICES_EVERY_MS);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearInterval(voices);
+    };
+  }, [origin, code]);
+
+  return (
+    <figure className={styles.board} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+      <iframe ref={frame} className={styles.frame} src={`${origin}/call-board`} title={label} allow="clipboard-read; clipboard-write" />
+      <figcaption className={styles.label}>{label}</figcaption>
+    </figure>
+  );
+}
