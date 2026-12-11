@@ -23,7 +23,7 @@
 .back {
   display: inline-block;
   margin-top: 44px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--fg);
   text-decoration: none;
   border-bottom: 1px solid var(--faint);

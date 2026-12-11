@@ -16,7 +16,7 @@
 
 .usage {
   margin: 26px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--dim);
 }
 
@@ -55,7 +55,7 @@
 }
 
 .meta {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
@@ -63,7 +63,7 @@
 .actions {
   display: flex;
   gap: 22px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .actions button {

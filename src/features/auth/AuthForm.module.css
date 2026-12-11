@@ -58,7 +58,7 @@
 .error {
   min-height: 1.4em;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .foot {
@@ -75,7 +75,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--dim);
 }
 
