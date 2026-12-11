@@ -8,7 +8,7 @@ import type { Viewer } from '@/server/session';
 import { WORDMARK } from '@/components/wordmark-geometry';
 import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
 import { flyAlongArc } from './point-flight';
-import { useCallRoom, type CallRoom } from './useCallRoom';
+import { loadLiveKit, useCallRoom, type CallRoom } from './useCallRoom';
 import { useLocalMedia, type CameraIssue, type LocalMedia } from './useLocalMedia';
 import { useVoiceLevel } from './useVoiceLevel';
 import styles from './Stage.module.css';
@@ -248,6 +248,8 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       if (phaseRef.current !== 'idle') return;
       setPhase('opening');
       setMeeting({ title: request.title });
+      // The call library downloads while the camera prompt is up, so Join never waits for it.
+      void loadLiveKit().catch(() => undefined);
       await media.start();
       setPhase('lobby');
 

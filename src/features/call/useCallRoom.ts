@@ -1,14 +1,12 @@
 'use client';
 
-import {
+import type {
   ConnectionQuality,
   DisconnectReason,
+  LocalTrackPublication,
+  RemoteParticipant,
+  RemoteTrack,
   Room,
-  RoomEvent,
-  Track,
-  type LocalTrackPublication,
-  type RemoteParticipant,
-  type RemoteTrack,
 } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_REACTIONS_SHOWN, REACTION_SHOWN_MS, type Reaction } from '@/lib/reactions';
@@ -60,11 +58,28 @@ const WHEN_REFUSED: Partial<Record<string, CallStatus>> = {
   locked: 'locked',
 };
 
-const ENDINGS: Partial<Record<DisconnectReason, CallStatus>> = {
-  [DisconnectReason.DUPLICATE_IDENTITY]: 'replaced',
-  [DisconnectReason.PARTICIPANT_REMOVED]: 'removed',
-  [DisconnectReason.ROOM_DELETED]: 'ended',
-};
+type LiveKit = typeof import('livekit-client');
+let livekit: LiveKit | null = null;
+
+/** The call library loads when a call is on its way, not with every page: Home never needs it. */
+export async function loadLiveKit(): Promise<LiveKit> {
+  livekit ??= await import('livekit-client');
+  return livekit;
+}
+
+/** The library, for code that only runs inside a call, so after loadLiveKit has finished. */
+function lk(): LiveKit {
+  if (!livekit) throw new Error('The call library is not loaded yet.');
+  return livekit;
+}
+
+function endingFor(reason: DisconnectReason | undefined): CallStatus {
+  const { DisconnectReason: Reason } = lk();
+  if (reason === Reason.DUPLICATE_IDENTITY) return 'replaced';
+  if (reason === Reason.PARTICIPANT_REMOVED) return 'removed';
+  if (reason === Reason.ROOM_DELETED) return 'ended';
+  return 'failed';
+}
 
 export type RemotePerson = {
   id: string;
@@ -82,7 +97,10 @@ export type RemotePerson = {
 /** Your own link to the call: fine, poor, or dropped and being rejoined. */
 export type YourLink = 'good' | 'weak' | 'reconnecting';
 
-const isWeak = (quality: ConnectionQuality) => quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
+const isWeak = (quality: ConnectionQuality) => {
+  const { ConnectionQuality: Quality } = lk();
+  return quality === Quality.Poor || quality === Quality.Lost;
+};
 
 /** A reaction on screen. `from` is the sender's id, or null for your own. */
 export type ShownReaction = { key: number; from: string | null; reaction: Reaction };
@@ -101,6 +119,7 @@ function send(room: Room, topic: string, payload: Uint8Array<ArrayBuffer>, to?: 
 }
 
 function describe(participant: RemoteParticipant): RemotePerson {
+  const { Track } = lk();
   const camera = participant.getTrackPublication(Track.Source.Camera);
   const mic = participant.getTrackPublication(Track.Source.Microphone);
   const cameraOn = Boolean(camera?.track && !camera.isMuted);
@@ -126,16 +145,17 @@ function quietly(promise: Promise<unknown> | undefined) {
   void promise?.catch(() => undefined);
 }
 
-const PEOPLE_EVENTS = [
-  RoomEvent.ParticipantConnected,
-  RoomEvent.ParticipantDisconnected,
-  RoomEvent.TrackSubscribed,
-  RoomEvent.TrackUnsubscribed,
-  RoomEvent.TrackUnpublished,
-  RoomEvent.TrackMuted,
-  RoomEvent.TrackUnmuted,
-  RoomEvent.ParticipantNameChanged,
-] as const;
+const peopleEvents = ({ RoomEvent }: LiveKit) =>
+  [
+    RoomEvent.ParticipantConnected,
+    RoomEvent.ParticipantDisconnected,
+    RoomEvent.TrackSubscribed,
+    RoomEvent.TrackUnsubscribed,
+    RoomEvent.TrackUnpublished,
+    RoomEvent.TrackMuted,
+    RoomEvent.TrackUnmuted,
+    RoomEvent.ParticipantNameChanged,
+  ] as const;
 
 /** One meeting's call: connects with a pass from the server, publishes your own camera and mic, lists everyone else. */
 /** `onMutedByHost` runs when the host mutes your mic, so the toggle can follow. */
@@ -260,15 +280,17 @@ export function useCallRoom(
       }
 
       setStatus('connecting');
+      const library = await loadLiveKit();
+      const { Room, RoomEvent, Track } = library;
       // Your camera and mic belong to the page, not the call: when the host ends the meeting they stay on
       // until you leave, rather than going dark under a toggle that still says on.
       const room = new Room({ adaptiveStream: true, dynacast: true, stopLocalTrackOnUnpublish: false });
       roomRef.current = room;
-      for (const event of PEOPLE_EVENTS) room.on(event, refreshPeople);
+      for (const event of peopleEvents(library)) room.on(event, refreshPeople);
       room.on(RoomEvent.Disconnected, (reason) => {
         if (roomRef.current !== room) return; // we left on purpose
         forget();
-        setStatus((reason !== undefined && ENDINGS[reason]) || 'failed');
+        setStatus(endingFor(reason));
       });
       // LiveKit rejoins by itself after a drop; meanwhile you are told, rather than left looking at a still room.
       room.on(RoomEvent.Reconnecting, () => setYourLink('reconnecting'));
@@ -361,7 +383,7 @@ export function useCallRoom(
     const [track] = display.getVideoTracks();
     if (!track) return;
     track.addEventListener('ended', stopSharing, { once: true });
-    const publication = await room.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare });
+    const publication = await room.localParticipant.publishTrack(track, { source: lk().Track.Source.ScreenShare });
     sharing.current = { track, publication };
     setYourScreen(track);
   }, [stopSharing]);
@@ -418,7 +440,7 @@ export function useCallRoom(
     const room = roomRef.current;
     if (!room) return [];
     return [...room.remoteParticipants.values()].flatMap((participant) => {
-      const track = participant.getTrackPublication(Track.Source.Microphone)?.track;
+      const track = participant.getTrackPublication(lk().Track.Source.Microphone)?.track;
       return track ? [track.mediaStreamTrack] : [];
     });
   }, []);
