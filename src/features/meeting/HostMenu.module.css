@@ -104,6 +104,12 @@
     padding: 13px 12px;
     font-size: 15px;
   }
+
+  /* With no row drawn around the words, the divider spans the words' column, not the rows'. */
+  .menu hr {
+    width: auto;
+    margin: 6px 12px;
+  }
 }
 
 @keyframes rise {
