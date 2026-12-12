@@ -341,11 +341,12 @@ test('speaker view gives the big frame to whoever is talking', async ({ browser 
   const mei = await aThirdPerson(browser, code, PEOPLE.oneWord, { muted: true });
   await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
 
-  await host.getByRole('button', { name: 'Speaker view' }).click();
-  await expect(host.getByRole('button', { name: 'Speaker view' })).toHaveAttribute('aria-pressed', 'true');
+  await host.getByRole('button', { name: 'Layout' }).click();
+  await host.getByRole('radio', { name: 'Speaker' }).click();
+  await expect(host.getByRole('radio', { name: 'Speaker' })).toHaveAttribute('aria-checked', 'true');
   await expect.poll(async () => (await widthOf(host, PEOPLE.cyrillic)) / (await widthOf(host, PEOPLE.oneWord)), { timeout: 20_000 }).toBeGreaterThan(2);
 
-  await host.getByRole('button', { name: 'Speaker view' }).click();
+  await host.getByRole('radio', { name: 'Auto' }).click();
   await expect.poll(async () => (await widthOf(host, PEOPLE.cyrillic)) / (await widthOf(host, PEOPLE.oneWord))).toBeCloseTo(1, 1);
 
   for (const page of [host, guest, mei]) await page.close();
@@ -614,6 +615,67 @@ test('the room’s bars never overlap, from a phone on its side to a wide screen
   await host.getByRole('button', { name: /^chat/i }).click();
   await host.getByPlaceholder('Message everyone').fill('f');
   await expect.poll(() => host.evaluate(() => document.fullscreenElement)).toBeNull();
+
+  await host.close();
+  await guest.close();
+});
+
+test('layouts: tiles pin nobody, spotlight shows only the big frame, and camera-off people can be counted instead', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  const mei = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  await expect(tileOf(host, PEOPLE.oneWord)).toBeVisible();
+  const tiles = host.locator('section[aria-label="Meeting"] [data-person]');
+  await host.getByRole('button', { name: 'Layout' }).click();
+
+  await host.getByRole('radio', { name: 'Tiles' }).click();
+  await tileOf(host, PEOPLE.oneWord).hover();
+  await expect(tileOf(host, PEOPLE.oneWord).getByRole('button', { name: 'Pin' })).toHaveCount(0);
+
+  // Spotlight: one person in the big frame, you floating over its corner, everyone else counted.
+  await host.getByRole('radio', { name: 'Spotlight' }).click();
+  await expect(tiles).toHaveCount(1);
+  await expect(host.getByRole('button', { name: 'Move your tile to another corner' })).toBeVisible();
+  await expect.poll(() => pointDistanceTo(host, LANDING)).toBeLessThan(1.5);
+
+  // Only cameras on: Mei turns hers off and is counted rather than given a tile.
+  await host.getByRole('radio', { name: 'Auto' }).click();
+  await host.getByRole('switch', { name: /only people with cameras on/i }).click();
+  await mei.getByRole('button', { name: /camera on/i }).click();
+  await expect(tileOf(host, PEOPLE.oneWord)).toHaveCount(0);
+  await expect(host.getByRole('button', { name: /1 more in the call/i })).toBeVisible();
+  await expect.poll(() => roomProblems(host)).toEqual([]);
+
+  // The choice is remembered for the next call on this device.
+  await host.reload();
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  expect(await host.evaluate(() => JSON.parse(localStorage.getItem('meetsphere:layout') ?? '{}').camerasOnly)).toBe(true);
+
+  for (const page of [host, guest, mei]) await page.close();
+});
+
+test('on a phone, one other person fills the screen and your floating tile can be dragged to another corner', async ({ browser }) => {
+  const host = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
+  await signUp(host, PEOPLE.latin);
+  await startAndJoin(host);
+  const guest = await aThirdPerson(browser, meetingCodeFrom(host), PEOPLE.cyrillic);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  const grid = (await host.locator('section[aria-label="Meeting"] header + div').boundingBox())!;
+  const other = (await tileOf(host, PEOPLE.cyrillic).boundingBox())!;
+  expect(other.width).toBeCloseTo(grid.width, 0);
+  expect(other.height).toBeCloseTo(grid.height, 0);
+  await expect.poll(() => roomProblems(host)).toEqual([]);
+
+  const mover = host.getByRole('button', { name: 'Move your tile to another corner' });
+  const from = (await mover.boundingBox())!;
+  expect(from.x + from.width).toBeGreaterThan(grid.x + grid.width / 2);
+  await host.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await host.mouse.down();
+  await host.mouse.move(grid.x + 40, grid.y + 60, { steps: 8 });
+  await host.mouse.up();
+  await expect.poll(async () => (await stage(host).boundingBox())!.x).toBeLessThan(grid.x + 20);
+  await expect.poll(async () => (await stage(host).boundingBox())!.y).toBeLessThan(grid.y + 20);
+  await expect.poll(() => pointDistanceTo(host, LANDING)).toBeLessThan(1.5);
 
   await host.close();
   await guest.close();

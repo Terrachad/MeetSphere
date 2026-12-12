@@ -72,7 +72,8 @@ export async function roomProblems(page: Page): Promise<string[]> {
     }
     const grid = room.querySelector('header + div')!;
     const area = grid.getBoundingClientRect();
-    const tiles = [...grid.querySelectorAll(':scope > div, :scope > figure, :scope > button')].filter(shown);
+    // Your floating tile sits over the others on purpose.
+    const tiles = [...grid.querySelectorAll(':scope > div:not([data-floating="true"]), :scope > figure, :scope > button')].filter(shown);
     for (const [index, tile] of tiles.entries()) {
       const box = tile.getBoundingClientRect();
       if (box.left < area.left - 1 || box.right > area.right + 1 || box.top < area.top - 1 || box.bottom > area.bottom + 1) {
