@@ -159,9 +159,9 @@ export function Popover({ label, ariaLabel, className, panelClassName, children 
 }
 
 /** The Host menu in the room's header, on a computer. */
-export function HostMenu(props: HostControlsProps) {
+export function HostMenu({ className, ...props }: HostControlsProps & { className?: string }) {
   return (
-    <Popover label="Host">
+    <Popover label="Host" className={className}>
       <HostControls {...props} />
     </Popover>
   );

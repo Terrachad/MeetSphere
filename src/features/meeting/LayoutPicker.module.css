@@ -57,11 +57,18 @@
 }
 
 .says {
+  display: flex;
+  flex-direction: column;
   min-height: 2.8em;
   margin: 6px 6px 10px;
   font-size: 13px;
   line-height: 1.4;
   color: var(--dim);
+}
+
+/* What Auto is showing right now, in the light that chosen things are in. */
+.now {
+  color: var(--fg);
 }
 
 /* Three words, the chosen one underlined, the way Leave is. */
@@ -91,6 +98,11 @@
 .picker .segment[aria-checked='true'] {
   color: var(--fg);
   border-color: var(--fg);
+}
+
+.picker .switch {
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
 .picker .switch span {

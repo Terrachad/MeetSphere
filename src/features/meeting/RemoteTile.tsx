@@ -2,9 +2,11 @@
 
 import type { RemoteTrack } from 'livekit-client';
 import { useEffect, useRef, useState, type Ref } from 'react';
+import { MicOffIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import type { RemotePerson } from '@/features/call/useCallRoom';
 import type { Rect } from '@/features/call/tile-layout';
+import { tileVars } from '@/features/call/tile-scale';
 import { muteParticipant, removeParticipant } from '@/server/meeting-actions';
 import styles from './RemoteTile.module.css';
 
@@ -51,6 +53,8 @@ type RemoteTileProps = {
   pinned: boolean;
   /** Missing when the layout pins nobody, as Tiles doesn't. */
   onPin?: (pin: boolean) => void;
+  /** The top corner its states and controls sit in: the left when your floating tile covers the right. */
+  corner?: 'left' | 'right';
 };
 
 /**
@@ -58,7 +62,18 @@ type RemoteTileProps = {
  * `hostOf` is the meeting code when you host it, which shows your controls for this person. A double
  * click pins them, or unpins them.
  */
-export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace, speaking = false, pinned, onPin }: RemoteTileProps) {
+export function RemoteTile({
+  person,
+  rect,
+  voiceRef,
+  hostOf,
+  onVideo,
+  handPlace,
+  speaking = false,
+  pinned,
+  onPin,
+  corner = 'right',
+}: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
   useEffect(() => {
     onVideo?.(video.current);
@@ -88,45 +103,54 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
       data-touched={touched}
       data-speaking={speaking}
       data-muted={!person.micOn}
+      data-corner={corner}
       onClick={(event) => {
         if (!(event.target as Element).closest('button')) setTouched(!touched);
       }}
       data-person={person.name}
-      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, ...tileVars(rect) }}
       onDoubleClick={(event) => {
         if (onPin && !(event.target as Element).closest('button')) onPin(!pinned);
       }}
     >
-      <i ref={voiceRef} className={styles.voice} aria-hidden="true" />
-      <div className={styles.picture}>
-        <video ref={video} className={styles.video} autoPlay playsInline muted />
-      </div>
-      <NameTag name={person.name} size="small" className={styles.tag} bar={false} />
+      <video ref={video} className={styles.video} autoPlay playsInline muted />
+      <NameTag name={person.name} className={styles.tag} voiceRef={voiceRef} muted={!person.micOn} />
+      {/* The tile's top corner says what the name can't; the controls take the corner while you point at it. */}
       <div className={styles.corner}>
-        {person.handRaised && <span>Hand raised{handPlace ? ` · ${handPlace}` : ''}</span>}
-        {!person.micOn && <span className={styles.muted}>Muted</span>}
-        {person.weak && (
-          <span className={styles.muted}>
-            Weak<span className={styles.long}> connection</span>
-          </span>
-        )}
-        {onPin && (
+        <span className={styles.states}>
+          {person.handRaised && <span>Hand raised{handPlace ? ` · ${handPlace}` : ''}</span>}
+          {person.weak && (
+            <span className={styles.dim}>
+              Weak<span className={styles.long}> connection</span>
+            </span>
+          )}
+          {!person.micOn && <MicOffIcon size={16} className={styles.dim} aria-hidden={false} aria-label="Muted" role="img" />}
+        </span>
+        {(onPin || hostOf) && (
           <span className={styles.controls}>
-            <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
-              {pinned ? 'Unpin' : 'Pin'}
-            </button>
-          </span>
-        )}
-        {hostOf && (
-          <span className={`${styles.controls} ${styles.host}`}>
-            {person.micOn && (
-              <button type="button" onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}>
+            {onPin && (
+              <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
+                {pinned ? 'Unpin' : 'Pin'}
+              </button>
+            )}
+            {hostOf && person.micOn && (
+              <button
+                type="button"
+                className={styles.host}
+                onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}
+              >
                 Mute
               </button>
             )}
-            <button type="button" onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}>
-              Remove
-            </button>
+            {hostOf && (
+              <button
+                type="button"
+                className={styles.host}
+                onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}
+              >
+                Remove
+              </button>
+            )}
           </span>
         )}
       </div>

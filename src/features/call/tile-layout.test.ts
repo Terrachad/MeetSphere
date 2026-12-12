@@ -26,7 +26,7 @@ describe('layoutTiles', () => {
   it('lets three people in a row on a wide screen take 4:3 tiles, rather than sit in a band', () => {
     const tiles = layoutTiles(3, area);
     expect(new Set(tiles.map((t) => Math.round(t.y))).size).toBe(1);
-    expect(tiles[0]!.width).toBeCloseTo((1843 - 24) / 3);
+    expect(tiles[0]!.width).toBeCloseTo((1843 - 16) / 3);
     expect(tiles[0]!.width / tiles[0]!.height).toBeCloseTo(4 / 3);
   });
 
@@ -48,11 +48,11 @@ describe('layoutTiles', () => {
     expect(tile!.height).toBeGreaterThan(640);
   });
 
-  it('never makes a tile taller than 9:16 or wider than 16:9', () => {
+  it('never makes a tile taller than 1:2 or wider than 16:9', () => {
     for (const shape of [{ width: 200, height: 900 }, { width: 366, height: 656 }, { width: 1843, height: 660 }]) {
       for (let count = 1; count <= 8; count++) {
         for (const t of layoutTiles(count, { x: 0, y: 0, ...shape })) {
-          expect(t.width / t.height).toBeGreaterThanOrEqual(9 / 16 - 0.001);
+          expect(t.width / t.height).toBeGreaterThanOrEqual(1 / 2 - 0.001);
           expect(t.width / t.height).toBeLessThanOrEqual(16 / 9 + 0.001);
         }
       }

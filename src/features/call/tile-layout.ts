@@ -3,17 +3,18 @@ export type Rect = { x: number; y: number; width: number; height: number };
 const VIDEO_ASPECT = 16 / 9;
 /** The tallest a tile may get on a wide screen: a 16:9 picture loses a quarter of its width, never a face. */
 const WIDE_SCREEN_TALLEST = 4 / 3;
-/** The tallest a tile may get: a phone camera held upright. */
-const UPRIGHT_ASPECT = 9 / 16;
+/** The tallest a tile may get: a phone camera held upright, cut a little at its sides, so a phone's tiles
+ *  reach the room's edges rather than leave a band above and below. */
+const UPRIGHT_ASPECT = 1 / 2;
 
 /**
  * Places `count` video tiles inside `area`, choosing the arrangement that gives the largest tiles.
  * Tiles take the shape of the space they get, from 16:9 down to 4:3 on a wide area, so three people
- * in a row fill the height instead of sitting in a band, and down to 9:16 on an upright one, such as a
+ * in a row fill the height instead of sitting in a band, and down to 1:2 on an upright one, such as a
  * phone, so one person fills the screen rather than a letterbox. The block of tiles is centred; a
  * short last row is centred too.
  */
-export function layoutTiles(count: number, area: Rect, gap = 12, aspect?: number): Rect[] {
+export function layoutTiles(count: number, area: Rect, gap = 8, aspect?: number): Rect[] {
   if (count <= 0 || area.width <= 0 || area.height <= 0) return [];
   const tallest = area.height > area.width ? UPRIGHT_ASPECT : WIDE_SCREEN_TALLEST;
 
@@ -83,7 +84,7 @@ export function tilesThatFit(
 export function layoutWithSpotlight(
   count: number,
   area: Rect,
-  gap = 12,
+  gap = 8,
   aspect = VIDEO_ASPECT,
 ): { spotlight: Rect; seats: Rect[] } {
   const fit = (width: number, height: number) => {

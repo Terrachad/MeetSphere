@@ -1,4 +1,5 @@
-import { arrangeRoom, floatingSeat, type BigFrame, type RoomInput } from './room-layout';
+import { arrangeRoom, autoPick, floatingSeat, type BigFrame, type RoomInput } from './room-layout';
+import { tileScale } from './tile-scale';
 import { STRIP_TILE_MIN_HEIGHT, STRIP_TILE_MIN_WIDTH, TILE_MIN_HEIGHT, TILE_MIN_WIDTH, type Rect } from './tile-layout';
 
 const at = (width: number, height: number): Rect => ({ x: 0, y: 0, width, height });
@@ -80,14 +81,26 @@ describe('arrangeRoom', () => {
     const plan = arrangeRoom({ area, others: 1, big: null, self: 'float' });
     expect(plan.seats[0]).toEqual(area);
     expect(plan.you!.width).toBeLessThan(area.width / 2);
-    expect(plan.you!.x + plan.you!.width).toBeCloseTo(area.width - 12);
-    expect(plan.you!.y + plan.you!.height).toBeCloseTo(area.height - 12);
+    const inset = tileScale(area).inset;
+    expect(plan.you!.x + plan.you!.width).toBeCloseTo(area.width - inset);
+    expect(plan.you!.y + plan.you!.height).toBeCloseTo(area.height - inset);
+  });
+
+  it('floats you over the corner of the one other person on a wide screen, as far in as their name', () => {
+    const area = AREAS.desktop;
+    const plan = arrangeRoom({ area, others: 1, big: null, self: 'float', corner: 'top-right' });
+    const them = plan.seats[0]!;
+    expect(them.height).toBeCloseTo(area.height);
+    expect(them.width / them.height).toBeCloseTo(16 / 9);
+    const inset = tileScale(them).inset;
+    expect(plan.you!.x + plan.you!.width).toBeCloseTo(them.x + them.width - inset);
+    expect(plan.you!.y).toBeCloseTo(them.y + inset);
   });
 
   it('puts your floating tile in the corner you chose', () => {
     const you = floatingSeat(AREAS.desktop, 'top-left');
-    expect(you.x).toBe(12);
-    expect(you.y).toBe(12);
+    expect(you.x).toBe(16);
+    expect(you.y).toBe(16);
     expect(you.width / you.height).toBeCloseTo(16 / 9);
   });
 
@@ -140,5 +153,58 @@ describe('arrangeRoom', () => {
     expect(plan.big!.width).toBeCloseTo(area.width);
     const lowest = Math.max(...[...plan.seats, plan.you!].map((seat) => seat.y + seat.height));
     expect(area.height - lowest).toBeLessThan(area.height * 0.15);
+  });
+});
+
+describe('autoPick', () => {
+  const pick = (others: number, more: Partial<Parameters<typeof autoPick>[0]> = {}) =>
+    autoPick({ area: AREAS.desktop, others, ...more });
+
+  it('shows a shared screen or a board first, then whoever you pinned', () => {
+    expect(pick(12, { sharing: 'screen', pinned: true })).toBe('screen');
+    expect(pick(12, { sharing: 'board', pinned: true })).toBe('board');
+    expect(pick(3, { pinned: true })).toBe('pinned');
+  });
+
+  it('gives you your own tile alone, and floats you over the one other person', () => {
+    expect(pick(0)).toBe('alone');
+    expect(pick(0, { hidden: 3 })).toBe('alone');
+    expect(pick(1)).toBe('one-to-one');
+    expect(pick(1, { hidden: 1 })).toBe('tiles');
+  });
+
+  it('keeps everyone the same size while the tiles are comfortable, then gives the big frame to whoever talks', () => {
+    expect(pick(4)).toBe('tiles');
+    expect(pick(10)).toBe('tiles');
+    expect(pick(30)).toBe('speaker');
+    expect(autoPick({ area: AREAS.phone, others: 3 })).toBe('tiles');
+    expect(autoPick({ area: AREAS.phone, others: 12 })).toBe('speaker');
+    expect(autoPick({ area: AREAS['phone on its side'], others: 3 })).toBe('tiles');
+  });
+
+  it('waits for room to spare before going back to tiles, so one person at the edge does not flip the room', () => {
+    let edge = 2;
+    while (pick(edge + 1) === 'tiles') edge += 1;
+    expect(pick(edge, { before: 'tiles' })).toBe('tiles');
+    expect(pick(edge + 1, { before: 'tiles' })).toBe('speaker');
+    expect(pick(edge, { before: 'speaker' })).toBe('speaker');
+  });
+});
+
+describe('tileScale', () => {
+  it('sets a tile in steps: one inset and one name size for every tile of a size', () => {
+    expect(tileScale({ width: 1166, height: 656 })).toEqual({ inset: 40, name: 72, tag: 20 });
+    expect(tileScale({ width: 576, height: 324 })).toEqual({ inset: 28, name: 40, tag: 18 });
+    expect(tileScale({ width: 187, height: 340 }).inset).toBe(14);
+    expect(tileScale({ width: 120, height: 68 })).toEqual({ inset: 10, name: 16, tag: 13 });
+  });
+
+  it('never leaves a short tile too small for its two-line name', () => {
+    for (let width = 100; width <= 1800; width += 37) {
+      for (let height = 60; height <= 900; height += 29) {
+        const { inset, name } = tileScale({ width, height });
+        expect(inset * 2 + name * 1.8).toBeLessThanOrEqual(height + 0.5);
+      }
+    }
   });
 });

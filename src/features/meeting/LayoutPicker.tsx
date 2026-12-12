@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { Layout, SelfView } from '@/features/call/room-layout';
+import type { AutoPick, Layout, SelfView } from '@/features/call/room-layout';
 import type { RoomLayoutChoice } from './useRoomLayout';
 import styles from './LayoutPicker.module.css';
 
@@ -42,10 +42,21 @@ const DRAWN: Record<Layout, ReactNode> = {
 const NAMES: Record<Layout, string> = { auto: 'Auto', tiles: 'Tiles', speaker: 'Speaker', spotlight: 'Spotlight' };
 
 const SAYS: Record<Layout, string> = {
-  auto: 'A shared screen, a board or whoever you pin gets the big frame.',
+  auto: 'Picks for itself as the call changes.',
   tiles: 'Everyone the same size. Only a screen or a board gets bigger.',
   speaker: 'Whoever is talking gets the big frame.',
   spotlight: 'Only the big frame. Everyone is still heard.',
+};
+
+/** What Auto is showing right now, said after what it does. */
+const NOW: Record<AutoPick, string> = {
+  alone: 'Now: just you.',
+  'one-to-one': 'Now: them in full, you over their corner.',
+  tiles: 'Now: everyone the same size.',
+  speaker: 'Now: whoever is talking, big. Too many for tiles.',
+  screen: 'Now: the shared screen, big.',
+  board: 'Now: the board, big.',
+  pinned: 'Now: who you pinned, big.',
 };
 
 const SELF: { value: SelfView; name: string }[] = [
@@ -54,10 +65,15 @@ const SELF: { value: SelfView; name: string }[] = [
   { value: 'float', name: 'Floating' },
 ];
 
-type LayoutPickerProps = { choice: RoomLayoutChoice; onChoose: (change: Partial<RoomLayoutChoice>) => void };
+type LayoutPickerProps = {
+  choice: RoomLayoutChoice;
+  onChoose: (change: Partial<RoomLayoutChoice>) => void;
+  /** What Auto is showing, while Auto is chosen. */
+  now?: AutoPick | null;
+};
 
 /** How the room is laid out: the arrangement, where your own tile goes, and who gets a tile. */
-export function LayoutPicker({ choice, onChoose }: LayoutPickerProps) {
+export function LayoutPicker({ choice, onChoose, now = null }: LayoutPickerProps) {
   return (
     <div className={styles.picker}>
       <p className={styles.heading} id="layout-heading">
@@ -83,6 +99,7 @@ export function LayoutPicker({ choice, onChoose }: LayoutPickerProps) {
       </div>
       <p className={styles.says} aria-live="polite">
         {SAYS[choice.layout]}
+        {choice.layout === 'auto' && now && <span className={styles.now}>{NOW[now]}</span>}
       </p>
       <p className={styles.heading} id="self-heading">
         Your tile
