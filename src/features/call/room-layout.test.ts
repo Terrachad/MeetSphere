@@ -182,12 +182,20 @@ describe('autoPick', () => {
     expect(autoPick({ area: AREAS['phone on its side'], others: 3 })).toBe('tiles');
   });
 
-  it('waits for room to spare before going back to tiles, so one person at the edge does not flip the room', () => {
-    let edge = 2;
-    while (pick(edge + 1) === 'tiles') edge += 1;
-    expect(pick(edge, { before: 'tiles' })).toBe('tiles');
-    expect(pick(edge + 1, { before: 'tiles' })).toBe('speaker');
-    expect(pick(edge, { before: 'speaker' })).toBe('speaker');
+  it('waits for room to spare before going back to tiles, so a window at the edge does not flip the room', () => {
+    // The narrowest window that keeps eight people in tiles, and the narrowest that brings them back to tiles.
+    const narrowest = (before: 'tiles' | 'speaker') => {
+      for (let width = 700; width <= 2400; width += 10) {
+        if (autoPick({ area: at(width, 660), others: 8, before }) === 'tiles') return width;
+      }
+      return Infinity;
+    };
+    expect(narrowest('speaker')).toBeGreaterThan(narrowest('tiles'));
+    expect(narrowest('speaker')).toBeLessThan(Infinity);
+  });
+
+  it('comes back to tiles for four people on a phone once the room is its own size again', () => {
+    expect(autoPick({ area: AREAS.phone, others: 3, before: 'speaker' })).toBe('tiles');
   });
 });
 

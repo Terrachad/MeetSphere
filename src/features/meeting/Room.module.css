@@ -376,6 +376,11 @@ div.layoutPanel {
     column-gap: 16px;
   }
 
+  /* The chat and the people list open over a phone's room, so its stage keeps its size under them. */
+  .room[data-panel='true'] .grid {
+    right: var(--edge);
+  }
+
   .controls {
     grid-template-columns: none;
     grid-auto-flow: column;

@@ -98,7 +98,7 @@ const COMFORT = {
 const SHORT = 400;
 /** Back from Speaker to Tiles only with this much room to spare, so one person joining or leaving at the
  *  edge doesn't flip the room each time. */
-const COMFORT_RETURN = 1.15;
+const COMFORT_RETURN = 1.1;
 
 /**
  * What Auto lays out: a shared screen or a board first, then whoever you pinned; alone, your own tile;
