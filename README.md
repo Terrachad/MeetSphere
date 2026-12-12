@@ -87,6 +87,10 @@ Calls go through LiveKit. The server hands out a one-hour pass for one meeting w
 
 Cloudflare R2 has no spending cap, so the app keeps recordings inside its free plan. The limits live in `src/lib/recording-rules.ts`: 8 GB stored in all, 1 GB and one hour per recording, six uploads an hour per person, and deletion after 30 days. Room is reserved in the database before an upload starts, and the upload link is signed for that exact size.
 
+The room's top bar and its controls are each one row that can't overlap: a long title is cut before it reaches the actions, and Leave keeps its own column. Below a laptop's width the controls keep their marks and give up their words; on a tablet, or any window under 520px tall such as a phone on its side, the bars get thin and More takes everything but the call's own controls.
+
+When a call has more people than tiles at least 150px wide can hold, the last tile counts the rest and opens the People list. Everyone keeps their tile; someone off screen who speaks takes the tile of whoever on screen spoke longest ago, so the room never reshuffles, and everyone is heard either way.
+
 On a phone held upright, tiles take the shape of the space they get (from 16:9 down to 9:16), so one person fills the screen instead of a letterboxed strip. The page resizes to the space above the on-screen keyboard (`interactive-widget=resizes-content`), and the lobby keeps your name and Join on screen together while you type. These were checked on a Redmi Note 9S.
 
 People in a call tell each other small things over LiveKit's data channel: whether they are recording or have a hand up (one state per person, sent whole on every change and again to anyone who joins later), and reactions. Everyone can send data, so every message is checked against its format in `src/features/call/signals.ts`, and only the five offered reactions are shown.
@@ -99,10 +103,12 @@ Works now:
 
 - Accounts with email and password, and guests who join a meeting with just a name
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving. Tiles take the shape of the space, from 16:9 down to 4:3 on a computer, so a few people fill the screen's height
-- Screen sharing, shown whole at its own shape with everyone else in a column beside it
+- Screen sharing, shown whole at its own shape with everyone else in a column beside it, which takes the room the screen leaves. The screen can go full screen on its own, from its corner or with a double click; on Android a wide screen turns the phone on its side, and on an iPhone it opens in the phone's own player
+- Full screen for the whole call, from the top bar, More or the F key, with your own frame and the point still on it
+- Big calls stay readable: past what fits, one tile counts the rest, and whoever speaks comes on screen
 - A board from xDocs in the same big frame, when `XDOCS_URL` and `CALL_BOARD_SECRET` are set. Board opens the meeting's own board, owned in xDocs by whoever first opens it (that takes an xDocs account), or any page or board pasted as a link; an xDocs link sent in the chat can be opened for everyone too. A share link opens with the rights it gives; a surface's own address only for its owner, who lets everyone in the call edit it. Everyone in the call works on it, a guest under their call name. Each person's pointer on the board carries their voice bar. The frame gets its pass by message, never in its address, and only people the call let in get one. A recording shows the tiles, not the board
 - Reactions that rise from the sender's tile on every screen, and a raised hand shown on your tile until you lower it
-- Pinning someone to the big frame, on your screen only, and a speaker view that gives it to whoever is talking
+- Pinning someone to the big frame, on your screen only (or double-clicking their tile), and a speaker view that gives it to whoever is talking
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends
 - Pop out: in Chrome and Edge on a computer, the call floats in a small always-on-top window with your mic and camera switches (Document Picture-in-Picture), and Chrome can open it by itself when you switch tabs
 - Host controls: mute someone or everyone, remove someone (who then can't come straight back), lower every raised hand, and end the meeting for everyone (with a second click; the host then leaves, and everyone else keeps their camera until they do). On a computer they sit in the Host menu; on a phone, under More with recording and blur
@@ -114,7 +120,8 @@ Works now:
 - Starting a meeting, scheduling one with a title and time, and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
 - Your own room, with a link that never changes
-- The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving
+- The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving. Mid-call, More switches the camera, the mic and, where the browser allows, the speaker, without leaving the call
+- A phone held upright as someone's camera shows whole in a wide tile, rather than cut to a strip across their face
 - Background blur, worked out on your own device and remembered for next time. It can be switched in the lobby, or mid-call on a computer, and what others see and what you record are blurred too. The code that does it loads only when blur is first switched on: its runtime from jsDelivr, and the file that tells a person from a room from Google's storage
 - Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
 - A Recordings page to play and delete them
