@@ -53,6 +53,8 @@ export const TILE_MIN_WIDTH = 150;
 export const STRIP_TILE_MIN_WIDTH = 120;
 /** A tile shorter than this shows no face, however wide it is. */
 export const TILE_MIN_HEIGHT = 84;
+/** Beside or under a big frame, a tile is a glance at who is there, so it may be shorter. */
+export const STRIP_TILE_MIN_HEIGHT = 64;
 
 /**
  * How many of `count` tiles `place` can lay out with none narrower than `minWidth` or shorter than
