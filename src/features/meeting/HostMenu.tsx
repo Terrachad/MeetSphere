@@ -81,13 +81,20 @@ export function HostControls({ code, rules, onRules, handsUp, onEnded }: HostCon
   );
 }
 
-type PopoverProps = { label: ReactNode; ariaLabel?: string; className?: string; children: ReactNode };
+type PopoverProps = {
+  label: ReactNode;
+  ariaLabel?: string;
+  className?: string;
+  /** For a panel that needs more room than a list of lines. */
+  panelClassName?: string;
+  children: ReactNode;
+};
 
 /**
  * A button and the panel it opens, drawn at the top of the page so your own camera frame never covers it.
  * It opens under a button high on the screen and over one low on it; on a phone, above the call's controls.
  */
-export function Popover({ label, ariaLabel, className, children }: PopoverProps) {
+export function Popover({ label, ariaLabel, className, panelClassName, children }: PopoverProps) {
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -142,7 +149,7 @@ export function Popover({ label, ariaLabel, className, children }: PopoverProps)
       </button>
       {anchor &&
         createPortal(
-          <div ref={panel} className={styles.menu} style={anchor}>
+          <div ref={panel} className={[styles.menu, panelClassName].filter(Boolean).join(' ')} style={anchor}>
             {children}
           </div>,
           document.body,

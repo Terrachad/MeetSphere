@@ -30,6 +30,11 @@ type CallContextValue = {
   call: Omit<CallRoom, 'connect' | 'disconnect'> & { mutedByHost: boolean };
   /** Moves your frame and the point to your seat after the room's layout changes. */
   reseat: () => void;
+  /**
+   * Your frame and the point follow a drag by `by` pixels; null lets go, leaving them where they were
+   * dropped for the room's next layout to move.
+   */
+  dragSeat: (by: Point | null) => void;
   leave: (options?: { goHome?: boolean }) => Promise<void>;
   bindVoice: (element: HTMLElement | null) => void;
   seatRef: (element: HTMLElement | null) => void;
@@ -347,6 +352,33 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     [call, currentPhase, flyPoint, landingFor, media.stream, ms, setPhase, waitForSeat],
   );
 
+  const dragged = useRef<Point | null>(null);
+  const dragSeat = useCallback(
+    (by: Point | null) => {
+      const stage = stageEl.current;
+      const point = pointEl.current;
+      if (!stage) return;
+      if (by) {
+        dragged.current = by;
+        stage.style.translate = `${by.x}px ${by.y}px`;
+        if (point) point.style.translate = `${by.x}px ${by.y}px`;
+        return;
+      }
+      const moved = dragged.current;
+      dragged.current = null;
+      if (!moved) return;
+      const box = stage.getBoundingClientRect();
+      stage.getAnimations().forEach((animation) => animation.cancel());
+      stage.style.translate = '';
+      Object.assign(stage.style, boxStyle({ x: box.left, y: box.top, width: box.width, height: box.height }, TILE_RADIUS));
+      if (point) {
+        point.style.translate = '';
+        placePoint({ x: pointOffset.current.x + moved.x, y: pointOffset.current.y + moved.y });
+      }
+    },
+    [placePoint],
+  );
+
   const reseat = useCallback(() => {
     const seat = seatEl.current?.getBoundingClientRect();
     const stage = stageEl.current;
@@ -477,8 +509,26 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       yourNameLines,
       call: { ...call, mutedByHost },
       reseat,
+      dragSeat,
     }),
-    [phase, meeting, media, setMicAndNotice, joinedAt, open, join, leave, bindVoice, seatRef, wordmarkRef, yourNameLines, call, mutedByHost, reseat],
+    [
+      phase,
+      meeting,
+      media,
+      setMicAndNotice,
+      joinedAt,
+      open,
+      join,
+      leave,
+      bindVoice,
+      seatRef,
+      wordmarkRef,
+      yourNameLines,
+      call,
+      mutedByHost,
+      reseat,
+      dragSeat,
+    ],
   );
 
   return (

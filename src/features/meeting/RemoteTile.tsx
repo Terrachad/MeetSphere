@@ -47,7 +47,8 @@ type RemoteTileProps = {
   handPlace?: number;
   /** Pinned to the big frame, on your screen only. */
   pinned: boolean;
-  onPin: (pin: boolean) => void;
+  /** Missing when the layout pins nobody, as Tiles doesn't. */
+  onPin?: (pin: boolean) => void;
 };
 
 /**
@@ -64,6 +65,8 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
   // A phone held upright sends a tall picture. Cut to a wide tile it would lose most of the face, so it is
   // shown whole there instead.
   const [upright, setUpright] = useState(false);
+  // On a touch screen the tile's controls show after a tap on it, and go with the next one.
+  const [touched, setTouched] = useState(false);
   useEffect(() => {
     const element = video.current;
     if (!element) return;
@@ -80,10 +83,14 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
       className={styles.tile}
       data-camera={person.cameraOn ? 'on' : 'off'}
       data-whole={upright && rect.width > rect.height}
+      data-touched={touched}
+      onClick={(event) => {
+        if (!(event.target as Element).closest('button')) setTouched(!touched);
+      }}
       data-person={person.name}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       onDoubleClick={(event) => {
-        if (!(event.target as Element).closest('button')) onPin(!pinned);
+        if (onPin && !(event.target as Element).closest('button')) onPin(!pinned);
       }}
     >
       <video ref={video} className={styles.video} autoPlay playsInline muted />
@@ -96,11 +103,13 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
             Weak<span className={styles.long}> connection</span>
           </span>
         )}
-        <span className={styles.controls}>
-          <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
-            {pinned ? 'Unpin' : 'Pin'}
-          </button>
-        </span>
+        {onPin && (
+          <span className={styles.controls}>
+            <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
+              {pinned ? 'Unpin' : 'Pin'}
+            </button>
+          </span>
+        )}
         {hostOf && (
           <span className={`${styles.controls} ${styles.host}`}>
             {person.micOn && (

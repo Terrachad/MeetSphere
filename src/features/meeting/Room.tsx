@@ -21,15 +21,9 @@ import {
 import { ToggleButton } from '@/components/ToggleButton';
 import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
+import { arrangeRoom, upright, type BigFrame, type Corner } from '@/features/call/room-layout';
 import { shownPeople } from '@/features/call/shown-people';
-import {
-  layoutTiles,
-  layoutWithSpotlight,
-  STRIP_TILE_MIN_WIDTH,
-  TILE_MIN_WIDTH,
-  tilesThatFit,
-  type Rect,
-} from '@/features/call/tile-layout';
+import type { Rect } from '@/features/call/tile-layout';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
@@ -37,7 +31,9 @@ import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
 import { RemoteTile, RemoteVoice } from './RemoteTile';
 import { DevicePicker } from './DevicePicker';
+import { LayoutPicker } from './LayoutPicker';
 import { useFullScreen } from './useFullScreen';
+import { useRoomLayout } from './useRoomLayout';
 import { ScreenTile } from './ScreenTile';
 import { BoardFrame } from './BoardFrame';
 import { BoardPicker } from './BoardPicker';
@@ -150,42 +146,39 @@ function useRemoteVoices(levelOf: (id: string) => number) {
   };
 }
 
-/**
- * Everyone's place in the grid, and the big frame's when there is one: a shared screen, at its own
- * shape, or a pinned or speaking person. Your camera frame is the stage, which travels onto the last seat.
- * `fits` is how many of the `count` tiles are big enough to show; past it, one tile counts the rest.
- */
-function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number | undefined) {
+/** The room's space between its bars, measured whenever it changes, and where it sits on the page. */
+function useGridArea() {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<{
-    seats: Rect[];
-    spotlight: Rect | null;
-    origin: { x: number; y: number };
-    fits: number;
-  }>({ seats: [], spotlight: null, origin: { x: 0, y: 0 }, fits: count });
+  const [measured, setMeasured] = useState<{ area: Rect; origin: { x: number; y: number } }>({
+    area: { x: 0, y: 0, width: 0, height: 0 },
+    origin: { x: 0, y: 0 },
+  });
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
     const measure = () => {
       const { left, top, width, height } = grid.getBoundingClientRect();
-      const area = { x: 0, y: 0, width, height };
-      const origin = { x: left, y: top };
-      const place = (tiles: number) =>
-        withSpotlight
-          ? layoutWithSpotlight(tiles, area, undefined, spotlightAspect)
-          : { seats: layoutTiles(tiles, area), spotlight: null };
-      const fits = tilesThatFit(count, (tiles) => place(tiles).seats, withSpotlight ? STRIP_TILE_MIN_WIDTH : TILE_MIN_WIDTH);
-      setLayout({ ...place(fits), origin, fits });
+      setMeasured({ area: { x: 0, y: 0, width, height }, origin: { x: left, y: top } });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [count, withSpotlight, spotlightAspect]);
+  }, []);
 
-  return { gridRef, ...layout };
+  return { gridRef, ...measured };
 }
+
+/** The corner of `area` nearest to a point, for dropping your floating tile. */
+function nearestCorner(area: Rect, x: number, y: number): Corner {
+  const vertical = y < area.y + area.height / 2 ? 'top' : 'bottom';
+  const side = x < area.x + area.width / 2 ? 'left' : 'right';
+  return `${vertical}-${side}`;
+}
+
+/** Narrower than this, the room is laid out like a phone's: thinner gaps, and one other person fills it. */
+const PHONE_WIDTH = 640;
 
 type RoomProps = {
   code: string;
@@ -195,19 +188,20 @@ type RoomProps = {
   board: string | null;
 };
 
-/** A board in the big frame is wider than tall, like the boards people make in xDocs. */
-const BOARD_ASPECT = 16 / 10;
-
 export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
-  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, yourVideo, yourNameLines } = useCall();
+  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, dragSeat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
   const screenShared = Boolean(sharer || call.yourScreen);
   const [screenAspect, setScreenAspect] = useState<number>();
-  // A shared screen takes the big frame first, then whoever you pinned, then, in speaker view, whoever talks.
+  // A shared screen takes the big frame first, then a board, then whoever you pinned, then, in Speaker and
+  // Spotlight, whoever talks. Tiles keeps everyone the same size, so it pins nobody.
+  const [choice, choose] = useRoomLayout();
+  const { layout } = choice;
+  const pins = layout !== 'tiles';
   const [pinned, setPinned] = useState<string | null>(null);
-  const [speakerView, setSpeakerView] = useState(false);
-  const speaker = useHeldSpeaker(speakerView ? (call.speakers[0] ?? null) : null);
+  const followsSpeaker = layout === 'speaker' || layout === 'spotlight';
+  const speaker = useHeldSpeaker(followsSpeaker ? (call.speakers[0] ?? null) : null);
   // A board you are opening shows for you first; everyone else sees it once xDocs has it open for you.
   // What you asked to open for everyone: the meeting's own board, or a pasted xDocs link. Each request gets
   // a fresh frame; everyone else's follows once xDocs has it open for you.
@@ -218,11 +212,14 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
   const boardShown = Boolean(board) && call.status === 'connected' && !screenShared && (boardOpening || call.boardBy !== null);
   const featured =
     screenShared || boardShown
-    ? null
-    : (others.find((person) => person.id === pinned) ??
-      (speakerView ? others.find((person) => person.id === speaker) : undefined) ??
-      null);
-  const strip = featured ? others.filter((person) => person !== featured) : others;
+      ? null
+      : ((pins ? others.find((person) => person.id === pinned) : undefined) ??
+        (followsSpeaker ? (others.find((person) => person.id === speaker) ?? others[0]) : undefined) ??
+        null);
+  // With only cameras shown, everyone without one is counted rather than given a tile.
+  const tiled = choice.camerasOnly ? others.filter((person) => person.cameraOn) : others;
+  const strip = featured ? tiled.filter((person) => person !== featured) : tiled;
+  const withoutTile = others.filter((person) => person !== featured && !strip.includes(person));
   const [rules, setRules] = useState(initialRules);
   const mounted = useMounted();
   const pip = usePictureInPicture();
@@ -245,11 +242,23 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     if (showChat) setChatSeen(call.messages.at(-1)?.id ?? null);
     setPanel(open ? 'people' : null);
   };
-  const { gridRef, seats, spotlight, origin, fits } = useSeats(
-    strip.length + 1,
-    screenShared || boardShown || featured !== null,
-    screenShared ? screenAspect : boardShown ? BOARD_ASPECT : undefined,
-  );
+  const { gridRef, area, origin } = useGridArea();
+  const phoneRoom = area.width > 0 && area.width <= PHONE_WIDTH;
+  // Where your own tile goes: as chosen, or floating when it would otherwise take half a phone, and over
+  // the big frame when that is all there is.
+  const big: BigFrame | null = screenShared
+    ? { kind: 'screen', aspect: screenAspect }
+    : boardShown
+      ? { kind: 'board' }
+      : featured
+        ? { kind: 'person' }
+        : null;
+  const self =
+    choice.self !== 'auto'
+      ? choice.self
+      : layout === 'spotlight' || (!big && strip.length === 1 && !withoutTile.length && upright(area))
+        ? 'float'
+        : 'grid';
   // When not everyone fits, one tile counts the rest and opens the people list; whoever speaks comes on
   // screen. Who spoke when is kept as a count of turns, each time the speakers change.
   const [spoken, setSpoken] = useState({ speakers: call.speakers, turn: 0, last: new Map<string, number>() });
@@ -258,18 +267,28 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     for (const id of call.speakers) last.set(id, spoken.turn + 1);
     setSpoken({ speakers: call.speakers, turn: spoken.turn + 1, last });
   }
+  const plan = arrangeRoom({
+    area,
+    others: strip.length,
+    hidden: withoutTile.length,
+    big,
+    alone: layout === 'spotlight' && big !== null,
+    self,
+    corner: choice.corner,
+    gap: phoneRoom ? 6 : 12,
+  });
+  const { seats, big: spotlight } = plan;
   const [shownBefore, setShownBefore] = useState<string[]>([]);
-  const room = fits < strip.length + 1 ? Math.max(0, fits - 2) : strip.length;
   const shownIds = shownPeople(
     strip.map((person) => person.id),
-    room,
+    plan.shown,
     spoken.last,
     shownBefore,
   );
   if (shownIds.join() !== shownBefore.join()) setShownBefore(shownIds);
   const shown = shownIds.flatMap((id) => strip.filter((person) => person.id === id));
-  const offScreen = strip.filter((person) => !shownIds.includes(person.id));
-  const countSeat = offScreen.length > 0 ? seats[shown.length] : undefined;
+  const offScreen = [...strip.filter((person) => !shownIds.includes(person.id)), ...withoutTile];
+  const countSeat = plan.counted ? seats[shown.length] : undefined;
   const fullScreen = useFullScreen();
   // F puts the call in full screen and back, unless you are typing.
   const { supported: fullScreenWorks, toggle: toggleFullScreen } = fullScreen;
@@ -352,12 +371,28 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     if (recordingNow && !canRecord) void stopRecording('Recording stopped when someone joined: only the host records others.');
   }, [recordingNow, canRecord, stopRecording]);
   const voiceOf = useRemoteVoices(call.levelOf);
-  // You sit last, after everyone on screen and the count of everyone who isn't.
-  const mine = seats[shown.length + (countSeat ? 1 : 0)];
+  // You sit last, after everyone on screen and the count of everyone who isn't, or float in a corner.
+  const mine = plan.you ?? undefined;
+  const floating = mine !== undefined && (self === 'float' || (layout === 'spotlight' && big !== null));
 
   useEffect(() => {
     reseat();
   }, [mine?.x, mine?.y, mine?.width, mine?.height, reseat]);
+
+  // Dropping your floating tile sends it to the nearest corner; a tap that hardly moved leaves it be.
+  const dragFrom = useRef<{ x: number; y: number } | null>(null);
+  const dropSelf = (mover: HTMLElement, x: number, y: number) => {
+    const from = dragFrom.current;
+    dragFrom.current = null;
+    mover.style.translate = '';
+    if (!from || !mine) return;
+    const by = { x: x - from.x, y: y - from.y };
+    dragSeat(null);
+    if (Math.hypot(by.x, by.y) < 6) return reseat();
+    const corner = nearestCorner(area, mine.x + mine.width / 2 + by.x, mine.y + mine.height / 2 + by.y);
+    if (corner === choice.corner) reseat();
+    else choose({ corner });
+  };
 
   const seatOf = (from: string | null): OverlaySeat | null => {
     if (from === null) return mine ? { rect: mine, cameraOn: media.camOn } : null;
@@ -367,6 +402,12 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     // Someone off screen reacts from the tile that counts them.
     return countSeat ? { rect: countSeat, cameraOn: false } : null;
   };
+
+  const status =
+    (isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
+    (connected ? LINK_LINE[call.yourLink] : undefined) ??
+    recorder.notice ??
+    (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '');
 
   // A running recording is saved before the call closes, never lost.
   const leaveRoom = async () => {
@@ -418,16 +459,9 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 onEnded={others.length > 0 ? leaveRoom : undefined}
               />
             )}
-            {others.length > 0 && (
-              <button
-                type="button"
-                className={styles.view}
-                aria-pressed={speakerView}
-                onClick={() => setSpeakerView(!speakerView)}
-              >
-                Speaker view
-              </button>
-            )}
+            <Popover label="Layout" className={styles.view} panelClassName={styles.layoutPanel}>
+              <LayoutPicker choice={choice} onChoose={choose} />
+            </Popover>
             {fullScreen.supported && (
               <button
                 type="button"
@@ -454,6 +488,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
           <div
             ref={seatRef}
             className={styles.seat}
+            data-floating={floating}
             style={{ left: mine.x, top: mine.y, width: mine.width, height: mine.height }}
           />
         )}
@@ -501,7 +536,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
               hostOf={isHost && call.status === 'connected' ? code : undefined}
               handPlace={handPlace(person.id)}
               pinned={pinned === person.id}
-              onPin={(pin) => setPinned(pin ? person.id : null)}
+              onPin={pins ? (pin) => setPinned(pin ? person.id : null) : undefined}
             />
           ) : null;
         })}
@@ -522,15 +557,64 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
         {others.map((person) => (
           <RemoteVoice key={person.id} track={person.audio} speaker={media.speaker} />
         ))}
-        {mine && (
-          <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
-            {(isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
-              (connected ? LINK_LINE[call.yourLink] : undefined) ??
-              recorder.notice ??
-              (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '')}
-          </p>
-        )}
       </div>
+
+      {/* What the room says to you sits under your tile when there is room for it there, and inside its top
+          edge when there isn't, such as on a phone. It is drawn over your own frame, which covers the room. */}
+      {mine &&
+        mounted &&
+        createPortal(
+          <p
+            className={styles.alone}
+            data-inside={mine.y + mine.height + 14 + 22 > area.height + 6}
+            style={
+              mine.y + mine.height + 14 + 22 > area.height + 6
+                ? { top: origin.y + mine.y + 12, left: origin.x + mine.x + 12, maxWidth: mine.width - 24 }
+                : { top: origin.y + mine.y + mine.height + 14, left: origin.x + mine.x }
+            }
+            role="status"
+          >
+            {status}
+          </p>,
+          document.body,
+        )}
+      {/* Your floating tile can be dragged to any corner, or moved there with the arrow keys. */}
+      {floating &&
+        mine &&
+        mounted &&
+        createPortal(
+          <button
+            type="button"
+            className={styles.mover}
+            aria-label="Move your tile to another corner"
+            style={{ left: origin.x + mine.x, top: origin.y + mine.y, width: mine.width, height: mine.height }}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragFrom.current = { x: event.clientX, y: event.clientY };
+            }}
+            onPointerMove={(event) => {
+              if (!dragFrom.current) return;
+              const by = { x: event.clientX - dragFrom.current.x, y: event.clientY - dragFrom.current.y };
+              event.currentTarget.style.translate = `${by.x}px ${by.y}px`;
+              dragSeat(by);
+            }}
+            onPointerUp={(event) => dropSelf(event.currentTarget, event.clientX, event.clientY)}
+            onPointerCancel={(event) => dropSelf(event.currentTarget, event.clientX, event.clientY)}
+            onKeyDown={(event) => {
+              const [vertical, side] = choice.corner.split('-');
+              const to: Record<string, Corner> = {
+                ArrowUp: `top-${side}` as Corner,
+                ArrowDown: `bottom-${side}` as Corner,
+                ArrowLeft: `${vertical}-left` as Corner,
+                ArrowRight: `${vertical}-right` as Corner,
+              };
+              if (!to[event.key]) return;
+              event.preventDefault();
+              choose({ corner: to[event.key] });
+            }}
+          />,
+          document.body,
+        )}
 
       {pip.floating &&
         createPortal(
@@ -563,7 +647,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
           voiceOf={voiceOf}
           hostOf={isHost ? code : undefined}
           pinned={pinned}
-          onPin={setPinned}
+          onPin={pins ? setPinned : undefined}
           onClose={() => togglePeople(false)}
         />
       )}
@@ -678,17 +762,14 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 className={styles.record}
               >
                 <span className={styles.narrow}>
+                  <LayoutPicker choice={choice} onChoose={choose} />
+                  <hr />
                   {connected && (
                     <button type="button" aria-expanded={showPeople} onClick={() => togglePeople(!showPeople)}>
                       People <span>{others.length + 1}</span>
                     </button>
                   )}
                   {connected && <CopyLinkButton className={styles.menuCopy} />}
-                  {connected && others.length > 0 && (
-                    <button type="button" role="switch" aria-checked={speakerView} onClick={() => setSpeakerView(!speakerView)}>
-                      Speaker view <span>{speakerView ? 'On' : 'Off'}</span>
-                    </button>
-                  )}
                   {fullScreen.supported && (
                     <button type="button" role="switch" aria-checked={fullScreen.on} onClick={fullScreen.toggle}>
                       Full screen <span>{fullScreen.on ? 'On' : 'Off'}</span>

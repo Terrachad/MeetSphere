@@ -17,7 +17,8 @@ type PeoplePanelProps = {
   hostOf?: string;
   /** Whoever you pinned to the big frame; anyone can be pinned from here, on screen or not. */
   pinned: string | null;
-  onPin: (id: string | null) => void;
+  /** Missing when the layout pins nobody. */
+  onPin?: (id: string | null) => void;
   onClose: () => void;
 };
 
@@ -58,9 +59,11 @@ export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, o
               {about(person.micOn, person.handRaised, handPlace(person.id), person.weak).join(' · ') || ' '}
             </p>
             <span className={styles.actions}>
-              <button type="button" aria-pressed={pinned === person.id} onClick={() => onPin(pinned === person.id ? null : person.id)}>
-                {pinned === person.id ? 'Unpin' : 'Pin'}
-              </button>
+              {onPin && (
+                <button type="button" aria-pressed={pinned === person.id} onClick={() => onPin(pinned === person.id ? null : person.id)}>
+                  {pinned === person.id ? 'Unpin' : 'Pin'}
+                </button>
+              )}
               {hostOf && person.micOn && (
                   <button type="button" onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}>
                   Mute

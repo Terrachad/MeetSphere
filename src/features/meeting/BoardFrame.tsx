@@ -64,7 +64,13 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
   }, [origin, code]);
 
   return (
-    <figure ref={box} className={styles.board} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+    // A tap lands in the board, never on its frame, so on a touch screen the full screen tab always shows.
+    <figure
+      ref={box}
+      className={styles.board}
+      data-touched="true"
+      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+    >
       <iframe
         ref={frame}
         className={styles.frame}

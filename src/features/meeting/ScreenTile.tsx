@@ -1,7 +1,7 @@
 'use client';
 
 import type { RemoteTrack } from 'livekit-client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Rect } from '@/features/call/tile-layout';
 import { useFullScreenOf } from './useFullScreen';
 import styles from './ScreenTile.module.css';
@@ -26,6 +26,8 @@ export function ScreenTile({ rect, label, remote, local, onVideo, onShape }: Scr
   const video = useRef<HTMLVideoElement>(null);
   const figure = useRef<HTMLElement>(null);
   const full = useFullScreenOf(figure, video, rect.width >= rect.height);
+  // On a touch screen the corner tab shows after a tap, so it never sits on what is shared.
+  const [touched, setTouched] = useState(false);
   useEffect(() => {
     onVideo?.(video.current);
     return () => onVideo?.(null);
@@ -64,6 +66,10 @@ export function ScreenTile({ rect, label, remote, local, onVideo, onShape }: Scr
       ref={figure}
       className={styles.screen}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      data-touched={touched}
+      onClick={(event) => {
+        if (!(event.target as Element).closest('button')) setTouched(!touched);
+      }}
       onDoubleClick={full.supported ? full.toggle : undefined}
     >
       <video ref={video} className={styles.video} autoPlay playsInline muted />
