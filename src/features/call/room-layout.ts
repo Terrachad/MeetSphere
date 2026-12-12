@@ -93,7 +93,8 @@ const COMFORT = {
   wide: { width: 320, height: 180 },
   // A phone on its side, or any short window: the same picture, smaller, as nothing larger fits.
   short: { width: 200, height: 112 },
-  upright: { width: 160, height: 160 },
+  // Two columns on a 360px phone, Home's margins and a gutter apart, with room to spare for coming back.
+  upright: { width: 140, height: 140 },
 };
 const SHORT = 400;
 /** Back from Speaker to Tiles only with this much room to spare, so one person joining or leaving at the

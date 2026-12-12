@@ -17,74 +17,66 @@
   }
 }
 
-/* The top band, as tall as the wordmark and as far from the top: the wordmark's place, the meeting's name
-   and time in the middle while there is room for them there, the actions at the right. Everything stands
-   on the wordmark's foot, so the band reads as one line. A long title is cut before anything moves onto it. */
+/* The top band is Home's: the wordmark at the left, and at the right, in Home's links' size and spacing, what
+   you can do in the room, then a hairline, then the meeting's name and how long you have been in it, where
+   Home shows your name. Every word is centred on the wordmark. */
 .top {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: calc(var(--edge-top) + var(--wordmark-height));
-  display: grid;
-  grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto) minmax(max-content, 1fr);
-  column-gap: 24px;
-  align-items: end;
-  padding: var(--edge-top) var(--edge) 0;
+  top: var(--edge-top);
+  left: calc(var(--edge) + var(--wordmark-height) * 3.74 + var(--chrome-gap));
+  right: var(--edge);
+  height: var(--wordmark-height);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--chrome-gap);
+  font-size: var(--chrome-text);
 }
 
-/* The meeting's name and time, locked up the way the wordmark is: the name in two lines at the wordmark's
-   cap height and line pitch, the time one figure as tall as both lines. */
-.title {
-  grid-column: 2;
+.actions {
+  flex: none;
   display: flex;
-  align-items: flex-end;
-  gap: calc(var(--wordmark-height) * 0.47);
+  align-items: center;
+  gap: var(--chrome-gap);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
+  height: 1.4em;
   margin: 0;
   white-space: nowrap;
 }
 
-.name {
-  display: block;
-  min-width: 0;
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: calc(var(--wordmark-height) * var(--mark-cap) / var(--cap));
-  line-height: calc(var(--wordmark-height) * var(--mark-pitch));
-  text-transform: uppercase;
+.actions + .title {
+  padding-left: var(--chrome-gap);
+  border-left: 1px solid var(--line);
+}
+
+/* Words in the band are trimmed to their capitals, so centring them centres what you see. A long name is cut
+   with an ellipsis; the padding keeps its accents and descenders inside the cut. */
+.name,
+.elapsed,
+.recording {
+  line-height: 1;
   text-box: trim-both cap alphabetic;
 }
 
-.name span {
-  display: block;
+.name {
+  min-width: 0;
+  max-width: 32ch;
+  padding-block: 0.3em;
+  margin-block: -0.3em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .elapsed {
   flex: none;
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: calc(var(--wordmark-height) * var(--mark-letters) / var(--cap));
-  line-height: 1;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
-  text-box: trim-both cap alphabetic;
-}
-
-/* Where text can't be trimmed to its capitals, the name and the time are pulled down by what the trim would
-   take, measured in Chrome, so they still stand on the wordmark's foot. */
-@supports not (text-box: trim-both cap alphabetic) {
-  .name {
-    margin-bottom: -0.07em;
-  }
-
-  .elapsed {
-    margin-bottom: -0.26em;
-  }
 }
 
 .recordTime {
@@ -93,18 +85,6 @@
 
 .recording {
   flex: none;
-  font-size: 14px;
-  line-height: 1;
-  color: var(--fg);
-  text-box: trim-both cap alphabetic;
-}
-
-.actions {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  align-items: flex-end;
-  gap: 32px;
 }
 
 /* How many are in the call, beside People. */
@@ -119,13 +99,13 @@
   align-items: center;
 }
 
-/* The top band's actions: words standing on the band's foot, with a larger place to press than they show. */
+/* The band's actions: Home's links, with a larger place to press than they show. */
 .copy,
 .view {
   display: inline-block;
   margin: -12px 0;
   padding: 12px 0;
-  font-size: 14px;
+  font-size: var(--chrome-text);
   line-height: 1;
   white-space: nowrap;
   color: var(--dim);
@@ -189,7 +169,7 @@
   bottom: var(--room-bottom);
 }
 
-/* The chat or the people list is a column at the right, a column gap and a hairline away. */
+/* The chat or the people list is a column at the right, a column gap away. */
 .room[data-panel='true'] .grid {
   right: calc(var(--edge) + var(--chat-width) + var(--column-gap));
 }
@@ -259,9 +239,8 @@
   pointer-events: none;
 }
 
-/* Off a floating tile it hangs from the edge that faces the room, on one line. */
+/* Off a floating tile it hangs from the edge that faces the room, as wide as the tile. */
 .note[data-hang] {
-  white-space: nowrap;
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
@@ -389,6 +368,15 @@ div.layoutPanel {
     display: none;
   }
 
+  .actions + .title {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .name {
+    max-width: none;
+  }
+
   .narrow {
     display: contents;
   }
@@ -397,11 +385,6 @@ div.layoutPanel {
 /* On a phone the wordmark and the meeting stand at the two ends of the top band, and the controls share
    the foot's width in equal columns, each a mark over its name, Leave the last of them. */
 @media (max-width: 640px) {
-  .top {
-    grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto);
-    column-gap: 16px;
-  }
-
   /* The chat and the people list open over a phone's room, so its stage keeps its size under them. */
   .room[data-panel='true'] .grid {
     right: var(--edge);

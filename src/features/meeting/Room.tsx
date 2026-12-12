@@ -467,14 +467,6 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
       aria-label="Meeting"
     >
       <header className={styles.top}>
-        <p className={styles.title}>
-          <b className={styles.name}>
-            <span>{meeting.title[0]}</span> <span>{meeting.title[1]}</span>
-          </b>
-          {joinedAt && <Elapsed since={joinedAt} />}
-          {recorder.recording && <span className={styles.recording}>Recording</span>}
-          {!recorder.recording && call.recordingBy && <span className={styles.recording}>{call.recordingBy} is recording</span>}
-        </p>
         {call.status === 'connected' && (
           <div className={styles.actions}>
             {isHost && (
@@ -509,6 +501,12 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
             <CopyLinkButton />
           </div>
         )}
+        <p className={styles.title}>
+          <span className={styles.name}>{meeting.title.filter(Boolean).join(' ')}</span>
+          {joinedAt && <Elapsed since={joinedAt} />}
+          {recorder.recording && <span className={styles.recording}>Recording</span>}
+          {!recorder.recording && call.recordingBy && <span className={styles.recording}>{call.recordingBy} is recording</span>}
+        </p>
       </header>
 
       <div ref={gridRef} className={styles.grid}>
@@ -597,23 +595,21 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
 
       {/* What the room says to you is a tab cut into the top corner of your tile, as a shared screen's label
           is cut into its foot. Your floating tile is too small to hold it, so there it hangs off the tile's
-          edge that faces the room. It is drawn over your own frame, which covers the room. */}
+          edge that faces the room, as wide as the tile. It is drawn over your own frame, which covers the room. */}
       {mine &&
         mounted &&
         createPortal(
           <p
             className={styles.note}
             data-hang={floating ? (choice.corner.startsWith('top') ? 'below' : 'above') : undefined}
-            data-side={floating && choice.corner.endsWith('right') ? 'right' : 'left'}
             style={
               floating
                 ? {
                     ...(choice.corner.startsWith('top')
                       ? { top: origin.y + mine.y + mine.height }
                       : { bottom: window.innerHeight - (origin.y + mine.y) }),
-                    ...(choice.corner.endsWith('right')
-                      ? { right: window.innerWidth - (origin.x + mine.x + mine.width) }
-                      : { left: origin.x + mine.x }),
+                    left: origin.x + mine.x,
+                    width: mine.width,
                   }
                 : { top: origin.y + mine.y, left: origin.x + mine.x, maxWidth: mine.width }
             }

@@ -12,7 +12,7 @@ const STEPS = [
   { width: 360, height: 200, inset: 20, name: 28, tag: 16 },
   { width: 220, height: 124, inset: 16, name: 20, tag: 14 },
   // A phone's tile: narrow, but tall enough for a name to sit low in it.
-  { width: 170, height: 240, inset: 14, name: 20, tag: 14 },
+  { width: 150, height: 200, inset: 14, name: 20, tag: 14 },
 ] as const;
 const SMALLEST = { inset: 10, name: 16, tag: 13 } as const;
 

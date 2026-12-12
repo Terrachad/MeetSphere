@@ -7,9 +7,10 @@ const AREAS = {
   desktop: at(1795, 660),
   laptop: at(1184, 496),
   tablet: at(672, 816),
-  phone: at(366, 656),
-  'small phone': at(296, 440),
-  'phone on its side': at(796, 272),
+  // 390x844 and 360x780 phones at Home's margins, and a phone on its side.
+  phone: at(350, 698),
+  'small phone': at(320, 634),
+  'phone on its side': at(804, 284),
 };
 const BIG: Record<string, BigFrame | null> = {
   nothing: null,
@@ -196,6 +197,7 @@ describe('autoPick', () => {
 
   it('comes back to tiles for four people on a phone once the room is its own size again', () => {
     expect(autoPick({ area: AREAS.phone, others: 3, before: 'speaker' })).toBe('tiles');
+    expect(autoPick({ area: AREAS['small phone'], others: 3, before: 'speaker' })).toBe('tiles');
   });
 });
 
@@ -204,6 +206,7 @@ describe('tileScale', () => {
     expect(tileScale({ width: 1166, height: 656 })).toEqual({ inset: 40, name: 72, tag: 20 });
     expect(tileScale({ width: 576, height: 324 })).toEqual({ inset: 28, name: 40, tag: 18 });
     expect(tileScale({ width: 187, height: 340 }).inset).toBe(14);
+    expect(tileScale({ width: 156, height: 313 }).inset).toBe(14);
     expect(tileScale({ width: 120, height: 68 })).toEqual({ inset: 10, name: 16, tag: 13 });
   });
 

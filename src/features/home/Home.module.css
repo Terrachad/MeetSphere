@@ -173,14 +173,16 @@
   }
 }
 
+/* Centred on the wordmark, in its band. */
 .account {
   position: absolute;
   right: var(--edge);
-  top: 44px;
+  top: var(--edge-top);
+  height: var(--wordmark-height);
   display: flex;
-  align-items: baseline;
-  gap: 30px;
-  font-size: 14px;
+  align-items: center;
+  gap: var(--chrome-gap);
+  font-size: var(--chrome-text);
 }
 
 .account a,
@@ -197,18 +199,12 @@
 
 .name {
   color: var(--fg);
-  padding-left: 30px;
+  padding-left: var(--chrome-gap);
   border-left: 1px solid var(--line);
 }
 
+/* Clear of the wordmark on a 360px phone. */
 @media (max-width: 640px) {
-  /* Clear of the wordmark on a 360px phone. */
-  .account {
-    top: 26px;
-    gap: 14px;
-    font-size: 13px;
-  }
-
   .name {
     display: none;
   }

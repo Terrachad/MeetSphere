@@ -48,25 +48,24 @@
   --edge-bottom: 56px;
   --wordmark-height: 34px;
   --chat-width: 360px;
-  /* The call, from the top: the wordmark's band, a stage gap, the people, a stage gap, the controls' band,
-     whose line sits where Home's join line does. Tiles are a gutter apart; the chat or the people list is a
-     column a column gap away, with a hairline between. */
+  /* The call, from the top: Home's top band (the wordmark, and the room's words beside it as Home's links
+     stand beside it), a stage gap, the people, a stage gap, the controls' band, whose line sits where Home's
+     join line does. Tiles are a gutter apart; the chat or the people list is a column beside them, a stage gap
+     away, as Home's list stands beside its heading with nothing drawn between. */
   --stage-gap: 32px;
   --gutter: 8px;
-  --column-gap: 24px;
+  --column-gap: var(--stage-gap);
   --controls-band: var(--wordmark-height);
   --control-height: 36px;
   --room-top: calc(var(--edge-top) + var(--wordmark-height) + var(--stage-gap));
   --room-bottom: calc(var(--edge-bottom) + var(--controls-band) + var(--stage-gap));
+  /* The size of every word around the people: Home's links. */
+  --chrome-text: 14px;
+  /* Between those words, as between Home's links. */
+  --chrome-gap: 30px;
   --radius: 6px;
   /* A label cut into a frame's corner: your status, whose screen or board it is, full screen. */
   --tab-padding: 8px 14px 7px;
-  /* The wordmark's type, as shares of its height (public/brand/wordmark.png): each line's capitals, from one
-     line's foot to the next, and both lines together. --cap is Archivo's cap height as a share of its size. */
-  --mark-cap: 0.427;
-  --mark-pitch: 0.521;
-  --mark-letters: 0.949;
-  --cap: 0.7;
 
   --z-home: 5;
   --z-room: 10;
@@ -133,24 +132,23 @@ button {
   outline-offset: 4px;
 }
 
+/* A phone: Home's phone margins, which a call keeps, so nothing moves on the way in. */
 @media (max-width: 640px) {
   :root {
     --edge: 20px;
     --edge-top: 22px;
     --wordmark-height: 28px;
+    --chrome-text: 13px;
+    --chrome-gap: 14px;
   }
 }
 
-/* A call on a phone held upright gives the people the screen: one 12px margin everywhere, the wordmark
-   smaller, tiles a hair apart, and controls set as a mark over a name. */
+/* A call on a phone held upright: the stage a gap under the wordmark, and the controls a band of marks over
+   names at the foot, clear of the home bar. */
 @media (max-width: 640px) {
   :root:has([data-room]) {
-    --edge: 12px;
-    --edge-top: 14px;
-    --edge-bottom: 10px;
-    --wordmark-height: 22px;
-    --stage-gap: 12px;
-    --gutter: 4px;
+    --edge-bottom: max(16px, env(safe-area-inset-bottom));
+    --stage-gap: 16px;
     --column-gap: 0px;
     --controls-band: 48px;
   }
@@ -159,13 +157,14 @@ button {
 /* A call on a phone on its side, or any short window: thin bands, so the people get the height. */
 @media (max-height: 520px) {
   :root:has([data-room]) {
-    --edge: 16px;
+    --edge: 20px;
     --edge-top: 12px;
     --edge-bottom: 12px;
     --wordmark-height: 22px;
-    --stage-gap: 8px;
-    --gutter: 4px;
+    --stage-gap: 12px;
     --controls-band: var(--control-height);
+    --chrome-text: 13px;
+    --chrome-gap: 20px;
   }
 }
 
