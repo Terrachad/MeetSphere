@@ -3,7 +3,9 @@
 import { useEffect, useRef } from 'react';
 import type { Rect } from '@/features/call/tile-layout';
 import { getBoardPass } from '@/server/meeting-actions';
+import { useFullScreenOf } from './useFullScreen';
 import styles from './BoardFrame.module.css';
+import screen from './ScreenTile.module.css';
 
 /** How often everyone's voice level goes to the board, for the bars on their pointers. */
 const VOICES_EVERY_MS = 100;
@@ -29,6 +31,8 @@ type BoardFrameProps = {
  */
 export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, levels }: BoardFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const full = useFullScreenOf(box);
   const you = useRef<string | null>(null);
   const latest = useRef({ opening, link, onOpen, levels });
   useEffect(() => {
@@ -60,9 +64,20 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
   }, [origin, code]);
 
   return (
-    <figure className={styles.board} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
-      <iframe ref={frame} className={styles.frame} src={`${origin}/call-board`} title={label} allow="clipboard-read; clipboard-write" />
+    <figure ref={box} className={styles.board} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+      <iframe
+        ref={frame}
+        className={styles.frame}
+        src={`${origin}/call-board`}
+        title={label}
+        allow="clipboard-read; clipboard-write; fullscreen"
+      />
       <figcaption className={styles.label}>{label}</figcaption>
+      {full.supported && (
+        <button type="button" className={screen.full} aria-pressed={full.on} onClick={full.toggle}>
+          {full.on ? 'Exit full screen' : 'Full screen'}
+        </button>
+      )}
     </figure>
   );
 }

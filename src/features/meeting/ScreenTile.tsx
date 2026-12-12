@@ -3,6 +3,7 @@
 import type { RemoteTrack } from 'livekit-client';
 import { useEffect, useRef } from 'react';
 import type { Rect } from '@/features/call/tile-layout';
+import { useFullScreenOf } from './useFullScreen';
 import styles from './ScreenTile.module.css';
 
 type ScreenTileProps = {
@@ -17,9 +18,14 @@ type ScreenTileProps = {
   | { local: MediaStreamTrack; remote?: never }
 );
 
-/** A shared screen, shown whole rather than cropped, with whose it is. */
+/**
+ * A shared screen, shown whole rather than cropped, with whose it is. It can go full screen on its own,
+ * from its corner or with a double click, to read small text.
+ */
 export function ScreenTile({ rect, label, remote, local, onVideo, onShape }: ScreenTileProps) {
   const video = useRef<HTMLVideoElement>(null);
+  const figure = useRef<HTMLElement>(null);
+  const full = useFullScreenOf(figure, video, rect.width >= rect.height);
   useEffect(() => {
     onVideo?.(video.current);
     return () => onVideo?.(null);
@@ -54,9 +60,19 @@ export function ScreenTile({ rect, label, remote, local, onVideo, onShape }: Scr
   }, [remote, local]);
 
   return (
-    <figure className={styles.screen} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+    <figure
+      ref={figure}
+      className={styles.screen}
+      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      onDoubleClick={full.supported ? full.toggle : undefined}
+    >
       <video ref={video} className={styles.video} autoPlay playsInline muted />
       <figcaption className={styles.label}>{label}</figcaption>
+      {full.supported && (
+        <button type="button" className={styles.full} aria-pressed={full.on} onClick={full.toggle}>
+          {full.on ? 'Exit full screen' : 'Full screen'}
+        </button>
+      )}
     </figure>
   );
 }

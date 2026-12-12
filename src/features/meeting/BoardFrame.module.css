@@ -34,3 +34,8 @@
   font-size: 13px;
   pointer-events: none;
 }
+
+.board:fullscreen {
+  border-radius: 0;
+  box-shadow: none;
+}

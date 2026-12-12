@@ -33,3 +33,34 @@
   background: #000;
   font-size: 13px;
 }
+
+/* Full screen for the screen alone, cut into the opposite corner, shown when the screen is pointed at. */
+.full {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 7px 14px 8px;
+  border-bottom-left-radius: 6px;
+  background: #000;
+  font-size: 13px;
+  color: var(--fg);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-fade);
+}
+
+:is(figure:hover, figure:focus-within) > .full,
+.full[aria-pressed='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .full {
+    opacity: 1;
+  }
+}
+
+/* On its own, the screen fills the display without the room's rounded corners. */
+.screen:fullscreen {
+  border-radius: 0;
+  box-shadow: none;
+}
