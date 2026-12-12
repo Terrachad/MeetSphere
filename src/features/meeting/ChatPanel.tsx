@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChatMessage } from '@/features/call/useCallRoom';
 import { CHAT_MAX } from '@/features/call/signals';
+import { ArrowRightIcon } from '@/components/icons';
 import { isSurfaceLink } from './BoardPicker';
 import styles from './ChatPanel.module.css';
 
@@ -123,12 +124,12 @@ export function ChatPanel({ messages, onSend, onClose, board = null }: ChatPanel
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           maxLength={CHAT_MAX}
-          rows={2}
+          rows={1}
           placeholder="Message everyone"
           aria-label="Message everyone"
         />
-        <button type="submit" disabled={!draft.trim()}>
-          Send
+        <button type="submit" aria-label="Send" disabled={!draft.trim()}>
+          <ArrowRightIcon />
         </button>
       </form>
     </aside>,

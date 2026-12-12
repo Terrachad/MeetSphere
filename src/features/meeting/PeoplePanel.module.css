@@ -8,7 +8,7 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 0 0 12px;
+  padding: 0;
   list-style: none;
   overflow-y: auto;
 }
@@ -18,8 +18,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 16px;
-  padding: 14px 0;
+  gap: 8px 16px;
+  padding: 14px 0 15px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -30,7 +30,7 @@
 .about {
   grid-column: 1;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--chrome-text);
   color: var(--dim);
 }
 
@@ -39,7 +39,7 @@
   grid-row: 1 / span 2;
   display: flex;
   gap: 16px;
-  font-size: 14px;
+  font-size: var(--chrome-text);
 }
 
 .actions button {
