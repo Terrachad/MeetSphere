@@ -32,28 +32,50 @@
   padding: 38px var(--edge) 0;
 }
 
+/* The meeting's name set the way the wordmark is, two lines of wide capitals as tall as the wordmark, and
+   the time in the call set like Home's clock. */
 .title {
   grid-column: 2;
   display: flex;
-  gap: 14px;
-  align-items: baseline;
+  gap: 18px;
+  align-items: center;
   min-width: 0;
   margin: 0;
-  padding-top: 6px;
-  font-size: 15px;
+  padding-top: 2px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
-.title b {
+.name {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: calc(var(--wordmark-height) * 0.5);
+  line-height: 0.92;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.name span {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 500;
 }
 
 .elapsed {
   flex: none;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: calc(var(--wordmark-height) * 0.86);
+  line-height: 1;
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.recordTime {
   font-variant-numeric: tabular-nums;
 }
 
@@ -225,9 +247,9 @@
 
 /* Inside the top of your tile when there is no room under it: a quiet note over the picture. */
 .alone[data-inside='true'] {
-  padding: 5px 10px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.62);
+  padding: 8px 14px 7px;
+  border-bottom-right-radius: 6px;
+  background: #000;
   font-size: 13px;
   color: var(--fg);
 }
