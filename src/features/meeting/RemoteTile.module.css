@@ -1,10 +1,11 @@
+/* A person's tile. Everything inside it keeps the tile's one inset (--in) from its edges, and the name one
+   size, both set in steps by the tile's size (tile-scale.ts). */
 .tile {
   container-type: size;
-  /* The person's bar, set as the wordmark sets it: as tall as what it marks, 0.37 of its width rounded,
-     and as far from the picture as it is wide. It fills from the bottom while they speak. */
-  --bar: clamp(4px, calc(0.8cqi + 2px), 9px);
-  --inset: calc(var(--bar) * 2);
   position: absolute;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--tile);
   animation: arrive var(--t-lobby-in) var(--ease-settle) both;
   transition:
     left var(--t-reseat) var(--ease-settle),
@@ -18,24 +19,6 @@
     opacity: 0;
     transform: translateY(10px);
   }
-}
-
-.voice {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: var(--bar);
-  border-radius: calc(var(--bar) * 0.37);
-  background: linear-gradient(to top, var(--fg) var(--voice, 0%), var(--bar-rest) var(--voice, 0%));
-}
-
-.picture {
-  position: absolute;
-  inset: 0 0 0 var(--inset);
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--tile);
 }
 
 .video {
@@ -54,7 +37,7 @@
   object-fit: contain;
 }
 
-.tile[data-camera='on'] .picture::after {
+.tile[data-camera='on']::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -62,32 +45,21 @@
   background: var(--tile-shade);
 }
 
-.tag {
+/* The name, set as the wordmark is, with its bar filling while they speak. Over a picture it is small;
+   without one it is the tile's heading, as Home's is. */
+.tile .tag {
   position: absolute;
   z-index: 1;
-  left: calc(var(--inset) + 22px);
-  bottom: 20px;
-  max-width: calc(100% - var(--inset) - 44px);
+  left: var(--in);
+  bottom: var(--in);
+  max-width: calc(100% - 2 * var(--in));
+  font-size: var(--tag-size);
   transform-origin: 0 100%;
   transition: transform var(--t-speaker) var(--ease-settle);
 }
 
-/* Without a picture, the tile is set as Home's heading is: the name large beside its bar, at the bottom. */
 .tile[data-camera='off'] .tag {
-  left: calc(var(--inset) + var(--name-in));
-  bottom: var(--name-in);
-  max-width: calc(100% - var(--inset) - 2 * var(--name-in));
-  font-size: clamp(20px, 8.5cqi, 72px);
-}
-
-.tile[data-camera='off'] {
-  --name-in: clamp(14px, 6cqi, 40px);
-}
-
-/* A muted person's bar is hollow: no voice, nothing to fill. */
-.tile[data-muted='true'] .voice {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--bar-rest);
+  font-size: var(--name-size);
 }
 
 /* The one who is talking: their name grows a little, as their bar fills. */
@@ -95,76 +67,85 @@
   transform: scale(var(--speaking-scale));
 }
 
+/* The states and the controls share the top corner, one over the other, so neither moves the other. */
 .corner {
   position: absolute;
   z-index: 1;
-  right: 18px;
-  top: 14px;
-  display: flex;
-  gap: 18px;
-  align-items: baseline;
+  right: var(--in);
+  top: var(--in);
+  display: grid;
+  justify-items: end;
   font-size: 13px;
+  line-height: 1;
 }
 
-.muted {
-  color: var(--dim);
+.tile[data-corner='left'] .corner {
+  right: auto;
+  left: var(--in);
+  justify-items: start;
 }
 
-/* Host controls appear when the tile is pointed at or reached with the keyboard. */
+.states,
 .controls {
+  grid-area: 1 / 1;
   display: flex;
+  align-items: center;
   gap: 16px;
-  opacity: 0;
+  white-space: nowrap;
   transition: opacity var(--t-hover) var(--ease-fade);
 }
 
-.tile:hover .controls,
-.tile:focus-within .controls,
-.controls:has([aria-pressed='true']) {
-  opacity: 1;
+.dim {
+  color: var(--dim);
+}
+
+.controls {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .controls button {
   color: var(--fg);
   border-bottom: 1px solid var(--faint);
-  padding-bottom: 1px;
+  padding-bottom: 2px;
+}
+
+/* Pointed at or reached with the keyboard, or with someone pinned, the controls take the corner. */
+.tile:is(:hover, :focus-within) .controls,
+.controls:has([aria-pressed='true']) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tile:is(:hover, :focus-within) .states:has(+ .controls),
+.states:has(+ .controls [aria-pressed='true']) {
+  opacity: 0;
 }
 
 /* A touch screen has no pointing, so the controls wait for a tap on the tile. */
 @media (hover: none) {
-  .controls {
+  .tile:is(:hover, :focus-within) .controls:not(:has([aria-pressed='true'])) {
+    opacity: 0;
     pointer-events: none;
+  }
+
+  .tile:is(:hover, :focus-within) .states:has(+ .controls) {
+    opacity: 1;
   }
 
   .tile[data-touched='true'] .controls {
     opacity: 1;
     pointer-events: auto;
   }
-}
 
-/* A small tile keeps its name readable and its corner on one line: the host's controls stay in the people
-   list, and the words get shorter. */
-.tile .tag {
-  left: calc(var(--inset) + clamp(10px, 5.5cqi, 22px));
-  bottom: clamp(8px, 5cqi, 20px);
-  max-width: calc(100% - var(--inset) - 2 * clamp(10px, 5.5cqi, 22px));
-  font-size: clamp(14px, 11cqi, 20px);
-}
-
-.tile[data-camera='off'] .tag {
-  left: calc(var(--inset) + var(--name-in));
-  bottom: var(--name-in);
-  max-width: calc(100% - var(--inset) - 2 * var(--name-in));
-}
-
-@container (max-width: 300px) {
-  .corner {
-    right: 10px;
-    top: 8px;
-    gap: 10px;
-    font-size: 12px;
+  .tile[data-touched='true'] .states:has(+ .controls) {
+    opacity: 0;
   }
+}
 
+/* A small tile keeps its corner on one line: the host's controls stay in the people list, and the words
+   get shorter. */
+@container (max-width: 300px) {
   .host,
   .long {
     display: none;

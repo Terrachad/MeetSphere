@@ -39,7 +39,7 @@ test('turning a camera or mic off shows on the other side', async ({ browser }) 
   await guest.getByRole('button', { name: /camera on/i }).click();
   await expect(guestSeenByHost).toHaveAttribute('data-camera', 'off');
   await guest.getByRole('button', { name: /mic on/i }).click();
-  await expect(guestSeenByHost.getByText('Muted')).toBeVisible();
+  await expect(guestSeenByHost.getByRole('img', { name: 'Muted' })).toBeVisible();
 
   await guest.getByRole('button', { name: /camera off/i }).click();
   await expect(guestSeenByHost).toHaveAttribute('data-camera', 'on');
@@ -66,7 +66,7 @@ test('a camera turned off in the lobby stays off for everyone after joining', as
   const guestSeenByHost = tileOf(host, PEOPLE.oneWord);
   await expect(guestSeenByHost).toBeVisible();
   await expect(guestSeenByHost).toHaveAttribute('data-camera', 'off');
-  await expect(guestSeenByHost.getByText('Muted')).toBeVisible();
+  await expect(guestSeenByHost.getByRole('img', { name: 'Muted' })).toBeVisible();
   await expect(guest.getByRole('button', { name: /camera off/i })).toBeVisible();
 
   await host.close();
@@ -109,7 +109,7 @@ test('the host can mute someone, and they are told', async ({ browser }) => {
   await guestTile.hover();
   await guestTile.getByRole('button', { name: 'Mute' }).click();
 
-  await expect(guestTile.getByText('Muted')).toBeVisible();
+  await expect(guestTile.getByRole('img', { name: 'Muted' })).toBeVisible();
   await expect(guest.getByRole('button', { name: /mic off/i })).toBeVisible();
   await expect(guest.getByText('The host muted your mic.')).toBeVisible();
   await guest.getByRole('button', { name: /mic off/i }).click();
@@ -404,8 +404,8 @@ test('hands show the order they went up, and the host can lower every hand and m
 
   await expect(guest.getByRole('button', { name: 'Host' })).toHaveCount(0);
   await host.getByRole('button', { name: 'Mute everyone' }).click();
-  await expect(tileOf(host, PEOPLE.cyrillic).getByText('Muted')).toBeVisible();
-  await expect(tileOf(host, PEOPLE.oneWord).getByText('Muted')).toBeVisible();
+  await expect(tileOf(host, PEOPLE.cyrillic).getByRole('img', { name: 'Muted' })).toBeVisible();
+  await expect(tileOf(host, PEOPLE.oneWord).getByRole('img', { name: 'Muted' })).toBeVisible();
   await expect(guest.getByText('The host muted your mic.')).toBeVisible();
   await expect(host.getByRole('button', { name: /mic on/i })).toBeVisible();
 
@@ -516,7 +516,7 @@ test('pop out floats the call in a small window, whose mic switch works', async 
     (window as Floating).documentPictureInPicture?.window?.document.querySelector<HTMLButtonElement>('button[title^="Mic"]')?.click(),
   );
   await expect(host.getByRole('button', { name: /mic off/i })).toBeVisible();
-  await expect(tileOf(guest, PEOPLE.latin).getByText('Muted')).toBeVisible();
+  await expect(tileOf(guest, PEOPLE.latin).getByRole('img', { name: 'Muted' })).toBeVisible();
 
   if (!(await popOut.isVisible())) await more.click();
   await popOut.click();

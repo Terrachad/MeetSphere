@@ -17,49 +17,48 @@
   }
 }
 
-/* One row that can't overlap: the wordmark's place, the title in the middle while there is room for it
-   there, and the actions at the right. A long title is cut before anything moves onto it. */
+/* The top band, as tall as the wordmark and as far from the top: the wordmark's place, the meeting's name
+   and time in the middle while there is room for them there, the actions at the right. Everything stands
+   on the wordmark's foot, so the band reads as one line. A long title is cut before anything moves onto it. */
 .top {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: var(--room-top);
+  height: calc(var(--edge-top) + var(--wordmark-height));
   display: grid;
   grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto) minmax(max-content, 1fr);
-  column-gap: 28px;
-  align-items: start;
-  padding: 38px var(--edge) 0;
+  column-gap: 24px;
+  align-items: end;
+  padding: var(--edge-top) var(--edge) 0;
 }
 
-/* The meeting's name set the way the wordmark is, two lines of wide capitals as tall as the wordmark, and
-   the time in the call set like Home's clock. */
+/* The meeting's name and time, locked up the way the wordmark is: the name in two lines at the wordmark's
+   cap height and line pitch, the time one figure as tall as both lines. */
 .title {
   grid-column: 2;
   display: flex;
-  gap: 18px;
-  align-items: center;
+  align-items: flex-end;
+  gap: calc(var(--wordmark-height) * 0.47);
   min-width: 0;
   margin: 0;
-  padding-top: 2px;
-  font-size: 14px;
   white-space: nowrap;
 }
 
 .name {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-width: 0;
   font-family: var(--font-display);
   font-stretch: 125%;
   font-weight: 800;
-  font-size: calc(var(--wordmark-height) * 0.5);
-  line-height: 0.92;
-  letter-spacing: -0.005em;
+  font-size: calc(var(--wordmark-height) * var(--mark-cap) / var(--cap));
+  line-height: calc(var(--wordmark-height) * var(--mark-pitch));
   text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
 }
 
 .name span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -69,10 +68,11 @@
   font-family: var(--font-display);
   font-stretch: 125%;
   font-weight: 800;
-  font-size: calc(var(--wordmark-height) * 0.86);
+  font-size: calc(var(--wordmark-height) * var(--mark-letters) / var(--cap));
   line-height: 1;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
+  text-box: trim-both cap alphabetic;
 }
 
 .recordTime {
@@ -81,14 +81,18 @@
 
 .recording {
   flex: none;
+  font-size: 14px;
+  line-height: 1;
   color: var(--fg);
+  text-box: trim-both cap alphabetic;
 }
 
 .actions {
   grid-column: 3;
   justify-self: end;
   display: flex;
-  gap: 30px;
+  align-items: flex-end;
+  gap: 32px;
 }
 
 /* How many are in the call, beside People. */
@@ -96,39 +100,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Wrappers around a control, such as a menu's, take its exact box, so every control lines up by its own. */
+:where(.actions, .toggles) > span,
+:where(.actions, .toggles) > span > span {
+  display: flex;
+  align-items: center;
+}
+
+/* The top band's actions: words standing on the band's foot, with a larger place to press than they show. */
 .copy,
 .view {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 0;
-  font-size: 15px;
+  display: inline-block;
+  margin: -12px 0;
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 1;
   white-space: nowrap;
   color: var(--dim);
+  text-box: trim-both cap alphabetic;
   transition: color var(--t-hover) var(--ease-fade);
+}
+
+.copy svg {
+  margin-right: 8px;
+  vertical-align: -3px;
 }
 
 .copy:hover,
 .view:hover,
 .view[aria-pressed='true'],
 .view[aria-expanded='true'] {
-  color: var(--fg);
-}
-
-.record {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  font-size: 15px;
-  white-space: nowrap;
-  color: var(--dim);
-  transition: color var(--t-hover) var(--ease-fade);
-}
-
-.record:hover,
-.record[aria-pressed='true'],
-.record[aria-expanded='true'] {
   color: var(--fg);
 }
 
@@ -155,7 +156,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 12px 10px;
+  padding: 12px;
 }
 
 .devices label {
@@ -167,13 +168,7 @@
   max-width: 170px;
 }
 
-.unread {
-  margin-left: -2px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg);
-}
-
+/* The stage: between the bands, a stage gap from each, and as wide as the wordmark-to-Copy-link line. */
 .grid {
   position: absolute;
   left: var(--edge);
@@ -182,43 +177,36 @@
   bottom: var(--room-bottom);
 }
 
-/* The chat or the people list sits at the right; the tiles make room for it. */
+/* The chat or the people list is a column at the right, a column gap and a hairline away. */
 .room[data-panel='true'] .grid {
-  right: calc(var(--chat-width) + var(--edge) + 24px);
+  right: calc(var(--edge) + var(--chat-width) + var(--column-gap));
 }
 
 .seat {
   position: absolute;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--tile);
 }
 
-/* Everyone who doesn't fit, counted on one tile; it opens the people list. */
+/* Everyone who doesn't fit, counted on one tile, set as a name is: the count large at its foot, who they
+   are above it. It opens the people list. */
 .overflow {
-  container-type: size;
   position: absolute;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 6px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: calc(var(--in) / 2);
+  padding: var(--in);
+  border-radius: var(--radius);
   background: var(--tile);
   color: var(--fg);
+  text-align: left;
   transition:
     left var(--t-reseat) var(--ease-settle),
     top var(--t-reseat) var(--ease-settle),
     width var(--t-reseat) var(--ease-settle),
     height var(--t-reseat) var(--ease-settle);
-}
-
-.overflowCount {
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(22px, 14cqi, 44px);
-  line-height: 1;
 }
 
 .overflowNames {
@@ -231,30 +219,31 @@
   transition: color var(--t-hover) var(--ease-fade);
 }
 
+.overflowCount {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: var(--name-size);
+  line-height: 0.9;
+}
+
 .overflow:hover .overflowNames,
 .overflow[aria-expanded='true'] .overflowNames {
   color: var(--fg);
 }
 
-.alone {
+/* What the room says to you, inside the top of your tile at its inset, over your picture's shade. */
+.note {
   position: fixed;
   z-index: var(--z-mark);
   margin: 0;
   font-size: 14px;
-  color: var(--dim);
+  line-height: 1.3;
+  color: var(--fg);
   pointer-events: none;
 }
 
-/* Inside the top of your tile when there is no room under it: a quiet note over the picture. */
-.alone[data-inside='true'] {
-  padding: 8px 14px 7px;
-  border-bottom-right-radius: 6px;
-  background: #000;
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.alone:empty {
+.note:empty {
   display: none;
 }
 
@@ -262,7 +251,7 @@
 .mover {
   position: fixed;
   z-index: calc(var(--z-mark) + 1);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: grab;
   touch-action: none;
 }
@@ -276,42 +265,73 @@ div.layoutPanel {
   width: 320px;
 }
 
-/* One row too: the call's own controls in the middle, Leave at the right, never on top of each other. */
+/* The controls' band, mirroring the top one: the call's own controls in the middle, Leave at the right, never
+   on top of each other. Leave's line sits where Home's join line does, and every control's word stands on
+   the same baseline as Leave's. */
 .controls {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--controls-height);
+  height: calc(var(--edge-bottom) + var(--controls-band));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   column-gap: 24px;
-  align-items: center;
-  padding: 0 var(--edge);
+  align-items: end;
+  align-content: end;
+  padding: 0 var(--edge) var(--edge-bottom);
 }
 
+/* Every control is a box of one height with its mark and word centred in it, so their words share a line. */
 .toggles {
   grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 40px;
+  gap: 32px;
+  height: var(--control-height);
 }
 
 /* A laptop's width holds every control, the board's and a running recording's included, with Leave clear. */
 @media (min-width: 1280px) and (max-width: 1400px) {
   .toggles {
-    gap: 28px;
+    gap: 24px;
   }
 }
 
+.record {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--control-height);
+  padding: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.record:hover,
+.record[aria-pressed='true'],
+.record[aria-expanded='true'] {
+  color: var(--fg);
+}
+
+.unread {
+  margin-left: -2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+/* Leave is written on a line, as Home's join field is. */
 .leave {
   grid-column: 3;
   justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
-  font-size: 15px;
+  height: var(--control-height);
+  font-size: 14px;
   white-space: nowrap;
   border-bottom: 1px solid var(--fg);
 }
@@ -320,11 +340,11 @@ div.layoutPanel {
    still hear. */
 @media (max-width: 1279px), (max-height: 520px) {
   .toggles {
-    gap: 6px;
+    gap: 8px;
   }
 
   .record {
-    padding: 12px;
+    padding: 0 12px;
   }
 
   .recordLabel {
@@ -338,7 +358,7 @@ div.layoutPanel {
 
 /* A tablet, or a phone on its side: the bar keeps the call's own controls, and More takes the rest. */
 @media (max-width: 1023px), (max-height: 520px) {
-  .wide,
+  .toggles > .wide,
   .actions {
     display: none;
   }
@@ -348,59 +368,38 @@ div.layoutPanel {
   }
 }
 
-@media (max-height: 520px) {
-  .top {
-    padding-top: 14px;
-  }
-
-  .title {
-    padding-top: 2px;
-  }
-}
-
+/* On a phone the wordmark and the meeting stand at the two ends of the top band, and the controls share
+   the foot's width in equal columns, each a mark over its name, Leave the last of them. */
 @media (max-width: 640px) {
   .top {
     grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto);
-    padding-top: 20px;
-  }
-
-  .title {
-    padding-top: 0;
-  }
-
-  .grid,
-  .room[data-panel='true'] .grid {
-    left: 6px;
-    right: 6px;
+    column-gap: 16px;
   }
 
   .controls {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: end;
+    column-gap: 0;
   }
 
-  .toggles {
-    grid-column: 1;
-    gap: 4px;
+  /* Every control's wrapper steps aside, so the controls themselves are the band's columns. */
+  .toggles,
+  .toggles > span:not(.wide),
+  .toggles > span > span {
+    display: contents;
   }
 
-  /* On a phone each control is a mark over its name, the way a phone's own controls are, and they share
-     the bar's width; Leave keeps its word and its line. */
-  .controls {
-    padding: 0 14px 0 4px;
-    column-gap: 6px;
-  }
-
-  .toggles {
-    justify-content: space-between;
-    gap: 0;
-  }
-
-  .record {
+  .record,
+  .leave {
     position: relative;
     flex-direction: column;
+    justify-content: flex-end;
     gap: 6px;
-    min-width: 52px;
-    padding: 8px 4px 6px;
+    min-width: 0;
+    height: var(--controls-band);
+    padding: 0;
     font-size: 11px;
   }
 
@@ -414,21 +413,22 @@ div.layoutPanel {
 
   .unread {
     position: absolute;
-    top: 2px;
-    right: 8px;
+    top: 0;
+    left: calc(50% + 12px);
     margin: 0;
     font-size: 11px;
   }
 
   .leave {
-    grid-column: 2;
-    gap: 8px;
-    padding: 8px 0;
+    grid-column: auto;
+    justify-self: stretch;
+    border-bottom: 0;
+    color: var(--fg);
   }
-}
 
-@media (max-width: 640px) and (max-height: 520px) {
-  .top {
-    padding-top: 14px;
+  .leaveLabel {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 }

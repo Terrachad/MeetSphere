@@ -13,8 +13,8 @@ type NameTagProps = {
   voiceRef?: Ref<HTMLElement>;
   /** Leaves a point-sized gap after the first line, where the live point lands. */
   withLanding?: boolean;
-  /** Without its own bar, when the frame around the name carries the voice instead, as a call's tiles do. */
-  bar?: boolean;
+  /** No voice to fill the bar with: it is drawn hollow. */
+  muted?: boolean;
 };
 
 /** A name set like the wordmark: two lines of wide capitals with the bar on the left. */
@@ -26,7 +26,7 @@ export function NameTag({
   className,
   voiceRef,
   withLanding = false,
-  bar = true,
+  muted = false,
 }: NameTagProps) {
   const [first, second] = lines ?? splitName(name);
   // On a phone the largest size shrinks to fit its longest line, rather than run off the screen.
@@ -35,8 +35,9 @@ export function NameTag({
     <Tag
       className={[styles.tag, styles[size], className].filter(Boolean).join(' ')}
       style={{ '--longest': longest } as CSSProperties}
+      data-muted={muted || undefined}
     >
-      {bar && <i ref={voiceRef} className={styles.bar} aria-hidden="true" />}
+      <i ref={voiceRef} className={styles.bar} aria-hidden="true" />
       <span className={styles.lines}>
         <span className={styles.line}>
           <span className={styles.text}>{first}</span>

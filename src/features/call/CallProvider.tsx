@@ -8,6 +8,7 @@ import type { Viewer } from '@/server/session';
 import { WORDMARK } from '@/components/wordmark-geometry';
 import { EASE, POINT_LIFT, TIMING, type Point } from './motion';
 import { flyAlongArc } from './point-flight';
+import { tileVars } from './tile-scale';
 import { loadLiveKit, useCallRoom, type CallRoom } from './useCallRoom';
 import { useLocalMedia, type CameraIssue, type LocalMedia } from './useLocalMedia';
 import { useVoiceLevel } from './useVoiceLevel';
@@ -75,6 +76,10 @@ const boxStyle = (box: Box, radius: number) => ({
   borderRadius: `${radius}px`,
 });
 const TILE_RADIUS = 6;
+/** Your frame's name and inset, stepped for the seat it is on, as everyone's tile is. */
+const setTileVars = (element: HTMLElement, box: Box) => {
+  for (const [name, value] of Object.entries(tileVars(box))) element.style.setProperty(name, value);
+};
 
 export function CallProvider({ viewer, children }: { viewer: Viewer | null; children: ReactNode }) {
   const router = useRouter();
@@ -183,6 +188,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       const copy = stage.cloneNode(true) as HTMLDivElement;
       copy.querySelector('video')?.remove();
       Object.assign(copy.style, boxStyle(box, TILE_RADIUS), { visibility: 'hidden', clipPath: 'none', transform: 'none' });
+      setTileVars(copy, box);
       copy.dataset.phase = 'room';
       stage.parentElement.appendChild(copy);
       const spot = copy.querySelector('[data-landing]')?.getBoundingClientRect();
@@ -314,6 +320,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       if (stage) {
         stage.getAnimations().forEach((animation) => animation.cancel());
         stage.style.clipPath = 'none';
+        setTileVars(stage, target);
         stage
           .animate([boxStyle(fullScreen(), 0), boxStyle(target, TILE_RADIUS)], {
             duration: ms(TIMING.joinFrame),
@@ -387,6 +394,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     const from = stage.getBoundingClientRect();
     if (Math.abs(from.left - box.x) < 1 && Math.abs(from.width - box.width) < 1 && Math.abs(from.top - box.y) < 1) return;
     stage.getAnimations().forEach((animation) => animation.cancel());
+    setTileVars(stage, box);
     stage
       .animate([boxStyle({ x: from.left, y: from.top, width: from.width, height: from.height }, TILE_RADIUS), boxStyle(box, TILE_RADIUS)], {
         duration: ms(TIMING.reseat),
@@ -416,6 +424,7 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       if (!seat || !stage) return;
       const box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };
       Object.assign(stage.style, boxStyle(box, TILE_RADIUS));
+      setTileVars(stage, box);
       seatPoint();
       placePoint(live.current ? landingFor(box) : { x: 0, y: 0 });
     };
@@ -539,14 +548,10 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         className={styles.stage}
         data-phase={phase}
         data-camera={media.camOn ? 'on' : 'off'}
-        data-muted={!media.micOn}
         aria-hidden="true"
       >
-        <i ref={bindVoice} className={styles.voice} aria-hidden="true" />
-        <div className={styles.picture}>
-          <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
-        </div>
-        <NameTag lines={yourNameLines} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
+        <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
+        <NameTag lines={yourNameLines} className={styles.tag} voiceRef={bindVoice} muted={!media.micOn} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />
     </CallContext.Provider>

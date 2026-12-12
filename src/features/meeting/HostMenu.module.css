@@ -29,7 +29,7 @@
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   animation: open var(--t-hover) var(--ease-settle) both;
 }
 
@@ -91,7 +91,8 @@
     bottom: 0;
     width: auto;
     max-height: 84dvh;
-    padding: 14px 10px calc(14px + env(safe-area-inset-bottom));
+    /* Its words start on the room's edge line: the rows carry their own inset. */
+    padding: 14px calc(var(--edge) - 12px) calc(14px + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: 0;
     background: #000;

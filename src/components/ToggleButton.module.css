@@ -2,8 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
-  font-size: 15px;
+  height: var(--control-height);
+  padding: 0;
+  font-size: 14px;
   color: var(--fg);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -32,17 +33,20 @@
   }
 
   .compact {
-    padding: 12px;
+    padding: 0 12px;
   }
 }
 
-/* On a phone, the call's controls are a mark over a name; the mark already says on or off. */
+/* On a phone, the call's controls are a mark over a name, each a column of the controls' band; the mark
+   already says on or off. */
 @media (max-width: 640px) {
   .compact {
     flex-direction: column;
+    justify-content: flex-end;
     gap: 6px;
-    min-width: 52px;
-    padding: 8px 4px 6px;
+    min-width: 0;
+    height: var(--controls-band);
+    padding: 0;
     font-size: 11px;
   }
 

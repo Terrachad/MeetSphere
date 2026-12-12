@@ -42,14 +42,29 @@
   /* Matches REACTION_SHOWN_MS in src/lib/reactions.ts. */
   --t-reaction: 1800ms;
 
+  /* Home's margins: the wordmark 40 from the top, the join line and the clock 56 from the foot. */
   --edge: 48px;
-  --chat-width: 360px;
   --edge-top: 40px;
+  --edge-bottom: 56px;
   --wordmark-height: 34px;
-  /* The call's top bar and its controls; the room's tiles and panels sit between them. */
-  --room-top: 104px;
-  --room-bottom: 120px;
-  --controls-height: 104px;
+  --chat-width: 360px;
+  /* The call, from the top: the wordmark's band, a stage gap, the people, a stage gap, the controls' band,
+     whose line sits where Home's join line does. Tiles are a gutter apart; the chat or the people list is a
+     column a column gap away, with a hairline between. */
+  --stage-gap: 32px;
+  --gutter: 8px;
+  --column-gap: 24px;
+  --controls-band: var(--wordmark-height);
+  --control-height: 36px;
+  --room-top: calc(var(--edge-top) + var(--wordmark-height) + var(--stage-gap));
+  --room-bottom: calc(var(--edge-bottom) + var(--controls-band) + var(--stage-gap));
+  --radius: 6px;
+  /* The wordmark's type, as shares of its height (public/brand/wordmark.png): each line's capitals, from one
+     line's foot to the next, and both lines together. --cap is Archivo's cap height as a share of its size. */
+  --mark-cap: 0.427;
+  --mark-pitch: 0.521;
+  --mark-letters: 0.949;
+  --cap: 0.7;
 
   --z-home: 5;
   --z-room: 10;
@@ -121,33 +136,34 @@ button {
     --edge: 20px;
     --edge-top: 22px;
     --wordmark-height: 28px;
-    --room-top: 76px;
-    --room-bottom: 112px;
   }
 }
 
-/* In a call on a phone held upright the bars are thinner than other pages' margins, and the wordmark
-   smaller, so the people get the screen. */
+/* A call on a phone held upright gives the people the screen: one 12px margin everywhere, the wordmark
+   smaller, tiles a hair apart, and controls set as a mark over a name. */
 @media (max-width: 640px) {
   :root:has([data-room]) {
-    --edge-top: 19px;
+    --edge: 12px;
+    --edge-top: 14px;
+    --edge-bottom: 10px;
     --wordmark-height: 22px;
-    --room-top: 60px;
-    --room-bottom: 94px;
-    --controls-height: 90px;
+    --stage-gap: 12px;
+    --gutter: 4px;
+    --column-gap: 0px;
+    --controls-band: 48px;
   }
 }
 
-/* In a call on a phone on its side, or any short window, the bars get thin, so the people get the height.
-   Only the call: every other page keeps its own sizes. */
+/* A call on a phone on its side, or any short window: thin bands, so the people get the height. */
 @media (max-height: 520px) {
   :root:has([data-room]) {
-    --edge: 24px;
-    --edge-top: 14px;
-    --wordmark-height: 24px;
-    --room-top: 54px;
-    --room-bottom: 64px;
-    --controls-height: 64px;
+    --edge: 16px;
+    --edge-top: 12px;
+    --edge-bottom: 12px;
+    --wordmark-height: 22px;
+    --stage-gap: 8px;
+    --gutter: 4px;
+    --controls-band: var(--control-height);
   }
 }
 
