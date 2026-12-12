@@ -505,7 +505,11 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
           <span className={styles.name}>{meeting.title.filter(Boolean).join(' ')}</span>
           {joinedAt && <Elapsed since={joinedAt} />}
           {recorder.recording && <span className={styles.recording}>Recording</span>}
-          {!recorder.recording && call.recordingBy && <span className={styles.recording}>{call.recordingBy} is recording</span>}
+          {!recorder.recording && call.recordingBy && (
+            <span className={styles.recording}>
+              <span className={styles.recorder}>{call.recordingBy} is </span>recording
+            </span>
+          )}
         </p>
       </header>
 

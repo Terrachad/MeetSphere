@@ -154,8 +154,9 @@ button {
   }
 }
 
-/* A call on a phone on its side, or any short window: thin bands, so the people get the height. */
-@media (max-height: 520px) {
+/* A call on a phone on its side, or any short window: thin bands, so the people get the height. A phone held
+   upright with its keyboard up is short too, but keeps its own bands, so the wordmark stays put as you type. */
+@media (max-height: 520px) and (min-width: 641px) {
   :root:has([data-room]) {
     --edge: 20px;
     --edge-top: 12px;

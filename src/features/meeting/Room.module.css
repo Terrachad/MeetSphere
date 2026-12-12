@@ -87,6 +87,17 @@
   flex: none;
 }
 
+/* A phone's band has room for the word, not for who is recording: they are in the people list. */
+@media (max-width: 640px) {
+  .recorder {
+    display: none;
+  }
+
+  .recording::first-letter {
+    text-transform: uppercase;
+  }
+}
+
 /* How many are in the call, beside People. */
 .count {
   font-variant-numeric: tabular-nums;
