@@ -75,6 +75,18 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* Where text can't be trimmed to its capitals, the name and the time are pulled down by what the trim would
+   take, measured in Chrome, so they still stand on the wordmark's foot. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .name {
+    margin-bottom: -0.07em;
+  }
+
+  .elapsed {
+    margin-bottom: -0.26em;
+  }
+}
+
 .recordTime {
   font-variant-numeric: tabular-nums;
 }
@@ -232,15 +244,29 @@
   color: var(--fg);
 }
 
-/* What the room says to you, inside the top of your tile at its inset, over your picture's shade. */
+/* What the room says to you: a tab cut into the top corner of your tile, the way a shared screen's label is
+   cut into its foot, so it reads over any picture. */
 .note {
   position: fixed;
   z-index: var(--z-mark);
   margin: 0;
-  font-size: 14px;
+  padding: var(--tab-padding);
+  border-bottom-right-radius: var(--radius);
+  background: #000;
+  font-size: 13px;
   line-height: 1.3;
   color: var(--fg);
   pointer-events: none;
+}
+
+/* Off a floating tile it hangs from the edge that faces the room, on one line. */
+.note[data-hang] {
+  white-space: nowrap;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.note[data-hang='above'] {
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .note:empty {

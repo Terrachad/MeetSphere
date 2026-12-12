@@ -24,7 +24,7 @@ import { useCall } from '@/features/call/CallProvider';
 import { arrangeRoom, autoPick, upright, type AutoPick, type BigFrame, type Corner } from '@/features/call/room-layout';
 import { shownPeople } from '@/features/call/shown-people';
 import type { Rect } from '@/features/call/tile-layout';
-import { tileScale, tileVars } from '@/features/call/tile-scale';
+import { tileVars } from '@/features/call/tile-scale';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
@@ -595,18 +595,28 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
         ))}
       </div>
 
-      {/* What the room says to you sits inside the top of your tile, at its inset, over your own frame, which
-          covers the room. */}
+      {/* What the room says to you is a tab cut into the top corner of your tile, as a shared screen's label
+          is cut into its foot. Your floating tile is too small to hold it, so there it hangs off the tile's
+          edge that faces the room. It is drawn over your own frame, which covers the room. */}
       {mine &&
         mounted &&
         createPortal(
           <p
             className={styles.note}
-            style={{
-              top: origin.y + mine.y + tileScale(mine).inset,
-              left: origin.x + mine.x + tileScale(mine).inset,
-              maxWidth: mine.width - 2 * tileScale(mine).inset,
-            }}
+            data-hang={floating ? (choice.corner.startsWith('top') ? 'below' : 'above') : undefined}
+            data-side={floating && choice.corner.endsWith('right') ? 'right' : 'left'}
+            style={
+              floating
+                ? {
+                    ...(choice.corner.startsWith('top')
+                      ? { top: origin.y + mine.y + mine.height }
+                      : { bottom: window.innerHeight - (origin.y + mine.y) }),
+                    ...(choice.corner.endsWith('right')
+                      ? { right: window.innerWidth - (origin.x + mine.x + mine.width) }
+                      : { left: origin.x + mine.x }),
+                  }
+                : { top: origin.y + mine.y, left: origin.x + mine.x, maxWidth: mine.width }
+            }
             role="status"
           >
             {status}

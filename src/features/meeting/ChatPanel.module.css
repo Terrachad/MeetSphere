@@ -20,9 +20,10 @@
   }
 }
 
+/* The column's name stands with its capitals on the stage's top line. */
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 0 0 16px;
 }

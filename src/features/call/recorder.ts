@@ -1,4 +1,5 @@
 import { layoutTiles, layoutWithSpotlight, type Rect } from './tile-layout';
+import { tileScale } from './tile-scale';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -53,21 +54,21 @@ function drawVideo(context: CanvasRenderingContext2D, video: HTMLVideoElement, r
   context.drawImage(video, rect.x + (rect.width - width) / 2, rect.y + (rect.height - height) / 2, width, height);
 }
 
-/** The name tag as it looks in the room: the bar, two lines of wide capitals, and the live point. */
-function drawNameTag(context: CanvasRenderingContext2D, rect: Rect, tile: TileScene, centred: boolean) {
-  const size = Math.round(Math.min(centred ? 44 : 22, rect.width / 14));
+/** The name tag as it looks in the room: the bar, two lines of wide capitals and the live point, at the
+ *  tile's inset from its foot, large without a picture, as each tile steps it. */
+function drawNameTag(context: CanvasRenderingContext2D, rect: Rect, tile: TileScene, picture: boolean) {
+  const scale = tileScale(rect);
+  const size = picture ? scale.tag : scale.name;
   context.font = `800 ${size}px Archivo, "Roboto Flex", sans-serif`;
   context.fontStretch = 'expanded';
   context.textBaseline = 'alphabetic';
   const [first, second] = tile.nameLines.map((line) => line.toUpperCase()) as [string, string];
   const lineHeight = size * 0.9;
-  const textWidth = Math.max(context.measureText(first).width, second ? context.measureText(second).width : 0);
   const height = second ? lineHeight * 2 : lineHeight;
   const barWidth = size * 0.3;
   const gap = size * 0.42;
-  const inset = Math.max(14, size * 0.8);
-  const left = centred ? rect.x + (rect.width - (barWidth + gap + textWidth)) / 2 : rect.x + inset;
-  const top = centred ? rect.y + (rect.height - height) / 2 : rect.y + rect.height - inset - height;
+  const left = rect.x + scale.inset;
+  const top = rect.y + rect.height - scale.inset - height;
 
   context.fillStyle = '#f2f1ee';
   context.beginPath();
@@ -94,7 +95,7 @@ function drawTile(context: CanvasRenderingContext2D, rect: Rect, tile: TileScene
   context.fillRect(rect.x, rect.y, rect.width, rect.height);
   const picture = tile.cameraOn && hasPicture(tile.video);
   if (picture) drawVideo(context, tile.video!, rect, 'cover');
-  drawNameTag(context, rect, tile, !picture);
+  drawNameTag(context, rect, tile, picture);
   context.restore();
 }
 

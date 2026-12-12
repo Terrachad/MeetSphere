@@ -59,6 +59,8 @@
   --room-top: calc(var(--edge-top) + var(--wordmark-height) + var(--stage-gap));
   --room-bottom: calc(var(--edge-bottom) + var(--controls-band) + var(--stage-gap));
   --radius: 6px;
+  /* A label cut into a frame's corner: your status, whose screen or board it is, full screen. */
+  --tab-padding: 8px 14px 7px;
   /* The wordmark's type, as shares of its height (public/brand/wordmark.png): each line's capitals, from one
      line's foot to the next, and both lines together. --cap is Archivo's cap height as a share of its size. */
   --mark-cap: 0.427;
