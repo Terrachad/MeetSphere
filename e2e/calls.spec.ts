@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { LANDING, meetingCodeFrom, pointDistanceTo, signUp, stage, startAndJoin } from './helpers';
+import { LANDING, meetingCodeFrom, pointDistanceTo, roomProblems, signUp, stage, startAndJoin } from './helpers';
 
 const tileOf = (page: Page, name: string) => page.locator(`[data-person="${name}"]`);
 
@@ -199,6 +199,14 @@ test('a shared screen takes the main space for everyone, and stopping gives it b
   await expect(guest.getByText('Your screen')).toBeVisible();
   await expect(host.getByText(`${PEOPLE.cyrillic}’s screen`)).toBeVisible();
   await expect.poll(() => pointDistanceTo(host, LANDING)).toBeLessThan(1.5);
+
+  // The screen can go full screen on its own, to read small text, and come back.
+  const screen = host.getByRole('figure');
+  await screen.hover();
+  await screen.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(() => host.evaluate(() => document.fullscreenElement?.tagName)).toBe('FIGURE');
+  await screen.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect.poll(() => host.evaluate(() => document.fullscreenElement)).toBeNull();
 
   await guest.getByRole('button', { name: 'Stop sharing' }).click();
   await expect(host.getByText(`${PEOPLE.cyrillic}’s screen`)).toHaveCount(0);
@@ -493,6 +501,8 @@ type Floating = Window & { documentPictureInPicture?: { window: Window | null } 
 test('pop out floats the call in a small window, whose mic switch works', async ({ browser }) => {
   const { host, guest } = await hostAndGuest(browser);
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+  const more = host.getByRole('button', { name: 'More' });
+  await more.click();
   const popOut = host.getByRole('button', { name: 'Pop out' });
   test.skip((await popOut.count()) === 0, 'This browser has no picture-in-picture for pages');
 
@@ -507,6 +517,7 @@ test('pop out floats the call in a small window, whose mic switch works', async 
   await expect(host.getByRole('button', { name: /mic off/i })).toBeVisible();
   await expect(tileOf(guest, PEOPLE.latin).getByText('Muted')).toBeVisible();
 
+  if (!(await popOut.isVisible())) await more.click();
   await popOut.click();
   await expect(popOut).toHaveAttribute('aria-pressed', 'false');
 
@@ -576,6 +587,33 @@ test('on a phone the host’s bar fits the screen, with recording and host contr
   await host.getByRole('button', { name: 'End meeting for everyone' }).click();
   await host.getByRole('button', { name: 'Click again to end it for everyone' }).click();
   await expect(guest.getByText('The host ended the meeting.')).toBeVisible();
+
+  await host.close();
+  await guest.close();
+});
+
+test('the room’s bars never overlap, from a phone on its side to a wide screen, and full screen comes and goes', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
+
+  for (const [width, height] of [[1891, 884], [1280, 720], [1024, 768], [768, 1024], [844, 390], [390, 844]] as const) {
+    await host.setViewportSize({ width, height });
+    await expect.poll(() => roomProblems(host), { message: `${width}x${height}` }).toEqual([]);
+    // The point stays on your name, the wordmark it came from smaller or not.
+    await expect.poll(() => pointDistanceTo(host, LANDING), { message: `${width}x${height}` }).toBeLessThan(1.5);
+  }
+
+  await host.setViewportSize({ width: 1891, height: 884 });
+  await host.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(() => host.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+  await expect(host.getByRole('button', { name: 'Full screen' })).toHaveAttribute('aria-pressed', 'true');
+  await host.keyboard.press('f');
+  await expect.poll(() => host.evaluate(() => document.fullscreenElement)).toBeNull();
+
+  // F is a letter like any other while you type in the chat.
+  await host.getByRole('button', { name: /^chat/i }).click();
+  await host.getByPlaceholder('Message everyone').fill('f');
+  await expect.poll(() => host.evaluate(() => document.fullscreenElement)).toBeNull();
 
   await host.close();
   await guest.close();
