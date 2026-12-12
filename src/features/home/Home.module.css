@@ -185,8 +185,20 @@
   font-size: var(--chrome-text);
 }
 
+/* Each word trimmed to its capitals, so centring it centres what you see, as in the call's band, with a larger
+   place to press than it shows. */
+.account a,
+.account button,
+.name {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
 .account a,
 .account button {
+  margin: -12px 0;
+  padding: 12px 0;
   color: var(--dim);
   text-decoration: none;
   transition: color var(--t-hover) var(--ease-fade);
@@ -197,9 +209,10 @@
   color: var(--fg);
 }
 
+/* The hairline before your name is as tall as a line of the links' text. */
 .name {
   color: var(--fg);
-  padding-left: var(--chrome-gap);
+  padding: 0.35em 0 0.35em var(--chrome-gap);
   border-left: 1px solid var(--line);
 }
 
