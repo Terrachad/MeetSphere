@@ -5,7 +5,6 @@ import type { Rect } from '@/features/call/tile-layout';
 import { getBoardPass } from '@/server/meeting-actions';
 import { useFullScreenOf } from './useFullScreen';
 import styles from './BoardFrame.module.css';
-import screen from './ScreenTile.module.css';
 
 /** How often everyone's voice level goes to the board, for the bars on their pointers. */
 const VOICES_EVERY_MS = 100;
@@ -64,26 +63,26 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
   }, [origin, code]);
 
   return (
-    // A tap lands in the board, never on its frame, so on a touch screen the full screen tab always shows.
-    <figure
-      ref={box}
-      className={styles.board}
-      data-touched="true"
-      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
-    >
-      <iframe
-        ref={frame}
-        className={styles.frame}
-        src={`${origin}/call-board`}
-        title={label}
-        allow="clipboard-read; clipboard-write; fullscreen"
-      />
-      <figcaption className={styles.label}>{label}</figcaption>
-      {full.supported && (
-        <button type="button" className={screen.full} aria-pressed={full.on} onClick={full.toggle}>
-          {full.on ? 'Exit full screen' : 'Full screen'}
-        </button>
-      )}
+    // Whose board it is and its full screen sit in a line above it, never on it: every corner of the frame
+    // is xDocs' to use.
+    <figure ref={box} className={styles.board} style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+      <figcaption className={styles.head}>
+        <span className={styles.label}>{label}</span>
+        {full.supported && (
+          <button type="button" className={styles.full} aria-pressed={full.on} onClick={full.toggle}>
+            {full.on ? 'Exit full screen' : 'Full screen'}
+          </button>
+        )}
+      </figcaption>
+      <div className={styles.surface}>
+        <iframe
+          ref={frame}
+          className={styles.frame}
+          src={`${origin}/call-board`}
+          title={label}
+          allow="clipboard-read; clipboard-write; fullscreen"
+        />
+      </div>
     </figure>
   );
 }

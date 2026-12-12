@@ -1,11 +1,11 @@
-/* Framed like a shared screen: the board's own page fills it, and whose it is sits in the corner. */
+/* The board is a tile of the room: whose it is and its full screen head it like the chat's head, outside
+   the frame, and the frame is a tile's surface with an edge, so every corner inside is xDocs' own. */
 .board {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: #000;
-  box-shadow: inset 0 0 0 1px var(--line);
   animation: open var(--t-lobby-in) var(--ease-settle) both;
 }
 
@@ -16,6 +16,63 @@
   }
 }
 
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--chrome-gap);
+  font-size: var(--chrome-text);
+}
+
+.label,
+.full {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+.label {
+  min-width: 0;
+  padding-block: 0.3em;
+  margin-block: -0.3em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A bigger target than its capitals, reaching into the gaps above and below, never onto the board. */
+.full {
+  flex: none;
+  margin: -8px 0;
+  padding: 8px 0;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.full:hover,
+.full[aria-pressed='true'] {
+  color: var(--fg);
+}
+
+.surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--tile);
+}
+
+/* The edge is drawn over the board's page, which would cover an edge drawn under it. */
+.surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+
 .frame {
   position: absolute;
   inset: 0;
@@ -24,18 +81,7 @@
   border: 0;
 }
 
-.label {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  padding: var(--tab-padding);
-  border-top-right-radius: var(--radius);
-  background: #000;
-  font-size: 13px;
-  pointer-events: none;
-}
-
 .board:fullscreen {
-  border-radius: 0;
-  box-shadow: none;
+  padding: 16px;
+  background: #000;
 }
