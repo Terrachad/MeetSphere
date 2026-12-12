@@ -85,7 +85,19 @@
 
 @media (max-width: 640px) {
   .toggle {
-    padding: 14px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 52px;
+    padding: 8px 4px 6px;
+    font-size: 11px;
+  }
+
+  .label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 
   /* Pinned to the screen's edges above the controls, so it never runs off a narrow screen. */

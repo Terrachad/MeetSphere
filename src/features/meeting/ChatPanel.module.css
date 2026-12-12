@@ -154,8 +154,8 @@
 /* On a phone the chat opens over the room, between its header and its controls. */
 @media (max-width: 640px) {
   .panel {
-    left: 12px;
-    right: 12px;
+    left: 6px;
+    right: 6px;
     width: auto;
   }
 }

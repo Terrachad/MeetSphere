@@ -55,7 +55,12 @@
 
 @media (hover: none) {
   .full {
+    pointer-events: none;
+  }
+
+  figure[data-touched='true'] > .full {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 

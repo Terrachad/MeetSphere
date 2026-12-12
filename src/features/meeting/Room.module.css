@@ -215,10 +215,43 @@
 }
 
 .alone {
-  position: absolute;
+  position: fixed;
+  z-index: var(--z-mark);
   margin: 0;
   font-size: 14px;
   color: var(--dim);
+  pointer-events: none;
+}
+
+/* Inside the top of your tile when there is no room under it: a quiet note over the picture. */
+.alone[data-inside='true'] {
+  padding: 5px 10px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.62);
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.alone:empty {
+  display: none;
+}
+
+/* Over your floating tile, so it can be picked up and dropped in another corner. */
+.mover {
+  position: fixed;
+  z-index: calc(var(--z-mark) + 1);
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mover:active {
+  cursor: grabbing;
+}
+
+/* The Layout menu draws each layout, so it is wider than a list. */
+div.layoutPanel {
+  width: 320px;
 }
 
 /* One row too: the call's own controls in the middle, Leave at the right, never on top of each other. */
@@ -306,7 +339,7 @@
 @media (max-width: 640px) {
   .top {
     grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto);
-    padding-top: 26px;
+    padding-top: 20px;
   }
 
   .title {
@@ -315,8 +348,8 @@
 
   .grid,
   .room[data-panel='true'] .grid {
-    left: 12px;
-    right: 12px;
+    left: 6px;
+    right: 6px;
   }
 
   .controls {
@@ -328,23 +361,47 @@
     gap: 4px;
   }
 
-  .record {
-    padding: 14px;
+  /* On a phone each control is a mark over its name, the way a phone's own controls are, and they share
+     the bar's width; Leave keeps its word and its line. */
+  .controls {
+    padding: 0 14px 0 4px;
+    column-gap: 6px;
   }
 
-  /* Leave keeps its name for screen readers; on a phone its mark is enough to see. */
+  .toggles {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .record {
+    position: relative;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 52px;
+    padding: 8px 4px 6px;
+    font-size: 11px;
+  }
+
+  .recordLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .unread {
+    position: absolute;
+    top: 2px;
+    right: 8px;
+    margin: 0;
+    font-size: 11px;
+  }
+
   .leave {
     grid-column: 2;
-    padding: 14px;
-    border-bottom: 0;
-  }
-
-  .leaveLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    gap: 8px;
+    padding: 8px 0;
   }
 }
 

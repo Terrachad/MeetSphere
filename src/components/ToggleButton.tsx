@@ -25,7 +25,7 @@ export function ToggleButton({ on, label, iconOn, iconOff, onToggle, disabled, s
     >
       {on ? iconOn : iconOff}
       <span className={styles.label}>
-        {label} {on ? 'on' : 'off'}
+        {label} <span className={styles.state}>{on ? 'on' : 'off'}</span>
       </span>
     </button>
   );

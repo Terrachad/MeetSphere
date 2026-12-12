@@ -93,9 +93,15 @@
   padding-bottom: 1px;
 }
 
+/* A touch screen has no pointing, so the controls wait for a tap on the tile. */
 @media (hover: none) {
   .controls {
+    pointer-events: none;
+  }
+
+  .tile[data-touched='true'] .controls {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 

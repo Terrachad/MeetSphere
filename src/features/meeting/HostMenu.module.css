@@ -82,14 +82,41 @@
   color: var(--dim);
 }
 
-/* On a phone the menu opens above the call's controls, across the screen. */
+/* On a phone the menu is a sheet from the bottom edge, over the controls, and the room dims behind it. */
 @media (max-width: 640px) {
   .menu {
-    left: 12px;
-    right: 12px;
+    left: 0;
+    right: 0;
     top: auto;
-    bottom: var(--room-bottom);
+    bottom: 0;
     width: auto;
-    max-height: calc(100dvh - var(--room-bottom) - var(--room-top));
+    max-height: 84dvh;
+    padding: 6px 10px calc(14px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+    animation: rise var(--t-hover) var(--ease-settle) both;
+  }
+
+  .menu::before {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 4px 0 10px;
+    border-radius: 2px;
+    background: var(--faint);
+  }
+
+  .menu button {
+    padding: 13px 12px;
+    font-size: 15px;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
   }
 }

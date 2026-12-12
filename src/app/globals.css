@@ -120,6 +120,18 @@ button {
   }
 }
 
+/* In a call on a phone held upright the bars are thinner than other pages' margins, and the wordmark
+   smaller, so the people get the screen. */
+@media (max-width: 640px) {
+  :root:has([data-room]) {
+    --edge-top: 19px;
+    --wordmark-height: 22px;
+    --room-top: 60px;
+    --room-bottom: 94px;
+    --controls-height: 90px;
+  }
+}
+
 /* In a call on a phone on its side, or any short window, the bars get thin, so the people get the height.
    Only the call: every other page keeps its own sizes. */
 @media (max-height: 520px) {

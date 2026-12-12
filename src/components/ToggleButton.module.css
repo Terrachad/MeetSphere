@@ -36,8 +36,25 @@
   }
 }
 
+/* On a phone, the call's controls are a mark over a name; the mark already says on or off. */
 @media (max-width: 640px) {
   .compact {
-    padding: 14px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 52px;
+    padding: 8px 4px 6px;
+    font-size: 11px;
+  }
+
+  .compact .label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .compact .state {
+    display: none;
   }
 }
