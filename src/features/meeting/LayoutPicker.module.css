@@ -32,19 +32,28 @@
     background-color var(--t-hover) var(--ease-fade);
 }
 
+/* Drawn as the room is: filled blocks, gaps between them, the room's corner radius scaled down. */
 .layout svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
+  fill: currentColor;
+  fill-opacity: 0.32;
+}
+
+.layout svg .over {
+  fill-opacity: 1;
+  stroke: #000;
+  stroke-width: 1.5;
 }
 
 .picker .layout[aria-checked='true'] {
   color: var(--fg);
 }
 
-.layout[aria-checked='true'] svg rect:first-child {
+.layout[aria-checked='true'] svg {
+  fill-opacity: 1;
+}
+
+.layout[aria-checked='true'] svg .over {
   fill: currentColor;
-  fill-opacity: 0.16;
 }
 
 .says {
@@ -55,28 +64,33 @@
   color: var(--dim);
 }
 
+/* Three words, the chosen one underlined, the way Leave is. */
 .segments {
   display: flex;
-  gap: 2px;
-  margin: 0 0 6px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
+  gap: 22px;
+  margin: 0 6px 8px;
 }
 
 .picker .segment {
-  flex: 1;
-  justify-content: center;
-  padding: 7px 6px;
-  border-radius: 3px;
-  font-size: 13px;
+  padding: 4px 0 5px;
+  border-radius: 0;
+  border-bottom: 1px solid transparent;
+  font-size: 14px;
   color: var(--dim);
   white-space: nowrap;
+  transition:
+    color var(--t-hover) var(--ease-fade),
+    border-color var(--t-hover) var(--ease-fade);
+}
+
+.picker .segment:hover {
+  background: none;
+  color: var(--fg);
 }
 
 .picker .segment[aria-checked='true'] {
   color: var(--fg);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--fg);
 }
 
 .picker .switch span {

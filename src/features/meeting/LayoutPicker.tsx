@@ -9,32 +9,32 @@ import styles from './LayoutPicker.module.css';
 const DRAWN: Record<Layout, ReactNode> = {
   auto: (
     <>
-      <rect x="1" y="1" width="42" height="16" rx="1.5" />
-      <rect x="1" y="20" width="13" height="7" rx="1.5" />
-      <rect x="15.5" y="20" width="13" height="7" rx="1.5" />
-      <rect x="30" y="20" width="13" height="7" rx="1.5" />
+      <rect x="1" y="1" width="42" height="16" rx="1" />
+      <rect x="1" y="20" width="13" height="7" rx="1" />
+      <rect x="15.5" y="20" width="13" height="7" rx="1" />
+      <rect x="30" y="20" width="13" height="7" rx="1" />
     </>
   ),
   tiles: (
     <>
-      <rect x="1" y="1" width="20" height="12" rx="1.5" />
-      <rect x="23" y="1" width="20" height="12" rx="1.5" />
-      <rect x="1" y="15" width="20" height="12" rx="1.5" />
-      <rect x="23" y="15" width="20" height="12" rx="1.5" />
+      <rect x="1" y="1" width="20" height="12" rx="1" />
+      <rect x="23" y="1" width="20" height="12" rx="1" />
+      <rect x="1" y="15" width="20" height="12" rx="1" />
+      <rect x="23" y="15" width="20" height="12" rx="1" />
     </>
   ),
   speaker: (
     <>
-      <rect x="1" y="1" width="30" height="26" rx="1.5" />
-      <rect x="33" y="1" width="10" height="8" rx="1.5" />
-      <rect x="33" y="10" width="10" height="8" rx="1.5" />
-      <rect x="33" y="19" width="10" height="8" rx="1.5" />
+      <rect x="1" y="1" width="30" height="26" rx="1" />
+      <rect x="33" y="1" width="10" height="8" rx="1" />
+      <rect x="33" y="10" width="10" height="8" rx="1" />
+      <rect x="33" y="19" width="10" height="8" rx="1" />
     </>
   ),
   spotlight: (
     <>
-      <rect x="1" y="1" width="42" height="26" rx="1.5" />
-      <rect x="31" y="18" width="9" height="6" rx="1" />
+      <rect x="1" y="1" width="42" height="26" rx="1" />
+      <rect x="31" y="18" width="9" height="6" rx="1" className={styles.over} />
     </>
   ),
 };
