@@ -454,12 +454,21 @@ export function useCallRoom(
   const levelOf = useCallback((id: string) => roomRef.current?.remoteParticipants.get(id)?.audioLevel ?? 0, []);
   const yourLevel = useCallback(() => roomRef.current?.localParticipant.audioLevel ?? 0, []);
 
-  // Blurring your background mid-call swaps the picture everyone gets, without leaving the call.
+  // Blurring your background or choosing another camera mid-call swaps the picture everyone gets, and
+  // choosing another mic swaps your voice, without leaving the call.
   const outgoing = media.stream?.getVideoTracks()[0] ?? null;
   useEffect(() => {
     const camera = published.current.camera?.track;
     if (camera && outgoing && camera.mediaStreamTrack !== outgoing) quietly(camera.replaceTrack(outgoing, true));
   }, [outgoing]);
+  const outgoingVoice = media.stream?.getAudioTracks()[0] ?? null;
+  useEffect(() => {
+    const mic = published.current.mic;
+    if (!mic?.track || !outgoingVoice || mic.track.mediaStreamTrack === outgoingVoice) return;
+    const track = mic.track;
+    // The new mic starts as the toggle says, whatever state the old one was left in.
+    quietly(track.replaceTrack(outgoingVoice, true).then(() => (wanted.current.micOn ? mic.unmute() : mic.mute())));
+  }, [outgoingVoice]);
 
   // Muting through the publication tells everyone else, so they see a name tag rather than a frozen picture.
   useEffect(() => {

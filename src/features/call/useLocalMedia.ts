@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CameraIssue = 'blocked' | 'missing' | null;
 export type DeviceKind = 'camera' | 'mic';
-export type Devices = Record<DeviceKind, MediaDeviceInfo[]>;
+/** Cameras and mics to pick from, and where other people's voices play: speakers, or a headset. */
+export type Devices = Record<DeviceKind | 'speaker', MediaDeviceInfo[]>;
 
 const DEVICE_KIND: Record<DeviceKind, MediaDeviceKind> = { camera: 'videoinput', mic: 'audioinput' };
 
@@ -33,9 +34,12 @@ const constraintsFor = (kind: DeviceKind, deviceId: string): MediaStreamConstrai
 /** Devices with names. Before permission is given the browser lists them unnamed, which helps nobody. */
 async function listDevices(): Promise<Devices> {
   const all = await navigator.mediaDevices.enumerateDevices();
-  const named = (kind: DeviceKind) => all.filter((device) => device.kind === DEVICE_KIND[kind] && device.label);
-  return { camera: named('camera'), mic: named('mic') };
+  const named = (kind: MediaDeviceKind) => all.filter((device) => device.kind === kind && device.label);
+  return { camera: named(DEVICE_KIND.camera), mic: named(DEVICE_KIND.mic), speaker: speakerChoice() ? named('audiooutput') : [] };
 }
+
+/** Only some browsers let a page choose where sound plays. */
+export const speakerChoice = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 
 /** How soft the background goes, in pixels of blur. */
 const BLUR_RADIUS = 12;
@@ -90,7 +94,9 @@ export function useLocalMedia() {
   const [cameraIssue, setCameraIssue] = useState<CameraIssue>(null);
   // The camera and mic as they come; switching them on and off, or for another device, happens here.
   const streamRef = useRef<MediaStream | null>(null);
-  const [devices, setDevices] = useState<Devices>({ camera: [], mic: [] });
+  const [devices, setDevices] = useState<Devices>({ camera: [], mic: [], speaker: [] });
+  // Where everyone else's voices play; the system's default until you choose.
+  const [speaker, setSpeaker] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<DeviceKind, string | null>>({ camera: null, mic: null });
   const [blur, setBlurState] = useState(false);
   const blurRef = useRef<Blur | null>(null);
@@ -193,8 +199,12 @@ export function useLocalMedia() {
     if (replacement) replacement.enabled = old.enabled;
     const next = new MediaStream(replacement ? [...kept, replacement] : kept);
     streamRef.current = next;
-    setStream(next);
-    if (kind === 'camera' && blurWanted.current) void present(next);
+    // With blur on, the unblurred camera is never shown or sent: a new camera waits for its own blur, and a
+    // new mic goes out beside the blurred picture already there.
+    const blurred = blurRef.current;
+    if (blurWanted.current && kind === 'camera') void present(next);
+    else if (blurWanted.current && blurred) setStream(new MediaStream([blurred.track, ...next.getAudioTracks()]));
+    else setStream(next);
     setChosen(readChosen(next));
     if (!replacement) (kind === 'camera' ? setCamOn : setMicOn)(false);
   }, [present]);
@@ -215,7 +225,7 @@ export function useLocalMedia() {
     [],
   );
 
-  return { stream, micOn, camOn, cameraIssue, devices, chosen, blur, start, stop, setMic, setCam, choose, setBlur };
+  return { stream, micOn, camOn, cameraIssue, devices, chosen, blur, speaker, start, stop, setMic, setCam, choose, setBlur, setSpeaker };
 }
 
 export type LocalMedia = ReturnType<typeof useLocalMedia>;
