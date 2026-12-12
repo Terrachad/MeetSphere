@@ -15,7 +15,7 @@ export type RoomLayoutChoice = {
   corner: Corner;
 };
 
-const DEFAULT: RoomLayoutChoice = { layout: 'auto', self: 'auto', camerasOnly: false, corner: 'bottom-right' };
+const DEFAULT: RoomLayoutChoice = { layout: 'auto', self: 'auto', camerasOnly: false, corner: 'top-right' };
 
 /** What was chosen last time, checked field by field: anything unknown falls back to the default. */
 function remembered(): RoomLayoutChoice {

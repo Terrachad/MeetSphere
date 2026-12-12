@@ -93,13 +93,13 @@ function useHeldSpeaker(loudest: string | null) {
   return held;
 }
 
-function Elapsed({ since }: { since: number }) {
+function Elapsed({ since, className = styles.elapsed }: { since: number; className?: string }) {
   const [now, setNow] = useState(since);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  return <span className={styles.elapsed}>{formatElapsed(now - since)}</span>;
+  return <span className={className}>{formatElapsed(now - since)}</span>;
 }
 
 function CopyLinkButton({ className = styles.copy }: { className?: string }) {
@@ -443,7 +443,9 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     >
       <header className={styles.top}>
         <p className={styles.title}>
-          <b>{meeting.title.join(' ')}</b>
+          <b className={styles.name}>
+            <span>{meeting.title[0]}</span> <span>{meeting.title[1]}</span>
+          </b>
           {joinedAt && <Elapsed since={joinedAt} />}
           {recorder.recording && <span className={styles.recording}>Recording</span>}
           {!recorder.recording && call.recordingBy && <span className={styles.recording}>{call.recordingBy} is recording</span>}
@@ -535,6 +537,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
               onVideo={(element) => (element ? videos.current.set(person.id, element) : videos.current.delete(person.id))}
               hostOf={isHost && call.status === 'connected' ? code : undefined}
               handPlace={handPlace(person.id)}
+              speaking={call.speakers.includes(person.id)}
               pinned={pinned === person.id}
               onPin={pins ? (pin) => setPinned(pin ? person.id : null) : undefined}
             />
@@ -569,7 +572,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
             data-inside={mine.y + mine.height + 14 + 22 > area.height + 6}
             style={
               mine.y + mine.height + 14 + 22 > area.height + 6
-                ? { top: origin.y + mine.y + 12, left: origin.x + mine.x + 12, maxWidth: mine.width - 24 }
+                ? { top: origin.y + mine.y, left: origin.x + mine.x + (floating ? 0 : 12), maxWidth: mine.width - 24 }
                 : { top: origin.y + mine.y + mine.height + 14, left: origin.x + mine.x }
             }
             role="status"
@@ -740,7 +743,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 <span className={styles.recordLabel}>
                   {recorder.recording && recorder.startedAt ? (
                     <>
-                      Stop recording <Elapsed since={recorder.startedAt.getTime()} />
+                      Stop recording <Elapsed since={recorder.startedAt.getTime()} className={styles.recordTime} />
                     </>
                   ) : (
                     'Record'

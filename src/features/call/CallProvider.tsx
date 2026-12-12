@@ -539,9 +539,13 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
         className={styles.stage}
         data-phase={phase}
         data-camera={media.camOn ? 'on' : 'off'}
+        data-muted={!media.micOn}
         aria-hidden="true"
       >
-        <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
+        <i ref={bindVoice} className={styles.voice} aria-hidden="true" />
+        <div className={styles.picture}>
+          <video ref={videoEl} className={styles.video} autoPlay playsInline muted />
+        </div>
         <NameTag lines={yourNameLines} size="small" className={styles.tag} voiceRef={bindVoice} withLanding />
       </div>
       <i ref={pointEl} className={styles.point} data-testid="live-point" aria-hidden="true" />

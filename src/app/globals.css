@@ -33,6 +33,12 @@
   --t-tag-in: 400ms;
   --t-tag-in-delay: 700ms;
   --t-reseat: 600ms;
+  /* A speaker's name growing as they start, and settling back after: slower than a hover, so it reads as
+     the conversation moving rather than a flicker. */
+  --t-speaker: 420ms;
+  /* Chat, the people list and More arriving: quicker than a seat moving, slower than a hover. */
+  --t-panel: 260ms;
+  --speaking-scale: 1.16;
   /* Matches REACTION_SHOWN_MS in src/lib/reactions.ts. */
   --t-reaction: 1800ms;
 

@@ -45,6 +45,8 @@ type RemoteTileProps = {
   onVideo?: (element: HTMLVideoElement | null) => void;
   /** This person's place among raised hands, when more than one is up. */
   handPlace?: number;
+  /** Talking now: their name grows a little while their bar fills. */
+  speaking?: boolean;
   /** Pinned to the big frame, on your screen only. */
   pinned: boolean;
   /** Missing when the layout pins nobody, as Tiles doesn't. */
@@ -56,7 +58,7 @@ type RemoteTileProps = {
  * `hostOf` is the meeting code when you host it, which shows your controls for this person. A double
  * click pins them, or unpins them.
  */
-export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace, pinned, onPin }: RemoteTileProps) {
+export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace, speaking = false, pinned, onPin }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
   useEffect(() => {
     onVideo?.(video.current);
@@ -84,6 +86,8 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
       data-camera={person.cameraOn ? 'on' : 'off'}
       data-whole={upright && rect.width > rect.height}
       data-touched={touched}
+      data-speaking={speaking}
+      data-muted={!person.micOn}
       onClick={(event) => {
         if (!(event.target as Element).closest('button')) setTouched(!touched);
       }}
@@ -93,8 +97,11 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
         if (onPin && !(event.target as Element).closest('button')) onPin(!pinned);
       }}
     >
-      <video ref={video} className={styles.video} autoPlay playsInline muted />
-      <NameTag name={person.name} size="small" className={styles.tag} voiceRef={voiceRef} />
+      <i ref={voiceRef} className={styles.voice} aria-hidden="true" />
+      <div className={styles.picture}>
+        <video ref={video} className={styles.video} autoPlay playsInline muted />
+      </div>
+      <NameTag name={person.name} size="small" className={styles.tag} bar={false} />
       <div className={styles.corner}>
         {person.handRaised && <span>Hand raised{handPlace ? ` · ${handPlace}` : ''}</span>}
         {!person.micOn && <span className={styles.muted}>Muted</span>}
