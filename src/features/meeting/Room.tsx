@@ -21,13 +21,23 @@ import {
 import { ToggleButton } from '@/components/ToggleButton';
 import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
-import { layoutTiles, layoutWithSpotlight, type Rect } from '@/features/call/tile-layout';
+import { shownPeople } from '@/features/call/shown-people';
+import {
+  layoutTiles,
+  layoutWithSpotlight,
+  STRIP_TILE_MIN_WIDTH,
+  TILE_MIN_WIDTH,
+  tilesThatFit,
+  type Rect,
+} from '@/features/call/tile-layout';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
 import styles from './Room.module.css';
-import { RemoteTile } from './RemoteTile';
+import { RemoteTile, RemoteVoice } from './RemoteTile';
+import { DevicePicker } from './DevicePicker';
+import { useFullScreen } from './useFullScreen';
 import { ScreenTile } from './ScreenTile';
 import { BoardFrame } from './BoardFrame';
 import { BoardPicker } from './BoardPicker';
@@ -96,7 +106,7 @@ function Elapsed({ since }: { since: number }) {
   return <span className={styles.elapsed}>{formatElapsed(now - since)}</span>;
 }
 
-function CopyLinkButton() {
+function CopyLinkButton({ className = styles.copy }: { className?: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(window.location.href);
@@ -104,7 +114,7 @@ function CopyLinkButton() {
     window.setTimeout(() => setCopied(false), COPIED_FOR_MS);
   };
   return (
-    <button type="button" className={styles.copy} onClick={() => void copy()}>
+    <button type="button" className={className} onClick={() => void copy()}>
       {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
       <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
     </button>
@@ -143,14 +153,16 @@ function useRemoteVoices(levelOf: (id: string) => number) {
 /**
  * Everyone's place in the grid, and the big frame's when there is one: a shared screen, at its own
  * shape, or a pinned or speaking person. Your camera frame is the stage, which travels onto the last seat.
+ * `fits` is how many of the `count` tiles are big enough to show; past it, one tile counts the rest.
  */
 function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number | undefined) {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<{ seats: Rect[]; spotlight: Rect | null; origin: { x: number; y: number } }>({
-    seats: [],
-    spotlight: null,
-    origin: { x: 0, y: 0 },
-  });
+  const [layout, setLayout] = useState<{
+    seats: Rect[];
+    spotlight: Rect | null;
+    origin: { x: number; y: number };
+    fits: number;
+  }>({ seats: [], spotlight: null, origin: { x: 0, y: 0 }, fits: count });
 
   useLayoutEffect(() => {
     const grid = gridRef.current;
@@ -159,11 +171,12 @@ function useSeats(count: number, withSpotlight: boolean, spotlightAspect: number
       const { left, top, width, height } = grid.getBoundingClientRect();
       const area = { x: 0, y: 0, width, height };
       const origin = { x: left, y: top };
-      setLayout(
+      const place = (tiles: number) =>
         withSpotlight
-          ? { ...layoutWithSpotlight(count, area, undefined, spotlightAspect), origin }
-          : { seats: layoutTiles(count, area), spotlight: null, origin },
-      );
+          ? layoutWithSpotlight(tiles, area, undefined, spotlightAspect)
+          : { seats: layoutTiles(tiles, area), spotlight: null };
+      const fits = tilesThatFit(count, (tiles) => place(tiles).seats, withSpotlight ? STRIP_TILE_MIN_WIDTH : TILE_MIN_WIDTH);
+      setLayout({ ...place(fits), origin, fits });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -232,10 +245,51 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     if (showChat) setChatSeen(call.messages.at(-1)?.id ?? null);
     setPanel(open ? 'people' : null);
   };
-  const { gridRef, seats, spotlight, origin } = useSeats(
+  const { gridRef, seats, spotlight, origin, fits } = useSeats(
     strip.length + 1,
     screenShared || boardShown || featured !== null,
     screenShared ? screenAspect : boardShown ? BOARD_ASPECT : undefined,
+  );
+  // When not everyone fits, one tile counts the rest and opens the people list; whoever speaks comes on
+  // screen. Who spoke when is kept as a count of turns, each time the speakers change.
+  const [spoken, setSpoken] = useState({ speakers: call.speakers, turn: 0, last: new Map<string, number>() });
+  if (spoken.speakers !== call.speakers) {
+    const last = new Map(spoken.last);
+    for (const id of call.speakers) last.set(id, spoken.turn + 1);
+    setSpoken({ speakers: call.speakers, turn: spoken.turn + 1, last });
+  }
+  const [shownBefore, setShownBefore] = useState<string[]>([]);
+  const room = fits < strip.length + 1 ? Math.max(0, fits - 2) : strip.length;
+  const shownIds = shownPeople(
+    strip.map((person) => person.id),
+    room,
+    spoken.last,
+    shownBefore,
+  );
+  if (shownIds.join() !== shownBefore.join()) setShownBefore(shownIds);
+  const shown = shownIds.flatMap((id) => strip.filter((person) => person.id === id));
+  const offScreen = strip.filter((person) => !shownIds.includes(person.id));
+  const countSeat = offScreen.length > 0 ? seats[shown.length] : undefined;
+  const fullScreen = useFullScreen();
+  // F puts the call in full screen and back, unless you are typing.
+  const { supported: fullScreenWorks, toggle: toggleFullScreen } = fullScreen;
+  useEffect(() => {
+    if (!fullScreenWorks) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'f' || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if ((event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      toggleFullScreen();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullScreenWorks, toggleFullScreen]);
+  // Leaving the call leaves full screen too.
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
+    [],
   );
   const closeBoard = () => {
     setBoardRequest(null);
@@ -298,8 +352,8 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     if (recordingNow && !canRecord) void stopRecording('Recording stopped when someone joined: only the host records others.');
   }, [recordingNow, canRecord, stopRecording]);
   const voiceOf = useRemoteVoices(call.levelOf);
-  // You sit last, after everyone already here.
-  const mine = seats[strip.length];
+  // You sit last, after everyone on screen and the count of everyone who isn't.
+  const mine = seats[shown.length + (countSeat ? 1 : 0)];
 
   useEffect(() => {
     reseat();
@@ -308,8 +362,10 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
   const seatOf = (from: string | null): OverlaySeat | null => {
     if (from === null) return mine ? { rect: mine, cameraOn: media.camOn } : null;
     if (featured?.id === from && spotlight) return { rect: spotlight, cameraOn: featured.cameraOn };
-    const index = strip.findIndex((person) => person.id === from);
-    return seats[index] ? { rect: seats[index], cameraOn: strip[index]!.cameraOn } : null;
+    const index = shown.findIndex((person) => person.id === from);
+    if (index >= 0 && seats[index]) return { rect: seats[index], cameraOn: shown[index]!.cameraOn };
+    // Someone off screen reacts from the tile that counts them.
+    return countSeat ? { rect: countSeat, cameraOn: false } : null;
   };
 
   // A running recording is saved before the call closes, never lost.
@@ -326,13 +382,24 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
   const canBoard = Boolean(board) && connected;
   const canBlur = mounted && hasCamera && blurSupported();
   const showRecord = (canRecord && !OVER.includes(call.status) && call.status !== 'waiting') || recorder.recording;
-  // A phone's bar keeps the call's own controls; people, recording, sharing, blur and the host's controls go in More.
-  const moreOnPhone = connected || showRecord || canShare || canBlur;
+  const canPopOut = mounted && pictureInPictureSupported() && connected;
+  const { devices } = media;
+  const canChooseDevices = devices.mic.length > 1 || devices.camera.length > 1 || devices.speaker.length > 1;
+  // More holds popping out and your devices everywhere. A narrow or short screen's bar keeps the call's own
+  // controls, and More takes people, the view, recording, sharing, the board, blur and the host's controls.
+  const moreEverywhere = canPopOut || canChooseDevices;
+  const moreWhenNarrow = connected || showRecord || canShare || canBlur || fullScreen.supported;
   const toggleRecording = () => void (recorder.recording ? recorder.stop() : recorder.start());
   const toggleSharing = () => void (call.yourScreen ? call.stopSharing() : call.shareScreen());
 
   return (
-    <section className={styles.room} data-leaving={phase === 'leaving'} data-panel={showChat || showPeople} aria-label="Meeting">
+    <section
+      className={styles.room}
+      data-room=""
+      data-leaving={phase === 'leaving'}
+      data-panel={showChat || showPeople}
+      aria-label="Meeting"
+    >
       <header className={styles.top}>
         <p className={styles.title}>
           <b>{meeting.title.join(' ')}</b>
@@ -351,16 +418,6 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 onEnded={others.length > 0 ? leaveRoom : undefined}
               />
             )}
-            {mounted && pictureInPictureSupported() && (
-              <button
-                type="button"
-                className={styles.view}
-                aria-pressed={Boolean(pip.floating)}
-                onClick={() => (pip.floating ? pip.floating.close() : void pip.open())}
-              >
-                Pop out
-              </button>
-            )}
             {others.length > 0 && (
               <button
                 type="button"
@@ -369,6 +426,17 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 onClick={() => setSpeakerView(!speakerView)}
               >
                 Speaker view
+              </button>
+            )}
+            {fullScreen.supported && (
+              <button
+                type="button"
+                className={styles.view}
+                aria-pressed={fullScreen.on}
+                title="Full screen (F)"
+                onClick={fullScreen.toggle}
+              >
+                Full screen
               </button>
             )}
             {connected && (
@@ -422,7 +490,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
         )}
         {others.map((person) => {
           // Everyone keeps one tile, so moving into the big frame and back is a move, not a swap.
-          const rect = person === featured ? spotlight : seats[strip.indexOf(person)];
+          const rect = person === featured ? spotlight : seats[shown.indexOf(person)];
           return rect ? (
             <RemoteTile
               key={person.id}
@@ -437,6 +505,23 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
             />
           ) : null;
         })}
+        {countSeat && (
+          <button
+            type="button"
+            className={styles.overflow}
+            style={{ left: countSeat.x, top: countSeat.y, width: countSeat.width, height: countSeat.height }}
+            aria-expanded={showPeople}
+            aria-label={`${offScreen.length} more in the call. Show everyone`}
+            onClick={() => togglePeople(!showPeople)}
+          >
+            <span className={styles.overflowCount}>+{offScreen.length}</span>
+            <span className={styles.overflowNames}>{offScreen.map((person) => person.name).join(', ')}</span>
+          </button>
+        )}
+        {/* Everyone is heard, on screen or not. */}
+        {others.map((person) => (
+          <RemoteVoice key={person.id} track={person.audio} speaker={media.speaker} />
+        ))}
         {mine && (
           <p className={styles.alone} style={{ top: mine.y + mine.height + 14, left: mine.x }} role="status">
             {(isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
@@ -477,6 +562,8 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
           handPlace={handPlace}
           voiceOf={voiceOf}
           hostOf={isHost ? code : undefined}
+          pinned={pinned}
+          onPin={setPinned}
           onClose={() => togglePeople(false)}
         />
       )}
@@ -578,36 +665,89 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
               </button>
             </span>
           )}
-          {moreOnPhone && (
-            <span className={styles.narrow}>
-              <Popover label={<MoreIcon />} ariaLabel="More" className={styles.record}>
-                {connected && (
-                  <button type="button" aria-expanded={showPeople} onClick={() => togglePeople(!showPeople)}>
-                    People <span>{others.length + 1}</span>
+          {(moreEverywhere || moreWhenNarrow) && (
+            <span className={moreEverywhere ? undefined : styles.narrow}>
+              <Popover
+                label={
+                  <>
+                    <MoreIcon />
+                    <span className={styles.recordLabel}>More</span>
+                  </>
+                }
+                ariaLabel="More"
+                className={styles.record}
+              >
+                <span className={styles.narrow}>
+                  {connected && (
+                    <button type="button" aria-expanded={showPeople} onClick={() => togglePeople(!showPeople)}>
+                      People <span>{others.length + 1}</span>
+                    </button>
+                  )}
+                  {connected && <CopyLinkButton className={styles.menuCopy} />}
+                  {connected && others.length > 0 && (
+                    <button type="button" role="switch" aria-checked={speakerView} onClick={() => setSpeakerView(!speakerView)}>
+                      Speaker view <span>{speakerView ? 'On' : 'Off'}</span>
+                    </button>
+                  )}
+                  {fullScreen.supported && (
+                    <button type="button" role="switch" aria-checked={fullScreen.on} onClick={fullScreen.toggle}>
+                      Full screen <span>{fullScreen.on ? 'On' : 'Off'}</span>
+                    </button>
+                  )}
+                  {showRecord && (
+                    <button type="button" aria-pressed={recorder.recording} onClick={toggleRecording}>
+                      {recorder.recording ? 'Stop recording' : 'Record'}
+                    </button>
+                  )}
+                  {canShare && (
+                    <button type="button" aria-pressed={Boolean(call.yourScreen)} onClick={toggleSharing}>
+                      {call.yourScreen ? 'Stop sharing' : 'Share screen'}
+                    </button>
+                  )}
+                  {canBoard && (
+                    <button type="button" aria-pressed={boardShown} disabled={!canOpenBoard} onClick={() => pickBoard(null)}>
+                      {boardOpening ? 'Close board' : 'Board'}
+                    </button>
+                  )}
+                  {canBlur && (
+                    <button type="button" role="switch" aria-checked={media.blur} onClick={() => media.setBlur(!media.blur)}>
+                      Blur background <span>{media.blur ? 'On' : 'Off'}</span>
+                    </button>
+                  )}
+                </span>
+                {canPopOut && (
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(pip.floating)}
+                    onClick={() => (pip.floating ? pip.floating.close() : void pip.open())}
+                  >
+                    Pop out
                   </button>
                 )}
-                {showRecord && (
-                  <button type="button" aria-pressed={recorder.recording} onClick={toggleRecording}>
-                    {recorder.recording ? 'Stop recording' : 'Record'}
-                  </button>
-                )}
-                {canShare && (
-                  <button type="button" aria-pressed={Boolean(call.yourScreen)} onClick={toggleSharing}>
-                    {call.yourScreen ? 'Stop sharing' : 'Share screen'}
-                  </button>
-                )}
-                {canBoard && (
-                  <button type="button" aria-pressed={boardShown} disabled={!canOpenBoard} onClick={() => pickBoard(null)}>
-                    {boardOpening ? 'Close board' : 'Board'}
-                  </button>
-                )}
-                {canBlur && (
-                  <button type="button" role="switch" aria-checked={media.blur} onClick={() => media.setBlur(!media.blur)}>
-                    Blur background <span>{media.blur ? 'On' : 'Off'}</span>
-                  </button>
+                {canChooseDevices && (
+                  <div className={styles.devices} role="group" aria-label="Devices">
+                    <DevicePicker
+                      label="Mic"
+                      devices={devices.mic}
+                      chosen={media.chosen.mic}
+                      onChoose={(id) => void media.choose('mic', id)}
+                    />
+                    <DevicePicker
+                      label="Camera"
+                      devices={devices.camera}
+                      chosen={media.chosen.camera}
+                      onChoose={(id) => void media.choose('camera', id)}
+                    />
+                    <DevicePicker
+                      label="Speaker"
+                      devices={devices.speaker}
+                      chosen={media.speaker ?? devices.speaker[0]?.deviceId ?? null}
+                      onChoose={media.setSpeaker}
+                    />
+                  </div>
                 )}
                 {isHost && connected && (
-                  <>
+                  <span className={styles.narrow}>
                     <hr />
                     <HostControls
                       code={code}
@@ -616,7 +756,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                       handsUp={handsUp}
                       onEnded={others.length > 0 ? leaveRoom : undefined}
                     />
-                  </>
+                  </span>
                 )}
               </Popover>
             </span>

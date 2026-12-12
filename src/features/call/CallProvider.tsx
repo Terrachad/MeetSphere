@@ -396,6 +396,22 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     };
   }, [phase, landingFor, placePoint, seatPoint]);
 
+  // The wordmark gets smaller in a call on a short screen, and back after: the point keeps its place on
+  // it, or on your name while you are live.
+  useEffect(() => {
+    const image = wordmarkEl.current;
+    if (!image) return;
+    const observer = new ResizeObserver(() => {
+      seatPoint();
+      const seat = seatEl.current?.getBoundingClientRect();
+      if (phaseRef.current === 'room' && live.current && seat) {
+        placePoint(landingFor({ x: seat.left, y: seat.top, width: seat.width, height: seat.height }));
+      }
+    });
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, [landingFor, placePoint, seatPoint]);
+
   // Taken out of the call, or the call ended: you are no longer live, so the point goes home. Let in after
   // waiting: you are live now, so it flies to your name.
   useEffect(() => {

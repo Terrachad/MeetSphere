@@ -15,11 +15,14 @@ type PeoplePanelProps = {
   voiceOf: (id: string) => Ref<HTMLElement>;
   /** The meeting's code when you host it: then each person can be muted or removed from here. */
   hostOf?: string;
+  /** Whoever you pinned to the big frame; anyone can be pinned from here, on screen or not. */
+  pinned: string | null;
+  onPin: (id: string | null) => void;
   onClose: () => void;
 };
 
 /** Everyone in the call, in the chat's place: who is muted, whose hand is up, whose connection is weak. */
-export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, onClose }: PeoplePanelProps) {
+export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, onPin, onClose }: PeoplePanelProps) {
   const about = (micOn: boolean, handRaised: boolean, place: number | undefined, weak: boolean) =>
     [
       handRaised && `Hand raised${place ? ` · ${place}` : ''}`,
@@ -54,18 +57,21 @@ export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, onClose }
             <p className={styles.about}>
               {about(person.micOn, person.handRaised, handPlace(person.id), person.weak).join(' · ') || ' '}
             </p>
-            {hostOf && (
-              <span className={styles.actions}>
-                {person.micOn && (
+            <span className={styles.actions}>
+              <button type="button" aria-pressed={pinned === person.id} onClick={() => onPin(pinned === person.id ? null : person.id)}>
+                {pinned === person.id ? 'Unpin' : 'Pin'}
+              </button>
+              {hostOf && person.micOn && (
                   <button type="button" onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}>
-                    Mute
-                  </button>
-                )}
+                  Mute
+                </button>
+              )}
+              {hostOf && (
                 <button type="button" onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}>
                   Remove
                 </button>
-              </span>
-            )}
+              )}
+            </span>
           </li>
         ))}
       </ol>

@@ -18,10 +18,14 @@
   position: fixed;
   z-index: var(--z-panel);
   right: var(--menu-right);
-  top: var(--menu-top);
+  top: var(--menu-top, auto);
+  bottom: var(--menu-bottom, auto);
   display: flex;
   flex-direction: column;
   width: 260px;
+  max-height: var(--menu-room);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -84,7 +88,8 @@
     left: 12px;
     right: 12px;
     top: auto;
-    bottom: 112px;
+    bottom: var(--room-bottom);
     width: auto;
+    max-height: calc(100dvh - var(--room-bottom) - var(--room-top));
   }
 }

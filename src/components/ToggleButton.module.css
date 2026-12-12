@@ -21,7 +21,8 @@
   color: var(--fg);
 }
 
-@media (max-width: 640px) {
+/* In the call's bar, narrower than a laptop, a control keeps its mark; its name stays for screen readers. */
+@media (max-width: 1279px), (max-height: 520px) {
   .compact .label {
     position: absolute;
     width: 1px;
@@ -30,6 +31,12 @@
     clip-path: inset(50%);
   }
 
+  .compact {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 640px) {
   .compact {
     padding: 14px;
   }

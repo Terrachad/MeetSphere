@@ -1,7 +1,7 @@
 'use client';
 
 import type { RemoteTrack } from 'livekit-client';
-import { useEffect, useRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { NameTag } from '@/components/NameTag';
 import type { RemotePerson } from '@/features/call/useCallRoom';
 import type { Rect } from '@/features/call/tile-layout';
@@ -21,6 +21,21 @@ function useAttached<E extends HTMLMediaElement>(track: RemoteTrack | null) {
   return element;
 }
 
+type Speaker = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+
+/**
+ * Someone's voice. It plays whether or not their tile is on screen, through the speaker you chose, or the
+ * system's own until you choose one.
+ */
+export function RemoteVoice({ track, speaker }: { track: RemoteTrack | null; speaker: string | null }) {
+  const audio = useAttached<HTMLAudioElement>(track);
+  useEffect(() => {
+    const element = audio.current as Speaker | null;
+    if (element?.setSinkId && speaker !== null) void element.setSinkId(speaker).catch(() => undefined);
+  }, [audio, speaker, track]);
+  return <audio ref={audio} autoPlay />;
+}
+
 type RemoteTileProps = {
   person: RemotePerson;
   rect: Rect;
@@ -37,7 +52,8 @@ type RemoteTileProps = {
 
 /**
  * Someone else in the call: their picture, or their name in the middle when their camera is off.
- * `hostOf` is the meeting code when you host it, which shows your controls for this person.
+ * `hostOf` is the meeting code when you host it, which shows your controls for this person. A double
+ * click pins them, or unpins them.
  */
 export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace, pinned, onPin }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
@@ -45,28 +61,48 @@ export function RemoteTile({ person, rect, voiceRef, hostOf, onVideo, handPlace,
     onVideo?.(video.current);
     return () => onVideo?.(null);
   }, [onVideo, video]);
-  const audio = useAttached<HTMLAudioElement>(person.audio);
+  // A phone held upright sends a tall picture. Cut to a wide tile it would lose most of the face, so it is
+  // shown whole there instead.
+  const [upright, setUpright] = useState(false);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const measure = () => element.videoHeight > 0 && setUpright(element.videoHeight > element.videoWidth);
+    element.addEventListener('loadedmetadata', measure);
+    element.addEventListener('resize', measure);
+    return () => {
+      element.removeEventListener('loadedmetadata', measure);
+      element.removeEventListener('resize', measure);
+    };
+  }, [video]);
   return (
     <div
       className={styles.tile}
       data-camera={person.cameraOn ? 'on' : 'off'}
+      data-whole={upright && rect.width > rect.height}
       data-person={person.name}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      onDoubleClick={(event) => {
+        if (!(event.target as Element).closest('button')) onPin(!pinned);
+      }}
     >
       <video ref={video} className={styles.video} autoPlay playsInline muted />
-      <audio ref={audio} autoPlay />
       <NameTag name={person.name} size="small" className={styles.tag} voiceRef={voiceRef} />
       <div className={styles.corner}>
         {person.handRaised && <span>Hand raised{handPlace ? ` · ${handPlace}` : ''}</span>}
         {!person.micOn && <span className={styles.muted}>Muted</span>}
-        {person.weak && <span className={styles.muted}>Weak connection</span>}
+        {person.weak && (
+          <span className={styles.muted}>
+            Weak<span className={styles.long}> connection</span>
+          </span>
+        )}
         <span className={styles.controls}>
           <button type="button" aria-pressed={pinned} onClick={() => onPin(!pinned)}>
             {pinned ? 'Unpin' : 'Pin'}
           </button>
         </span>
         {hostOf && (
-          <span className={styles.controls}>
+          <span className={`${styles.controls} ${styles.host}`}>
             {person.micOn && (
               <button type="button" onClick={() => void muteParticipant(hostOf, person.id).catch(() => undefined)}>
                 Mute

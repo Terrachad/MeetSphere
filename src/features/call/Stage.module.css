@@ -77,3 +77,10 @@
   will-change: transform;
 }
 
+/* On a small seat your name shrinks with it, as everyone else's does. */
+.stage .tag {
+  left: clamp(10px, 5.5cqi, 22px);
+  bottom: clamp(8px, 5cqi, 20px);
+  max-width: calc(100% - 2 * clamp(10px, 5.5cqi, 22px));
+  font-size: clamp(15px, 11cqi, 20px);
+}

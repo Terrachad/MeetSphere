@@ -31,6 +31,10 @@
   display: none;
 }
 
+.tile[data-whole='true'] .video {
+  object-fit: contain;
+}
+
 .tile[data-camera='on']::after {
   content: '';
   position: absolute;
@@ -92,5 +96,32 @@
 @media (hover: none) {
   .controls {
     opacity: 1;
+  }
+}
+
+/* A small tile keeps its name readable and its corner on one line: the host's controls stay in the people
+   list, and the words get shorter. */
+.tile .tag {
+  left: clamp(10px, 5.5cqi, 22px);
+  bottom: clamp(8px, 5cqi, 20px);
+  max-width: calc(100% - 2 * clamp(10px, 5.5cqi, 22px));
+  font-size: clamp(14px, 11cqi, 20px);
+}
+
+.tile[data-camera='off'] .tag {
+  font-size: clamp(16px, 4.6cqi, 40px);
+}
+
+@container (max-width: 300px) {
+  .corner {
+    right: 10px;
+    top: 8px;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .host,
+  .long {
+    display: none;
   }
 }

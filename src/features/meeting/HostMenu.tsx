@@ -85,18 +85,26 @@ type PopoverProps = { label: ReactNode; ariaLabel?: string; className?: string; 
 
 /**
  * A button and the panel it opens, drawn at the top of the page so your own camera frame never covers it.
- * On a computer it opens under the button; on a phone, above the call's controls.
+ * It opens under a button high on the screen and over one low on it; on a phone, above the call's controls.
  */
 export function Popover({ label, ariaLabel, className, children }: PopoverProps) {
-  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
+  const [anchor, setAnchor] = useState<CSSProperties | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const open = anchor !== null;
 
+  // A button low on the screen, like the call's More, opens its panel upwards; it scrolls if it is taller
+  // than the room it has.
   const setOpen = (next: boolean) => {
     const box = toggle.current?.getBoundingClientRect();
-    setAnchor(next && box ? { top: box.bottom + 10, right: window.innerWidth - box.right } : null);
+    if (!next || !box) return setAnchor(null);
+    const right = `${window.innerWidth - box.right}px`;
+    const up = box.top > window.innerHeight / 2;
+    const place: Record<string, string> = up
+      ? { '--menu-bottom': `${window.innerHeight - box.top + 10}px`, '--menu-room': `${box.top - 22}px` }
+      : { '--menu-top': `${box.bottom + 10}px`, '--menu-room': `${window.innerHeight - box.bottom - 22}px` };
+    setAnchor({ ...place, '--menu-right': right } as CSSProperties);
   };
 
   useEffect(() => {
@@ -134,11 +142,7 @@ export function Popover({ label, ariaLabel, className, children }: PopoverProps)
       </button>
       {anchor &&
         createPortal(
-          <div
-            ref={panel}
-            className={styles.menu}
-            style={{ '--menu-top': `${anchor.top}px`, '--menu-right': `${anchor.right}px` } as CSSProperties}
-          >
+          <div ref={panel} className={styles.menu} style={anchor}>
             {children}
           </div>,
           document.body,

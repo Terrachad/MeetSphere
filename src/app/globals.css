@@ -40,6 +40,10 @@
   --chat-width: 360px;
   --edge-top: 40px;
   --wordmark-height: 34px;
+  /* The call's top bar and its controls; the room's tiles and panels sit between them. */
+  --room-top: 104px;
+  --room-bottom: 120px;
+  --controls-height: 104px;
 
   --z-home: 5;
   --z-room: 10;
@@ -111,6 +115,21 @@ button {
     --edge: 20px;
     --edge-top: 22px;
     --wordmark-height: 28px;
+    --room-top: 76px;
+    --room-bottom: 112px;
+  }
+}
+
+/* In a call on a phone on its side, or any short window, the bars get thin, so the people get the height.
+   Only the call: every other page keeps its own sizes. */
+@media (max-height: 520px) {
+  :root:has([data-room]) {
+    --edge: 24px;
+    --edge-top: 14px;
+    --wordmark-height: 24px;
+    --room-top: 54px;
+    --room-bottom: 64px;
+    --controls-height: 64px;
   }
 }
 

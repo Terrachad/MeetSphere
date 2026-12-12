@@ -17,44 +17,54 @@
   }
 }
 
+/* One row that can't overlap: the wordmark's place, the title in the middle while there is room for it
+   there, and the actions at the right. A long title is cut before anything moves onto it. */
 .top {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: 104px;
+  height: var(--room-top);
+  display: grid;
+  grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 28px;
+  align-items: start;
+  padding: 38px var(--edge) 0;
 }
 
 .title {
-  position: absolute;
-  left: 50%;
-  top: 44px;
-  transform: translateX(-50%);
+  grid-column: 2;
   display: flex;
   gap: 14px;
   align-items: baseline;
+  min-width: 0;
   margin: 0;
+  padding-top: 6px;
   font-size: 15px;
   white-space: nowrap;
 }
 
 .title b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 500;
 }
 
 .elapsed {
+  flex: none;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 
 .recording {
+  flex: none;
   color: var(--fg);
 }
 
 .actions {
-  position: absolute;
-  right: var(--edge);
-  top: 38px;
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   gap: 30px;
 }
@@ -71,6 +81,7 @@
   gap: 9px;
   padding: 6px 0;
   font-size: 15px;
+  white-space: nowrap;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -88,6 +99,7 @@
   gap: 10px;
   padding: 8px 0;
   font-size: 15px;
+  white-space: nowrap;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -98,19 +110,39 @@
   color: var(--fg);
 }
 
-/* A phone's bar keeps what fits; the rest is under More. */
+/* What the bar keeps on a narrow or short screen; the rest is under More. */
 .narrow {
   display: none;
 }
 
-@media (max-width: 640px) {
-  .wide {
-    display: none;
-  }
+/* Copy link, in the More menu, reads like the menu's other lines. */
+.narrow > .menuCopy {
+  justify-content: flex-start;
+}
 
-  .narrow {
-    display: contents;
-  }
+.narrow > .menuCopy svg {
+  display: none;
+}
+
+.narrow > .menuCopy span {
+  color: inherit;
+}
+
+/* Your mic, camera and speaker, at the foot of the More menu. */
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 10px;
+}
+
+.devices label {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.devices label select {
+  max-width: 170px;
 }
 
 .unread {
@@ -124,8 +156,8 @@
   position: absolute;
   left: var(--edge);
   right: var(--edge);
-  top: 104px;
-  bottom: 120px;
+  top: var(--room-top);
+  bottom: var(--room-bottom);
 }
 
 /* The chat or the people list sits at the right; the tiles make room for it. */
@@ -139,6 +171,49 @@
   background: var(--tile);
 }
 
+/* Everyone who doesn't fit, counted on one tile; it opens the people list. */
+.overflow {
+  container-type: size;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--fg);
+  transition:
+    left var(--t-reseat) var(--ease-settle),
+    top var(--t-reseat) var(--ease-settle),
+    width var(--t-reseat) var(--ease-settle),
+    height var(--t-reseat) var(--ease-settle);
+}
+
+.overflowCount {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(22px, 14cqi, 44px);
+  line-height: 1;
+}
+
+.overflowNames {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--dim);
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.overflow:hover .overflowNames,
+.overflow[aria-expanded='true'] .overflowNames {
+  color: var(--fg);
+}
+
 .alone {
   position: absolute;
   margin: 0;
@@ -146,75 +221,55 @@
   color: var(--dim);
 }
 
+/* One row too: the call's own controls in the middle, Leave at the right, never on top of each other. */
 .controls {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 104px;
-  display: flex;
+  height: var(--controls-height);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  column-gap: 24px;
   align-items: center;
-  justify-content: center;
+  padding: 0 var(--edge);
 }
 
 .toggles {
+  grid-column: 2;
   display: flex;
+  align-items: center;
   gap: 40px;
 }
 
 /* A laptop's width holds every control, the board's and a running recording's included, with Leave clear. */
-@media (min-width: 641px) and (max-width: 1400px) {
+@media (min-width: 1280px) and (max-width: 1400px) {
   .toggles {
     gap: 28px;
   }
 }
 
 .leave {
-  position: absolute;
-  right: var(--edge);
+  grid-column: 3;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   padding: 8px 0;
   font-size: 15px;
+  white-space: nowrap;
   border-bottom: 1px solid var(--fg);
 }
 
-@media (max-width: 640px) {
-  .top {
-    height: 76px;
-  }
-
-  .title {
-    left: auto;
-    right: var(--edge);
-    top: 26px;
-    transform: none;
-  }
-
-  .actions {
-    display: none;
-  }
-
-  .grid,
-  .room[data-panel='true'] .grid {
-    left: 12px;
-    right: 12px;
-    top: 76px;
-    bottom: 112px;
-  }
-
-  .controls {
-    justify-content: space-between;
-    padding: 0 var(--edge);
-  }
-
+/* Narrower than a laptop, the controls keep their marks and give up their words, which screen readers
+   still hear. */
+@media (max-width: 1279px), (max-height: 520px) {
   .toggles {
-    gap: 4px;
+    gap: 6px;
   }
 
   .record {
-    padding: 14px;
+    padding: 12px;
   }
 
   .recordLabel {
@@ -224,10 +279,62 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+
+/* A tablet, or a phone on its side: the bar keeps the call's own controls, and More takes the rest. */
+@media (max-width: 1023px), (max-height: 520px) {
+  .wide,
+  .actions {
+    display: none;
+  }
+
+  .narrow {
+    display: contents;
+  }
+}
+
+@media (max-height: 520px) {
+  .top {
+    padding-top: 14px;
+  }
+
+  .title {
+    padding-top: 2px;
+  }
+}
+
+@media (max-width: 640px) {
+  .top {
+    grid-template-columns: minmax(calc(var(--wordmark-height) * 3.74), 1fr) minmax(0, auto);
+    padding-top: 26px;
+  }
+
+  .title {
+    padding-top: 0;
+  }
+
+  .grid,
+  .room[data-panel='true'] .grid {
+    left: 12px;
+    right: 12px;
+  }
+
+  .controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .toggles {
+    grid-column: 1;
+    gap: 4px;
+  }
+
+  .record {
+    padding: 14px;
+  }
 
   /* Leave keeps its name for screen readers; on a phone its mark is enough to see. */
   .leave {
-    position: static;
+    grid-column: 2;
     padding: 14px;
     border-bottom: 0;
   }
@@ -238,5 +345,11 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 640px) and (max-height: 520px) {
+  .top {
+    padding-top: 14px;
   }
 }

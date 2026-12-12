@@ -2,8 +2,8 @@
   position: fixed;
   z-index: var(--z-panel);
   right: var(--edge);
-  top: 104px;
-  bottom: 120px;
+  top: var(--room-top);
+  bottom: var(--room-bottom);
   width: var(--chat-width);
   display: flex;
   flex-direction: column;
@@ -156,8 +156,6 @@
   .panel {
     left: 12px;
     right: 12px;
-    top: 76px;
-    bottom: 112px;
     width: auto;
   }
 }
