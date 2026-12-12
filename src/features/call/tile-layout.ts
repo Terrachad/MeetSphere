@@ -43,8 +43,35 @@ export function layoutTiles(count: number, area: Rect, gap = 12, aspect?: number
   });
 }
 
+/** The least of a wide area the strip beside a big frame gets, and the most it may take from it. */
 const STRIP_SHARE = 0.22;
 const STRIP_MIN = 260;
+const STRIP_MOST = 0.3;
+/** Narrower than this, a tile can't show a face or a name: the people past it wait off screen. */
+export const TILE_MIN_WIDTH = 150;
+/** Beside a big frame, tiles are seen at a glance, so they may be smaller. */
+export const STRIP_TILE_MIN_WIDTH = 120;
+/** A tile shorter than this shows no face, however wide it is. */
+export const TILE_MIN_HEIGHT = 84;
+
+/**
+ * How many of `count` tiles `place` can lay out with none narrower than `minWidth` or shorter than
+ * `minHeight`; at least two, one for you and one that counts the people who don't fit, so a big call
+ * stays readable.
+ */
+export function tilesThatFit(
+  count: number,
+  place: (count: number) => Rect[],
+  minWidth = TILE_MIN_WIDTH,
+  minHeight = TILE_MIN_HEIGHT,
+): number {
+  for (let tried = count; tried > 1; tried--) {
+    const seats = place(tried);
+    const fit = seats.every((seat) => seat.width >= minWidth - 0.5 && seat.height >= minHeight - 0.5);
+    if (seats.length === tried && fit) return tried;
+  }
+  return Math.min(count, 2);
+}
 
 /**
  * When someone shares their screen it takes most of the area at its own shape (`aspect`, width over
@@ -70,9 +97,12 @@ export function layoutWithSpotlight(
     return { spotlight, seats: layoutTiles(count, strip, gap) };
   }
 
-  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9. It is only as wide
-  // as their tiles turn out to be, and the screen takes the rest.
-  const strip = { x: 0, y: area.y, width: Math.max(area.width * STRIP_SHARE, STRIP_MIN), height: area.height };
+  // The strip is tall but it sits beside a wide screen, so people in it stay 16:9. A screen as tall as the
+  // area leaves room at its side, and the strip takes that room, up to a share of the area, so people
+  // beside it are as large as they can be without the screen getting smaller.
+  const least = Math.min(area.width, Math.max(area.width * STRIP_SHARE, STRIP_MIN));
+  const room = area.width - fit(area.width - least - gap, area.height).width - gap;
+  const strip = { x: 0, y: area.y, width: Math.max(least, Math.min(room, area.width * STRIP_MOST)), height: area.height };
   const placed = layoutTiles(count, strip, gap, VIDEO_ASPECT);
   const stripLeft = Math.min(...placed.map((seat) => seat.x));
   const stripWidth = placed.length ? Math.max(...placed.map((seat) => seat.x + seat.width)) - stripLeft : 0;
