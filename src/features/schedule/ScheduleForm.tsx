@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { AccountBand } from '@/components/AccountBand';
 import { NameTag } from '@/components/NameTag';
 import { useMounted } from '@/components/useMounted';
 import { splitName } from '@/lib/names';
@@ -21,7 +22,7 @@ function nextHalfHour(now = new Date()): { date: string; time: string } {
   };
 }
 
-export function ScheduleForm() {
+export function ScheduleForm({ name }: { name: string }) {
   const router = useRouter();
   const mounted = useMounted();
   const [title, setTitle] = useState('');
@@ -52,6 +53,7 @@ export function ScheduleForm() {
 
   return (
     <main className={styles.page}>
+      <AccountBand name={name} />
       <form className={styles.form} onSubmit={submit}>
         <NameTag lines={heading} size="display" as="h1" className={title.trim() ? undefined : styles.placeholder} />
         <div className={styles.fields}>

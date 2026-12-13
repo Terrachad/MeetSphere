@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { AccountBand } from '@/components/AccountBand';
 import { NameTag } from '@/components/NameTag';
 import { useMounted } from '@/components/useMounted';
 import { formatBytes, RECORDING_LIMITS } from '@/lib/recording-rules';
@@ -59,9 +60,10 @@ function Row({ item }: { item: RecordingItem }) {
   );
 }
 
-export function RecordingsList({ recordings, used }: { recordings: RecordingItem[]; used: number }) {
+export function RecordingsList({ recordings, used, name }: { recordings: RecordingItem[]; used: number; name: string }) {
   return (
     <main className={styles.page}>
+      <AccountBand name={name} here="/recordings" />
       <NameTag lines={['Your', 'recordings']} size="display" as="h1" />
       <p className={styles.usage}>
         Everyone’s recordings share {formatBytes(RECORDING_LIMITS.storageBytes)} and are kept for{' '}

@@ -5,6 +5,6 @@ import { requireMember } from '@/server/session';
 export const metadata: Metadata = { title: 'Schedule · MeetSphere' };
 
 export default async function SchedulePage() {
-  await requireMember('/schedule');
-  return <ScheduleForm />;
+  const viewer = await requireMember('/schedule');
+  return <ScheduleForm name={viewer.name} />;
 }

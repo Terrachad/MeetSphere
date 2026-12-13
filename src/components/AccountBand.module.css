@@ -1,0 +1,49 @@
+/* Centred on the wordmark, in its band. */
+.account {
+  position: absolute;
+  right: var(--edge);
+  top: var(--edge-top);
+  height: var(--wordmark-height);
+  display: flex;
+  align-items: center;
+  gap: var(--chrome-gap);
+  font-size: var(--chrome-text);
+}
+
+/* Each word trimmed to its capitals, so centring it centres what you see, as in the call's band, with a larger
+   place to press than it shows. */
+.account a,
+.account button,
+.name {
+  display: inline-block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+.account a,
+.account button {
+  margin: -12px 0;
+  padding: 12px 0;
+  color: var(--dim);
+  text-decoration: none;
+  transition: color var(--t-hover) var(--ease-fade);
+}
+
+.account a:hover,
+.account button:hover {
+  color: var(--fg);
+}
+
+/* The hairline before your name is as tall as a line of the links' text. */
+.name {
+  color: var(--fg);
+  padding: 0.35em 0 0.35em var(--chrome-gap);
+  border-left: 1px solid var(--line);
+}
+
+/* Clear of the wordmark on a 360px phone. */
+@media (max-width: 640px) {
+  .name {
+    display: none;
+  }
+}

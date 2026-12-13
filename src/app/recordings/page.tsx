@@ -12,6 +12,7 @@ export default async function RecordingsPage() {
   const [rows, used] = await Promise.all([listRecordings(db, viewer.id), storageUsed(db)]);
   return (
     <RecordingsList
+      name={viewer.name}
       used={used}
       recordings={rows.map((row) => ({
         id: row.id,

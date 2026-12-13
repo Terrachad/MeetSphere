@@ -1,13 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { AccountBand } from '@/components/AccountBand';
 import { FocusSwitch } from '@/components/FocusSwitch';
 import { ArrowRightIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { useCall } from '@/features/call/CallProvider';
-import { authClient } from '@/lib/auth-client';
 import { parseMeetingCode } from '@/lib/meeting-code';
 import { startInstantMeeting } from '@/server/meeting-actions';
 import type { Viewer } from '@/server/session';
@@ -48,27 +47,9 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
     if (parsed) router.push(`/m/${parsed}`);
   };
 
-  const signOut = async () => {
-    await authClient.signOut();
-    router.refresh();
-  };
-
   return (
     <main className={styles.home} data-leaving={phase !== 'idle' && phase !== 'opening'}>
-      <nav className={styles.account} aria-label="Account">
-        {member ? (
-          <>
-            <Link href="/room">Your room</Link>
-            <Link href="/recordings">Recordings</Link>
-            <span className={styles.name}>{member.name}</span>
-            <button type="button" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          <Link href="/sign-in">Sign in</Link>
-        )}
-      </nav>
+      <AccountBand name={member?.name ?? null} />
 
       <section className={styles.lead}>
         <button
