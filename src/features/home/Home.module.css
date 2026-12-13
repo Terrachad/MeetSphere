@@ -45,7 +45,7 @@
   position: absolute;
   left: var(--edge);
   bottom: var(--page-bottom);
-  width: min(620px, 42vw);
+  width: min(var(--field-width), 42vw);
 }
 
 .label {

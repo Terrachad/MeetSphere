@@ -84,6 +84,8 @@
   --sub-gap: var(--gap-8);
   --section-gap: var(--gap-12);
   --field-text: 22px;
+  /* Every field and the column it heads, from Home's join field to the lobby's name. */
+  --field-width: 560px;
   /* A page that scrolls does so under this line, a band's height below the band, so nothing passes under
      the wordmark; it fades in over its first pixels. */
   --page-clip: calc(2 * var(--edge-top) + var(--wordmark-height));

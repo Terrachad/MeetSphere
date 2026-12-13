@@ -28,7 +28,7 @@
   margin: var(--section-gap) 0 0;
   padding-top: var(--gap-4);
   border-top: 1px solid var(--line);
-  max-width: 760px;
+  max-width: 980px;
   font-size: 14px;
   color: var(--dim);
 }

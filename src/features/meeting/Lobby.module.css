@@ -79,7 +79,7 @@
    long for that at 30px wraps within its two lines instead of being cut: the meeting's name is never left
    half said. A capital is about 0.9em wide, the bar with its gap 0.72em. */
 .about .title {
-  font-size: clamp(30px, calc(100cqw / (var(--longest, 7) * 0.9 + 0.72)), clamp(44px, 4.7vw, 90px));
+  font-size: clamp(30px, calc(100cqw / (var(--longest, 7) + 0.72)), clamp(44px, 4.7vw, 90px));
 }
 
 .about .title span {
@@ -90,7 +90,7 @@
 }
 
 .hint {
-  margin: var(--gap-6) 0 0;
+  margin: var(--sub-gap) 0 0;
   font-size: 18px;
   color: rgba(255, 255, 255, 0.78);
 }
@@ -180,13 +180,13 @@
   }
 
   .about .title {
-    font-size: clamp(30px, calc(100cqw / (var(--longest, 7) * 0.9 + 0.72)), 44px);
+    font-size: clamp(30px, calc(100cqw / (var(--longest, 7) + 0.72)), 44px);
   }
 }
 
 .guest {
   margin-top: var(--gap-6);
-  width: min(460px, 100%);
+  width: min(var(--field-width), 100%);
 }
 
 .nameField {
