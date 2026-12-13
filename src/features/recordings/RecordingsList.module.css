@@ -26,7 +26,7 @@
 /* As Home's list says it is empty. */
 .empty {
   margin: var(--section-gap) 0 0;
-  padding-top: 14px;
+  padding-top: var(--gap-4);
   border-top: 1px solid var(--line);
   max-width: 760px;
   font-size: 14px;
@@ -47,9 +47,9 @@
 .line {
   display: grid;
   grid-template-columns: 220px 1fr auto;
-  gap: 24px;
+  gap: var(--gap-6);
   align-items: baseline;
-  padding: 16px 0 17px;
+  padding: var(--gap-4) 0 var(--gap-4);
 }
 
 .when {
@@ -67,7 +67,7 @@
 
 .actions {
   display: flex;
-  gap: 22px;
+  gap: var(--gap-6);
   font-size: 14px;
 }
 
@@ -86,7 +86,7 @@
   display: block;
   width: 100%;
   max-height: 60vh;
-  margin: 0 0 20px;
+  margin: 0 0 var(--gap-6);
   border-radius: 6px;
   background: #000;
 }

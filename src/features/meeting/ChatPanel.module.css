@@ -24,7 +24,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 0 14px;
+  padding: 0 0 var(--gap-4);
   border-bottom: 1px solid var(--line);
   font-size: var(--chrome-text);
 }
@@ -52,7 +52,7 @@
 .empty {
   flex: 1;
   margin: 0;
-  padding: 14px 0 0;
+  padding: var(--gap-4) 0 0;
   font-size: var(--chrome-text);
   color: var(--dim);
 }
@@ -61,20 +61,20 @@
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 4px 0 0;
+  padding: var(--gap-1) 0 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .list li {
-  padding: 10px 0;
+  padding: var(--gap-2) 0;
 }
 
 .meta {
   display: flex;
-  gap: 10px;
+  gap: var(--gap-2);
   align-items: baseline;
-  margin: 0 0 4px;
+  margin: 0 0 var(--gap-1);
   font-size: var(--chrome-text);
 }
 
@@ -106,7 +106,7 @@
 /* Under an xDocs link: puts that page or board in the big frame for everyone. */
 .openBoard {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--gap-2);
   font-size: 13px;
   color: var(--fg);
   border-bottom: 1px solid var(--faint);
@@ -123,9 +123,9 @@
 .compose {
   display: flex;
   align-items: flex-end;
-  gap: 20px;
-  margin-top: 12px;
-  padding: 8px 0 12px;
+  gap: var(--gap-6);
+  margin-top: var(--gap-3);
+  padding: var(--gap-2) 0 var(--gap-3);
   border-bottom: 1px solid var(--faint);
   transition: border-color var(--t-hover) var(--ease-fade);
 }

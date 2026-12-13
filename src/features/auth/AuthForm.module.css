@@ -30,13 +30,13 @@
   width: min(560px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: var(--gap-6);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--gap-2);
 }
 
 .field span {
@@ -45,7 +45,7 @@
 }
 
 .field input {
-  padding: 6px 0 10px;
+  padding: var(--gap-1) 0 var(--gap-3);
   border-bottom: 1px solid var(--faint);
   outline: none;
   font-size: var(--field-text);
@@ -64,18 +64,18 @@
 
 .foot {
   margin-top: auto;
-  padding-top: 40px;
+  padding-top: var(--gap-12);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 32px;
+  gap: var(--gap-8);
 }
 
 .other {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
+  gap: var(--gap-2) var(--gap-8);
   font-size: 14px;
   color: var(--dim);
 }
@@ -91,7 +91,7 @@
 .submit {
   display: flex;
   align-items: baseline;
-  gap: 22px;
+  gap: var(--gap-6);
   font-family: var(--font-display);
   font-size: clamp(44px, 4.7vw, 90px);
   font-stretch: 125%;
@@ -133,7 +133,7 @@
   font-stretch: 100%;
   font-weight: 500;
   text-transform: none;
-  padding: 3px 7px;
+  padding: var(--gap-1) var(--gap-2);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 4px;
 }
@@ -147,7 +147,7 @@
   /* The action spans the phone, and the longest of them, Schedule, still fits a 320px one. */
   .submit {
     justify-content: space-between;
-    padding-top: 18px;
+    padding-top: var(--gap-4);
     border-top: 1px solid var(--faint);
     font-size: min(44px, calc((100vw - 2 * var(--edge)) / 7.2));
   }
@@ -160,13 +160,13 @@
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: var(--gap-8);
 }
 
 /* Too narrow for a date and a time side by side: one under the other. */
 @media (max-width: 359px) {
   .pair {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: var(--gap-6);
   }
 }

@@ -1,11 +1,13 @@
+/* Its words start where the panel's rows start theirs, a row's padding in; the layouts, each drawn in the
+   middle of its own cell, span the same width as the rows' own boxes. */
 .picker {
   display: flex;
   flex-direction: column;
-  padding: 6px;
+  padding: var(--gap-1) 0 0;
 }
 
 .heading {
-  margin: 6px 6px 8px;
+  margin: var(--gap-2) var(--row-pad-x);
   font-size: 12px;
   color: var(--dim);
 }
@@ -13,7 +15,7 @@
 .layouts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: var(--gap-1);
 }
 
 /* A layout, drawn: thin outlines that turn solid white when chosen. */
@@ -22,8 +24,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 8px 4px;
+  gap: var(--gap-2);
+  padding: var(--gap-2) var(--gap-1);
   border-radius: 4px;
   font-size: 12px;
   color: var(--dim);
@@ -60,7 +62,7 @@
   display: flex;
   flex-direction: column;
   min-height: 2.8em;
-  margin: 8px 6px 12px;
+  margin: var(--gap-2) var(--row-pad-x) var(--gap-3);
   font-size: 13px;
   line-height: 1.4;
   color: var(--dim);
@@ -74,12 +76,12 @@
 /* Three words, the chosen one underlined, the way Leave is. */
 .segments {
   display: flex;
-  gap: 24px;
-  margin: 0 6px 8px;
+  gap: var(--gap-6);
+  margin: 0 var(--row-pad-x) var(--gap-2);
 }
 
 .picker .segment {
-  padding: 4px 0;
+  padding: var(--gap-1) 0;
   border-radius: 0;
   border-bottom: 1px solid transparent;
   font-size: 14px;
@@ -98,11 +100,6 @@
 .picker .segment[aria-checked='true'] {
   color: var(--fg);
   border-color: var(--fg);
-}
-
-.picker .switch {
-  padding-left: 6px;
-  padding-right: 6px;
 }
 
 .picker .switch span {

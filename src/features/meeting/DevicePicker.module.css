@@ -1,7 +1,7 @@
 .picker {
   display: inline-flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--gap-2);
   min-width: 0;
   font-size: 13px;
 }
@@ -17,7 +17,7 @@
 
 .field select {
   max-width: 260px;
-  padding: 2px 20px 4px 0;
+  padding: 2px var(--gap-6) var(--gap-1) 0;
   appearance: none;
   background: transparent;
   border: 0;

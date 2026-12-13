@@ -62,17 +62,27 @@
   /* The size of every word around the people: Home's links. */
   --chrome-text: 14px;
   /* Between those words, as between Home's links. */
-  --chrome-gap: 30px;
+  --chrome-gap: var(--gap-8);
   --radius: 6px;
+  /* Every margin, padding and gap in the app is one of these steps, as in xDocs: 4 apart up to 16, then
+     doubling. A test fails on any other value (src/styles.test.ts). */
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-6: 24px;
+  --gap-8: 32px;
+  --gap-12: 48px;
+  --gap-16: 64px;
   /* A label cut into a frame's corner: your status, whose screen or board it is, full screen. */
-  --tab-padding: 8px 14px 7px;
+  --tab-padding: var(--gap-2) var(--gap-4);
   /* Every page under the band is Home's page: its title this far down, the line under the title, the
      sections after it, the fields' words, and its foot this far up. */
   --page-top: 172px;
   --page-bottom: 56px;
   --sub-text: 20px;
-  --sub-gap: 30px;
-  --section-gap: 44px;
+  --sub-gap: var(--gap-8);
+  --section-gap: var(--gap-12);
   --field-text: 22px;
   /* A page that scrolls does so under this line, a band's height below the band, so nothing passes under
      the wordmark; it fades in over its first pixels. */
@@ -80,9 +90,9 @@
   --page-fade: linear-gradient(to bottom, transparent, #000 24px);
   /* A panel opened over the room: lines a row's padding in from a thin inset, so a row's hover reaches near
      the panel's edge and every word starts at the same distance from it. */
-  --panel-inset: 6px;
-  --row-pad-y: 10px;
-  --row-pad-x: 12px;
+  --panel-inset: var(--gap-1);
+  --row-pad-y: var(--gap-2);
+  --row-pad-x: var(--gap-3);
 
   --z-home: 5;
   --z-room: 10;
@@ -156,11 +166,12 @@ button {
     --edge-top: 22px;
     --wordmark-height: 28px;
     --chrome-text: 13px;
-    --chrome-gap: 14px;
+    --chrome-gap: var(--gap-3);
     --page-top: 120px;
     --page-bottom: 40px;
     --sub-text: 17px;
-    --sub-gap: 22px;
+    --sub-gap: var(--gap-6);
+    --section-gap: var(--gap-8);
   }
 }
 
@@ -170,7 +181,7 @@ button {
   :root {
     --wordmark-height: 24px;
     --chrome-text: 12px;
-    --chrome-gap: 10px;
+    --chrome-gap: var(--gap-2);
   }
 }
 

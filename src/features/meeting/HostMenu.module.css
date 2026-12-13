@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--gap-3);
   padding: var(--row-pad-y) var(--row-pad-x);
   border-radius: 4px;
   font-size: 14px;
@@ -61,7 +61,7 @@
 
 .menu hr {
   width: 100%;
-  margin: 6px 0;
+  margin: var(--gap-2) 0;
   border: 0;
   border-top: 1px solid var(--line);
 }
@@ -79,8 +79,9 @@
     bottom: 0;
     width: auto;
     max-height: 84dvh;
-    /* Its words start on the room's edge line: the rows carry their own inset. */
-    padding: 14px calc(var(--edge) - var(--row-pad-x)) calc(14px + env(safe-area-inset-bottom));
+    /* Its words stand a little further in than the room's edge, as a sheet of its own: the rows carry their
+       own inset, so every word in it starts on one line. */
+    padding: var(--gap-4) calc(var(--gap-6) - var(--row-pad-x)) calc(var(--gap-4) + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: 0;
     background: #000;
@@ -89,14 +90,14 @@
   }
 
   .menu button {
-    padding: 13px var(--row-pad-x);
+    padding: var(--gap-3) var(--row-pad-x);
     font-size: 15px;
   }
 
   /* With no row drawn around the words, the divider spans the words' column, not the rows'. */
   .menu hr {
     width: auto;
-    margin: 6px var(--row-pad-x);
+    margin: var(--gap-2) var(--row-pad-x);
   }
 }
 

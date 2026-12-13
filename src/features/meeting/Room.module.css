@@ -43,7 +43,7 @@
 .title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--gap-3);
   min-width: 0;
   height: 1.4em;
   margin: 0;
@@ -114,8 +114,8 @@
 .copy,
 .view {
   display: inline-block;
-  margin: -12px 0;
-  padding: 12px 0;
+  margin: calc(-1 * var(--gap-3)) 0;
+  padding: var(--gap-3) 0;
   font-size: var(--chrome-text);
   line-height: 1;
   white-space: nowrap;
@@ -125,7 +125,7 @@
 }
 
 .copy svg {
-  margin-right: 8px;
+  margin-right: var(--gap-2);
   vertical-align: -3px;
 }
 
@@ -158,8 +158,8 @@
 .devices {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--gap-3);
+  padding: var(--gap-3);
 }
 
 .devices label {
@@ -292,7 +292,7 @@ div.layoutPanel {
   height: calc(var(--edge-bottom) + var(--controls-band));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-  column-gap: 24px;
+  column-gap: var(--gap-6);
   align-items: end;
   align-content: end;
   padding: 0 var(--edge) var(--edge-bottom);
@@ -303,21 +303,21 @@ div.layoutPanel {
   grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: var(--gap-8);
   height: var(--control-height);
 }
 
 /* A laptop's width holds every control, the board's and a running recording's included, with Leave clear. */
 @media (min-width: 1280px) and (max-width: 1400px) {
   .toggles {
-    gap: 24px;
+    gap: var(--gap-6);
   }
 }
 
 .record {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap-2);
   height: var(--control-height);
   padding: 0;
   font-size: 14px;
@@ -345,7 +345,7 @@ div.layoutPanel {
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap-2);
   height: var(--control-height);
   font-size: 14px;
   white-space: nowrap;
@@ -356,11 +356,11 @@ div.layoutPanel {
    still hear. */
 @media (max-width: 1279px), (max-height: 520px) {
   .toggles {
-    gap: 8px;
+    gap: var(--gap-2);
   }
 
   .record {
-    padding: 0 12px;
+    padding: 0 var(--gap-3);
   }
 
   .recordLabel {
@@ -421,7 +421,7 @@ div.layoutPanel {
     position: relative;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--gap-2);
     min-width: 0;
     height: var(--controls-band);
     padding: 0;

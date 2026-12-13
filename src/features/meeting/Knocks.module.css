@@ -6,14 +6,14 @@
   top: var(--room-top);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--gap-2);
   width: 340px;
 }
 
 .knock {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-3);
   padding: calc(var(--panel-inset) + var(--row-pad-y)) calc(var(--panel-inset) + var(--row-pad-x));
   background: var(--surface);
   border: 1px solid var(--line);
@@ -41,11 +41,11 @@
 .answers {
   display: flex;
   justify-content: flex-end;
-  gap: 22px;
+  gap: var(--gap-6);
 }
 
 .answers button {
-  padding: 4px 0;
+  padding: var(--gap-1) 0;
   font-size: var(--chrome-text);
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);

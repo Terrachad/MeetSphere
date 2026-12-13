@@ -47,14 +47,14 @@
 /* Home's list head: its name in Home's links' size, over a hairline. */
 .head {
   margin: 0;
-  padding-bottom: 14px;
+  padding-bottom: var(--gap-4);
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   font-weight: 400;
 }
 
 .lede {
-  margin: 14px 0 0;
+  margin: var(--gap-4) 0 0;
   font-size: 14px;
   color: var(--dim);
   text-wrap: pretty;
@@ -63,16 +63,16 @@
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  margin-top: 22px;
+  gap: var(--gap-6);
+  margin-top: var(--gap-6);
 }
 
 .foot {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 22px;
-  margin-top: 22px;
+  gap: var(--gap-2) var(--gap-6);
+  margin-top: var(--gap-6);
   font-size: 14px;
 }
 

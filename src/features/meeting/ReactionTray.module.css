@@ -5,7 +5,7 @@
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap-2);
   height: var(--control-height);
   padding: 0;
   font-size: 14px;
@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px;
+  padding: var(--gap-2);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -56,8 +56,8 @@
 }
 
 .hand {
-  margin-left: 6px;
-  padding: 10px 12px 10px 14px;
+  margin-left: var(--gap-2);
+  padding: var(--gap-2) var(--gap-3) var(--gap-2) var(--gap-4);
   border-left: 1px solid var(--line);
   font-size: 14px;
   white-space: nowrap;
@@ -72,7 +72,7 @@
 
 @media (max-width: 1279px), (max-height: 520px) {
   .toggle {
-    padding: 0 12px;
+    padding: 0 var(--gap-3);
   }
 
   .label {
@@ -92,7 +92,7 @@
   .toggle {
     flex-direction: column;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--gap-2);
     min-width: 0;
     height: var(--controls-band);
     padding: 0;
@@ -116,7 +116,7 @@
   }
 
   .hand {
-    margin: 4px 0 0;
+    margin: var(--gap-1) 0 0;
     width: 100%;
     border-left: 0;
     border-top: 1px solid var(--line);

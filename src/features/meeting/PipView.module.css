@@ -3,8 +3,8 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--gap-2);
+  padding: var(--gap-2);
   background: #000;
 }
 
@@ -13,7 +13,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: var(--gap-2);
 }
 
 .grid:not([data-count='1']) {
@@ -51,5 +51,5 @@
 .controls {
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: var(--gap-8);
 }

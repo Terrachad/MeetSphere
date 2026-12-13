@@ -6,7 +6,7 @@
   bottom: calc(var(--picker-bottom) + 12px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-3);
   width: 340px;
   padding: calc(var(--panel-inset) + var(--row-pad-y)) calc(var(--panel-inset) + var(--row-pad-x));
   background: var(--surface);
@@ -54,13 +54,13 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--gap-2);
   font-size: 14px;
   color: var(--dim);
 }
 
 .field input {
-  padding: 6px 0 8px;
+  padding: var(--gap-2) 0 var(--gap-2);
   border-bottom: 1px solid var(--faint);
   outline: none;
   font-size: 14px;

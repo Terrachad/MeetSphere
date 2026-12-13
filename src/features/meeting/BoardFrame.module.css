@@ -4,7 +4,7 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-3);
   margin: 0;
   animation: open var(--t-lobby-in) var(--ease-settle) both;
 }
@@ -43,8 +43,8 @@
 /* A bigger target than its capitals, reaching into the gaps above and below, never onto the board. */
 .full {
   flex: none;
-  margin: -8px 0;
-  padding: 8px 0;
+  margin: calc(-1 * var(--gap-2)) 0;
+  padding: var(--gap-2) 0;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -82,6 +82,6 @@
 }
 
 .board:fullscreen {
-  padding: 16px;
+  padding: var(--gap-4);
   background: #000;
 }

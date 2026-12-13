@@ -1,8 +1,8 @@
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 0;
+  gap: var(--gap-2);
+  padding: var(--gap-2) 0;
   font-size: 14px;
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);

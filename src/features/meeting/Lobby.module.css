@@ -6,7 +6,7 @@
   flex-direction: column;
   /* The wordmark's band stays clear; when the window is short, as with a phone keyboard up, the
      lobby scrolls instead of sliding under it. */
-  padding: calc(var(--edge-top) + var(--wordmark-height) + 24px) var(--edge) 52px;
+  padding: calc(var(--edge-top) + var(--wordmark-height) + var(--gap-6)) var(--edge) var(--page-bottom);
   overflow-y: auto;
   animation: rise var(--t-lobby-in) var(--ease-settle) both;
 }
@@ -36,8 +36,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  padding-bottom: 32px;
+  gap: var(--gap-6);
+  padding-bottom: var(--gap-8);
   text-align: center;
 }
 
@@ -66,7 +66,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 32px;
+  gap: var(--gap-8);
 }
 
 .about {
@@ -90,7 +90,7 @@
 }
 
 .hint {
-  margin: 22px 0 0;
+  margin: var(--gap-6) 0 0;
   font-size: 18px;
   color: rgba(255, 255, 255, 0.78);
 }
@@ -98,14 +98,14 @@
 .toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
-  margin-top: 8px;
+  gap: var(--gap-1) var(--gap-8);
+  margin-top: var(--gap-2);
 }
 
 .devices {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 28px;
+  gap: var(--gap-3) var(--gap-8);
 }
 
 .devices:empty {
@@ -115,7 +115,7 @@
 .join {
   display: flex;
   align-items: baseline;
-  gap: 22px;
+  gap: var(--gap-6);
   flex: 0 0 auto;
   font-family: var(--font-display);
   font-size: clamp(44px, 4.7vw, 90px);
@@ -153,14 +153,15 @@
   font-stretch: 100%;
   font-weight: 500;
   text-transform: none;
-  padding: 3px 7px;
+  padding: var(--gap-1) var(--gap-2);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 4px;
 }
 
+/* On a phone Join sits near the foot, closer than a page's foot line: the stack above it gets the room. */
 @media (max-width: 640px) {
   .lobby {
-    padding-bottom: 28px;
+    padding-bottom: var(--gap-6);
   }
 
   .foot {
@@ -170,7 +171,7 @@
 
   .join {
     justify-content: space-between;
-    padding-top: 18px;
+    padding-top: var(--gap-4);
     border-top: 1px solid rgba(255, 255, 255, 0.3);
   }
 
@@ -184,14 +185,14 @@
 }
 
 .guest {
-  margin-top: 22px;
+  margin-top: var(--gap-6);
   width: min(460px, 100%);
 }
 
 .nameField {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--gap-2);
 }
 
 .nameField span {
@@ -204,12 +205,12 @@
 }
 
 .missing {
-  margin: 8px 0 0;
+  margin: var(--gap-2) 0 0;
   font-size: 14px;
 }
 
 .nameField input {
-  padding: 6px 0 10px;
+  padding: var(--gap-1) 0 var(--gap-3);
   border-bottom: 1px solid rgba(255, 255, 255, 0.5);
   outline: none;
   font-size: var(--field-text);
@@ -221,7 +222,7 @@
 }
 
 .account {
-  margin: 10px 0 0;
+  margin: var(--gap-3) 0 0;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.78);
 }
@@ -239,6 +240,6 @@
   }
 
   .guest {
-    margin-top: 14px;
+    margin-top: var(--gap-4);
   }
 }

@@ -1,5 +1,5 @@
 .count {
-  margin-left: 6px;
+  margin-left: var(--gap-2);
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
@@ -18,8 +18,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 16px;
-  padding: 14px 0 15px;
+  gap: var(--gap-2) var(--gap-4);
+  padding: var(--gap-4) 0 var(--gap-4);
   border-bottom: 1px solid var(--line);
 }
 
@@ -38,7 +38,7 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   display: flex;
-  gap: 16px;
+  gap: var(--gap-4);
   font-size: var(--chrome-text);
 }
 
