@@ -833,7 +833,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                     </button>
                   )}
                   {canBoard && (
-                    <button type="button" aria-pressed={boardShown} disabled={!canOpenBoard} onClick={() => pickBoard(null)}>
+                    <button type="button" aria-pressed={boardShown} disabled={!canOpenBoard} data-dismiss onClick={() => pickBoard(null)}>
                       {boardOpening ? 'Close board' : 'Board'}
                     </button>
                   )}

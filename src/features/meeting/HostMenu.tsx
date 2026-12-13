@@ -152,7 +152,13 @@ export function Popover({ label, ariaLabel, className, panelClassName, children 
       </button>
       {anchor &&
         createPortal(
-          <div ref={panel} className={[styles.menu, panelClassName].filter(Boolean).join(' ')} style={anchor}>
+          // A line that opens something of its own, like Board's picker, closes the panel it was chosen from.
+          <div
+            ref={panel}
+            className={[styles.menu, panelClassName].filter(Boolean).join(' ')}
+            style={anchor}
+            onClick={(event) => (event.target as Element).closest('[data-dismiss]') && setAnchor(null)}
+          >
             {children}
           </div>,
           document.body,
