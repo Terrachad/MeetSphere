@@ -69,6 +69,12 @@ export async function removeRecording(db: Database, id: string): Promise<void> {
   await db.delete(recording).where(eq(recording.id, id));
 }
 
+/** Every file of someone's recordings, finished or not: what their account takes with it when deleted. */
+export async function objectKeysOf(db: Database, ownerId: string): Promise<string[]> {
+  const rows = await db.select({ objectKey: recording.objectKey }).from(recording).where(eq(recording.ownerId, ownerId));
+  return rows.map((row) => row.objectKey);
+}
+
 /** Your finished recordings still within the keeping period, newest first. */
 export async function listRecordings(db: Database, ownerId: string, now = new Date()): Promise<RecordingRow[]> {
   const kept = new Date(now.getTime() - RECORDING_LIMITS.keepDays * DAY_MS);

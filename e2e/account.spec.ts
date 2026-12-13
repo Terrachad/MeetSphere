@@ -61,3 +61,58 @@ for (const [kind, name] of Object.entries(PEOPLE)) {
     expect(fits).toBe(true);
   });
 }
+
+test('your account: a new name, a new password, signing out, and deleting it for good', async ({ page }) => {
+  const { email } = await signUp(page);
+  const band = page.getByRole('navigation', { name: 'Account' });
+
+  // A phone has no room for the name, so Account opens the same page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(band.getByRole('link', { name: 'Account' })).toBeVisible();
+  await expect(band.getByRole('button', { name: 'Sign out' })).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(band.getByRole('link', { name: 'Account' })).toBeHidden();
+
+  await band.getByRole('link', { name: PEOPLE.latin }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/your\s*account/i);
+  await expect(page.getByText(`Signed in as ${email}.`)).toBeVisible();
+
+  const name = page.getByRole('region', { name: 'Name' });
+  await name.getByLabel('Name').fill(PEOPLE.cyrillic);
+  await name.getByRole('button', { name: 'Save the name' }).click();
+  await expect(name.getByRole('status')).toHaveText('Saved.');
+  await expect(band.getByRole('link', { name: PEOPLE.cyrillic })).toBeVisible();
+
+  const password = page.getByRole('region', { name: 'Password' });
+  await password.getByLabel('Current password').fill(`${TEST_PASSWORD}-wrong`);
+  await password.getByLabel(/new password/i).fill(`${TEST_PASSWORD}-new`);
+  await password.getByRole('button', { name: 'Change the password' }).click();
+  await expect(password.getByRole('status')).toHaveText('The current password isn’t right.');
+  await password.getByLabel('Current password').fill(TEST_PASSWORD);
+  await password.getByRole('button', { name: 'Change the password' }).click();
+  await expect(password.getByRole('status')).toHaveText('Changed. You’re signed out everywhere else.');
+
+  await page.getByRole('region', { name: 'Signed in' }).getByRole('button', { name: 'Sign out here' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(band.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/password/i).fill(`${TEST_PASSWORD}-new`);
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(band).toContainText(PEOPLE.cyrillic);
+
+  // Deleting takes the password and a second click, then the account is gone.
+  await page.goto('/settings');
+  const remove = page.getByRole('region', { name: 'Delete the account' });
+  await remove.getByLabel(/your password/i).fill(`${TEST_PASSWORD}-new`);
+  await remove.getByRole('button', { name: 'Delete my account' }).click();
+  await remove.getByRole('button', { name: 'Click again to delete it' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(band.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/password/i).fill(`${TEST_PASSWORD}-new`);
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(page.locator('form').getByRole('alert')).toHaveText('That email and password don’t match.');
+});

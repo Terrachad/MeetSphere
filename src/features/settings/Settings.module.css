@@ -1,0 +1,118 @@
+/* Home's page: the title and the line under it on the left, and the parts where Home's list stands. */
+.page {
+  position: fixed;
+  inset: var(--page-clip) 0 0;
+  z-index: var(--z-home);
+  overflow-y: auto;
+  mask-image: var(--page-fade);
+  animation: enter var(--t-home-in) var(--ease-settle) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr min(520px, 34vw);
+  column-gap: var(--edge);
+  align-items: start;
+  min-height: 100%;
+  padding: calc(var(--page-top) - var(--page-clip)) var(--edge) var(--page-bottom);
+}
+
+/* The title stays in its place while the parts scroll past it, as Home's lead does not move. */
+.lead {
+  position: sticky;
+  top: calc(var(--page-top) - var(--page-clip));
+}
+
+.sub {
+  margin: var(--sub-gap) 0 0;
+  max-width: 34em;
+  font-size: var(--sub-text);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+
+/* Home's list head: its name in Home's links' size, over a hairline. */
+.head {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.lede {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--dim);
+  text-wrap: pretty;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 22px;
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+/* An action is a link-like word, as Home's "Schedule a meeting" is. */
+.action {
+  color: var(--fg);
+  border-bottom: 1px solid var(--faint);
+  padding-bottom: 1px;
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.action:hover,
+.action:focus-visible {
+  border-color: var(--fg);
+}
+
+.action:disabled {
+  opacity: 0.4;
+  cursor: progress;
+}
+
+.status {
+  margin: 0;
+  color: var(--dim);
+}
+
+.status[data-error] {
+  color: var(--fg);
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .lead {
+    position: static;
+  }
+
+  .parts {
+    margin-top: var(--section-gap);
+  }
+}

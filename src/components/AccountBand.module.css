@@ -35,15 +35,25 @@
 }
 
 /* The hairline before your name is as tall as a line of the links' text. */
-.name {
-  color: var(--fg);
+.account .name {
+  margin: 0;
   padding: 0.35em 0 0.35em var(--chrome-gap);
+  color: var(--fg);
   border-left: 1px solid var(--line);
 }
 
-/* Clear of the wordmark on a 360px phone. */
+.account .phone {
+  display: none;
+}
+
+/* Clear of the wordmark on a 360px phone: Account takes the name's place, and signing out is in it. */
 @media (max-width: 640px) {
-  .name {
+  .account .name,
+  .account .signOut {
     display: none;
+  }
+
+  .account .phone {
+    display: inline-block;
   }
 }
