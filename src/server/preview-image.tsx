@@ -12,6 +12,16 @@ const BAR = 'rgba(242, 241, 238, 0.2)';
 const POINT = '#3372ff';
 
 /**
+ * A title is set in capitals, so a font is asked for these letters only: the same request for every title,
+ * so a meeting's title never leaves the server. Latin with its accented capitals, Cyrillic, figures and the
+ * marks titles use. A letter outside them falls back to the renderer's own font.
+ */
+const TITLE_LETTERS =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?&\'’"“”()-–—/+#@%' +
+  'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞŸĀĂĄĆČĎĐĒĘĚĞĪĮİŁĹĽŃŇŐŒŔŘŚŞŠŢŤŪŮŰŲŹŻŽ' +
+  'АБВГҐДЕЄЁЖЗИІЇЙКЛМНОПРСТУЎФХЦЧШЩЪЫЬЭЮЯ';
+
+/**
  * A font cut to the letters it has to draw, from Google Fonts as the page loads it. A plain request gets
  * TrueType back, which is what the image renderer reads. Google serves only some single widths of a font,
  * so each of `axes` is tried in turn, nearest first.
@@ -39,12 +49,11 @@ const WIDE_BOLD = ['wdth,wght@125,800', 'wdth,wght@120,800', 'wdth,wght@130,800'
  * as Home's is, two lines of wide capitals beside the bar, with the line under it.
  */
 export async function previewImage(lines: [string, string], sub: string): Promise<ImageResponse> {
-  const title = `${lines[0]} ${lines[1]}`.toUpperCase();
   const [display, cyrillic, text, mark] = await Promise.all([
-    font('Archivo', WIDE_BOLD, title),
+    font('Archivo', WIDE_BOLD, TITLE_LETTERS),
     // The page's Cyrillic, Roboto Flex, comes from Google only at its default width and weight as a file this
     // renderer reads, so the picture sets Cyrillic in Roboto Black: the same family, bold, if narrower.
-    font('Roboto', ['wght@900'], title),
+    font('Roboto', ['wght@900'], TITLE_LETTERS),
     font('Archivo', ['wght@400'], sub),
     readFile(join(process.cwd(), 'public/brand/wordmark.png')),
   ]);
