@@ -44,8 +44,11 @@ function EndForEveryone({ code, onEnded }: { code: string; onEnded: () => Promis
 
 /** The host's controls for the whole meeting: who may come in, everyone's mics and hands, and the end. */
 export function HostControls({ code, rules, onRules, handsUp, onEnded }: HostControlsProps) {
+  // Set once a switch is pressed here, so the rules read on opening never undo a press that came first.
+  const pressed = useRef(false);
   // The switch moves at once; if the server says no, it moves back.
   const change = (next: Partial<MeetingRules>) => {
+    pressed.current = true;
     onRules({ ...rules, ...next });
     void setMeetingRules(code, next)
       .then((result) => 'error' in result && onRules(rules))
@@ -55,7 +58,7 @@ export function HostControls({ code, rules, onRules, handsUp, onEnded }: HostCon
   // A fresh call may have reset the rules since this page loaded, so they are read again when shown.
   useEffect(() => {
     void currentRules(code)
-      .then((now) => now && onRules(now))
+      .then((now) => now && !pressed.current && onRules(now))
       .catch(() => undefined);
   }, [code, onRules]);
 
