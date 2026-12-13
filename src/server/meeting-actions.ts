@@ -15,7 +15,7 @@ import {
 import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
 import { boardEnabled, boardPass } from './board';
 import { getDb } from './db';
-import { createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
+import { cancelScheduled, changeScheduled, createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
@@ -40,6 +40,22 @@ export async function scheduleMeeting(
     startsAt: new Date(input.startsAt),
   });
   return { code };
+}
+
+/** A scheduled meeting of yours, with a new title or time; the same checks as scheduling it. */
+export async function changeMeeting(code: string, input: ScheduleInput): Promise<{ code: string } | { error: 'signed-out' | 'not-found' | ScheduleProblem }> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.isGuest) return { error: 'signed-out' };
+  const problem = scheduleProblem(input, new Date());
+  if (problem) return { error: problem };
+  const changed = await changeScheduled(await getDb(), code, viewer.id, { title: input.title.trim(), startsAt: new Date(input.startsAt) });
+  return changed ? { code } : { error: 'not-found' };
+}
+
+export async function cancelMeeting(code: string): Promise<{ ok: boolean }> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.isGuest) return { ok: false };
+  return { ok: await cancelScheduled(await getDb(), code, viewer.id) };
 }
 
 const PASSES_PER_MINUTE = 20;

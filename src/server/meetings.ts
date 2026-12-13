@@ -37,6 +37,40 @@ export async function createMeeting(
   throw new Error(`No free meeting code after ${CODE_ATTEMPTS} attempts`);
 }
 
+/** Only its host may change or cancel a scheduled meeting; anything else matches nothing. */
+const yourScheduled = (code: string, hostId: string) =>
+  and(eq(meeting.code, code), eq(meeting.hostId, hostId), eq(meeting.kind, 'scheduled'));
+
+/** A meeting you scheduled, as the form to change it needs it; null when it isn't yours or isn't scheduled. */
+export async function scheduledMeetingOf(
+  db: Database,
+  code: string,
+  hostId: string,
+): Promise<{ code: string; title: string; startsAt: Date } | null> {
+  const [row] = await db
+    .select({ code: meeting.code, title: meeting.title, startsAt: meeting.startsAt })
+    .from(meeting)
+    .where(yourScheduled(code, hostId))
+    .limit(1);
+  return row?.startsAt ? { code: row.code, title: row.title, startsAt: row.startsAt } : null;
+}
+
+/** A new title or time under the same code, so every link already shared still works. */
+export async function changeScheduled(db: Database, code: string, hostId: string, input: { title: string; startsAt: Date }): Promise<boolean> {
+  const changed = await db
+    .update(meeting)
+    .set({ title: input.title, startsAt: input.startsAt })
+    .where(yourScheduled(code, hostId))
+    .returning({ code: meeting.code });
+  return changed.length > 0;
+}
+
+/** Gone for everyone: its link then says there is no such meeting. */
+export async function cancelScheduled(db: Database, code: string, hostId: string): Promise<boolean> {
+  const gone = await db.delete(meeting).where(yourScheduled(code, hostId)).returning({ code: meeting.code });
+  return gone.length > 0;
+}
+
 export async function findMeeting(db: Database, code: string): Promise<MeetingRecord | null> {
   const [row] = await db
     .select({

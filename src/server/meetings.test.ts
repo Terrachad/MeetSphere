@@ -4,7 +4,17 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Database } from './db';
 import { schema, user } from './db/schema';
-import { createMeeting, findMeeting, noteJoin, personalRoomCode, previousMeetings, upcomingMeetings } from './meetings';
+import {
+  cancelScheduled,
+  changeScheduled,
+  createMeeting,
+  findMeeting,
+  noteJoin,
+  personalRoomCode,
+  previousMeetings,
+  scheduledMeetingOf,
+  upcomingMeetings,
+} from './meetings';
 
 async function freshDatabase(): Promise<Database> {
   const db = drizzle({ client: new PGlite(), schema });
@@ -134,5 +144,40 @@ describe('earlier meetings', () => {
     const other = await addPerson(db, 'Mei');
     await join(await createMeeting(db, { hostId: other.id, title: 'Theirs', kind: 'instant' }), other.id, hoursAgo(1));
     expect(await previousMeetings(db, you.id, now)).toEqual([]);
+  });
+});
+
+describe('changing and cancelling a scheduled meeting', () => {
+  let db: Database;
+  beforeEach(async () => {
+    db = await freshDatabase();
+  });
+
+  it('lets its host change the title and time under the same code', async () => {
+    const host = await addPerson(db, 'Ana Ruiz');
+    const code = await createMeeting(db, { hostId: host.id, title: 'Review', kind: 'scheduled', startsAt: new Date('2027-01-05T10:00:00Z') });
+    const later = new Date('2027-01-06T15:30:00Z');
+    expect(await changeScheduled(db, code, host.id, { title: 'Design review', startsAt: later })).toBe(true);
+    expect(await scheduledMeetingOf(db, code, host.id)).toEqual({ code, title: 'Design review', startsAt: later });
+  });
+
+  it('lets its host cancel it, after which its link finds nothing', async () => {
+    const host = await addPerson(db, 'Ana Ruiz');
+    const code = await createMeeting(db, { hostId: host.id, title: 'Review', kind: 'scheduled', startsAt: new Date('2027-01-05T10:00:00Z') });
+    expect(await cancelScheduled(db, code, host.id)).toBe(true);
+    expect(await findMeeting(db, code)).toBeNull();
+  });
+
+  it('leaves someone else’s meeting, and meetings that aren’t scheduled, as they are', async () => {
+    const host = await addPerson(db, 'Ana Ruiz');
+    const other = await addPerson(db, 'Mei');
+    const scheduled = await createMeeting(db, { hostId: host.id, title: 'Review', kind: 'scheduled', startsAt: new Date('2027-01-05T10:00:00Z') });
+    const instant = await createMeeting(db, { hostId: host.id, title: 'New meeting', kind: 'instant' });
+    expect(await scheduledMeetingOf(db, scheduled, other.id)).toBeNull();
+    expect(await changeScheduled(db, scheduled, other.id, { title: 'Mine now', startsAt: new Date() })).toBe(false);
+    expect(await cancelScheduled(db, scheduled, other.id)).toBe(false);
+    expect(await cancelScheduled(db, instant, host.id)).toBe(false);
+    expect(await findMeeting(db, scheduled)).toMatchObject({ title: 'Review' });
+    expect(await findMeeting(db, instant)).not.toBeNull();
   });
 });
