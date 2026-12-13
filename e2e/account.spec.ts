@@ -80,17 +80,17 @@ test('your account: a new name, a new password, signing out, and deleting it for
 
   const name = page.getByRole('region', { name: 'Name' });
   await name.getByLabel('Name').fill(PEOPLE.cyrillic);
-  await name.getByRole('button', { name: 'Save the name' }).click();
+  await name.getByRole('button', { name: 'Save name' }).click();
   await expect(name.getByRole('status')).toHaveText('Saved.');
   await expect(band.getByRole('link', { name: PEOPLE.cyrillic })).toBeVisible();
 
   const password = page.getByRole('region', { name: 'Password' });
   await password.getByLabel('Current password').fill(`${TEST_PASSWORD}-wrong`);
   await password.getByLabel(/new password/i).fill(`${TEST_PASSWORD}-new`);
-  await password.getByRole('button', { name: 'Change the password' }).click();
+  await password.getByRole('button', { name: 'Change password' }).click();
   await expect(password.getByRole('status')).toHaveText('The current password isn’t right.');
   await password.getByLabel('Current password').fill(TEST_PASSWORD);
-  await password.getByRole('button', { name: 'Change the password' }).click();
+  await password.getByRole('button', { name: 'Change password' }).click();
   await expect(password.getByRole('status')).toHaveText('Changed. You’re signed out everywhere else.');
 
   await page.getByRole('region', { name: 'Signed in' }).getByRole('button', { name: 'Sign out here' }).click();
@@ -106,7 +106,7 @@ test('your account: a new name, a new password, signing out, and deleting it for
   await page.goto('/settings');
   const remove = page.getByRole('region', { name: 'Delete the account' });
   await remove.getByLabel(/your password/i).fill(`${TEST_PASSWORD}-new`);
-  await remove.getByRole('button', { name: 'Delete my account' }).click();
+  await remove.getByRole('button', { name: 'Delete account' }).click();
   await remove.getByRole('button', { name: 'Click again to delete it' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(band.getByRole('link', { name: 'Sign in' })).toBeVisible();

@@ -103,7 +103,7 @@ export function Settings({ name, email, hasPassword }: { name: string; email: st
           <div className={styles.parts}>
             <Part title="Name" lede="How people see you in a call: on your tile, in the people list and on a board.">
               <Act
-                action="Save the name"
+                action="Save name"
                 onSubmit={async () => {
                   const trimmed = newName.trim();
                   if (!trimmed) return { error: true, text: 'A name can’t be empty.' };
@@ -124,7 +124,7 @@ export function Settings({ name, email, hasPassword }: { name: string; email: st
             {hasPassword && (
               <Part title="Password" lede="Changing it signs you out everywhere else.">
                 <Act
-                  action="Change the password"
+                  action="Change password"
                   onSubmit={async () => {
                     const { error } = await authClient.changePassword({
                       currentPassword: current,
@@ -193,7 +193,7 @@ export function Settings({ name, email, hasPassword }: { name: string; email: st
               lede="Your meetings and recordings go with it; meetings others host stay theirs. This can’t be undone."
             >
               <Act
-                action={deleting ? 'Click again to delete it' : 'Delete my account'}
+                action={deleting ? 'Click again to delete it' : 'Delete account'}
                 onSubmit={async () => {
                   if (!deleting) {
                     setDeleting(true);
