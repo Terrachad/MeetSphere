@@ -80,6 +80,7 @@
 
 .hint {
   color: var(--dim);
+  text-wrap: pretty;
 }
 
 /* A phone opens it across the screen, above the call's controls. */
