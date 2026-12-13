@@ -680,3 +680,51 @@ test('on a phone, one other person fills the screen and your floating tile can b
   await host.close();
   await guest.close();
 });
+
+test('the board opens in a frame for everyone, speaks only to xDocs, and nothing of the room lies on it', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  const board = host.getByRole('button', { name: /^Board$/ });
+  // The calls server is started with the stand-in's address; without it there is no board to test.
+  await expect(board, 'no Board button: the calls server runs without XDOCS_URL and CALL_BOARD_SECRET').toHaveCount(1);
+  await board.click();
+  await host.getByRole('button', { name: 'New board for this meeting' }).click();
+
+  const frameOf = (page: Page) => page.locator('figure iframe');
+  await expect(frameOf(host)).toHaveAttribute('src', 'http://localhost:3108/call-board');
+  // Everyone else sees it once the board says it is open, headed by whose it is.
+  await expect(frameOf(guest)).toBeVisible();
+  await expect(guest.locator('figure figcaption')).toContainText(`Board · opened by ${PEOPLE.latin}`);
+  await expect(host.locator('figure figcaption')).toContainText('Board · opened by you');
+
+  // The opener's frame got a pass from the page that holds it, and everyone's frame gets voices.
+  const received = (page: Page) =>
+    page.frameLocator('figure iframe').locator('body').evaluate(() => (window as unknown as { received: { origin: string; data: { type: string; pass?: string; link?: string | null } }[] }).received);
+  await expect.poll(async () => (await received(host)).find((m) => m.data.type === 'meetsphere:pass')?.data.pass?.length ?? 0).toBeGreaterThan(20);
+  const pass = (await received(host)).find((m) => m.data.type === 'meetsphere:pass')!;
+  expect(pass.origin).toBe('http://localhost:3102');
+  expect(pass.data.link).toBeNull();
+  await expect.poll(async () => (await received(guest)).some((m) => m.data.type === 'meetsphere:voices')).toBe(true);
+
+  // Every inner corner is the board's own once the tiles have moved aside, and its head sits above it, outside.
+  for (const page of [host, guest]) {
+    const hits = () => page.evaluate(() => {
+      const frame = document.querySelector('figure iframe')!;
+      const f = frame.getBoundingClientRect();
+      const at = (x: number, y: number) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === frame ? 'board' : `${hit?.tagName.toLowerCase()}.${hit?.className}`;
+      };
+      const head = document.querySelector('figure figcaption')!.getBoundingClientRect();
+      return [at(f.left + 4, f.top + 4), at(f.right - 4, f.top + 4), at(f.left + 4, f.bottom - 4), at(f.right - 4, f.bottom - 4), head.bottom <= f.top];
+    });
+    await expect.poll(hits).toEqual(['board', 'board', 'board', 'board', true]);
+  }
+
+  // Closing it takes it away for everyone.
+  await host.getByRole('button', { name: 'Close board' }).click();
+  await expect(frameOf(host)).toHaveCount(0);
+  await expect(frameOf(guest)).toHaveCount(0);
+
+  await host.close();
+  await guest.close();
+});

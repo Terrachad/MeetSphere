@@ -3,6 +3,8 @@ import { fakeVoiceFile } from './e2e/fake-voice';
 import { FAKE_MEDIA } from './playwright.config';
 
 const PORT = 3102;
+/** A stand-in for xDocs' call board, on the same site as the app, as xDocs is in production. */
+const BOARD_PORT = 3108;
 
 /**
  * Calls between people, through the LiveKit project in .env. Each run uses a few minutes of its free plan.
@@ -25,16 +27,28 @@ export default defineConfig({
     // Everyone in these calls talks: a steady tone from a file, so LiveKit hears who is speaking.
     launchOptions: { args: ['--disable-gpu', '--mute-audio', ...FAKE_MEDIA, `--use-file-for-fake-audio-capture=${fakeVoiceFile()}`] },
   },
-  webServer: {
-    command: `npm run dev -- --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: true,
-    timeout: 120_000,
-    env: {
-      NEXT_DIST_DIR: '.next-calls',
-      DATABASE_URL: '',
-      LOCAL_DATABASE_DIR: '.data/calls-db',
-      BETTER_AUTH_URL: `http://localhost:${PORT}`,
+  webServer: [
+    {
+      command: `node e2e/board-stand-in.mjs ${BOARD_PORT}`,
+      url: `http://localhost:${BOARD_PORT}/call-board`,
+      reuseExistingServer: true,
+      timeout: 30_000,
     },
-  },
+    {
+      command: `npm run dev -- --port ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: true,
+      timeout: 120_000,
+      env: {
+        NEXT_DIST_DIR: '.next-calls',
+        DATABASE_URL: '',
+        LOCAL_DATABASE_DIR: '.data/calls-db',
+        BETTER_AUTH_URL: `http://localhost:${PORT}`,
+        // The board shows only with xDocs' address and the secret the two apps share; here, the stand-in's,
+        // and a secret that signs passes for it alone.
+        XDOCS_URL: `http://localhost:${BOARD_PORT}`,
+        CALL_BOARD_SECRET: 'calls-test-stand-in-board-secret-0123456789',
+      },
+    },
+  ],
 });
