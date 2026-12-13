@@ -23,7 +23,6 @@ type CallContextValue = {
   phase: Phase;
   meeting: Meeting | null;
   media: LocalMedia;
-  joinedAt: number | null;
   open: (request: MeetingRequest) => Promise<void>;
   /** For a guest, `identity` settles once their temporary account exists; the call waits for it. */
   join: (identity?: Promise<unknown>) => Promise<void>;
@@ -116,7 +115,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     setPhaseState(next);
   }, []);
   const [meeting, setMeeting] = useState<Meeting | null>(null);
-  const [joinedAt, setJoinedAt] = useState<number | null>(null);
   const [guestName, setGuestName] = useState<string | null>(null);
   const yourName = viewer?.name ?? guestName;
   const yourNameLines = useMemo<[string, string]>(() => (yourName ? splitName(yourName) : ['You', '']), [yourName]);
@@ -249,7 +247,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     placePoint({ x: 0, y: 0 });
     if (pointEl.current) pointEl.current.style.transform = '';
     setMeeting(null);
-    setJoinedAt(null);
     setPhase('idle');
     if (goHome && window.location.pathname !== '/') router.push('/');
   }, [call, flyPoint, media, ms, placePoint, router, setPhase]);
@@ -304,7 +301,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
     async (identity?: Promise<unknown>) => {
       if (phaseRef.current !== 'lobby') return;
       setPhase('joining');
-      setJoinedAt(Date.now());
       const joinedAt = performance.now();
 
       // Connecting starts with the click and runs alongside the frame's travel.
@@ -506,7 +502,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       phase,
       meeting,
       media: { ...media, setMic: setMicAndNotice },
-      joinedAt,
       open,
       join,
       leave,
@@ -525,7 +520,6 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       meeting,
       media,
       setMicAndNotice,
-      joinedAt,
       open,
       join,
       leave,

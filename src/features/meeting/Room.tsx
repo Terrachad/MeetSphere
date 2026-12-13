@@ -94,7 +94,9 @@ function useHeldSpeaker(loudest: string | null) {
   return held;
 }
 
-function Elapsed({ since, className = styles.elapsed }: { since: number; className?: string }) {
+/** Time since a moment, or since it is first shown: the call's time is only shown once you are in. */
+function Elapsed({ from, className = styles.elapsed }: { from?: number; className?: string }) {
+  const [since] = useState(() => from ?? Date.now());
   const [now, setNow] = useState(since);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -198,7 +200,7 @@ type RoomProps = {
 };
 
 export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
-  const { phase, meeting, media, joinedAt, leave, seatRef, call, reseat, dragSeat, yourVideo, yourNameLines } = useCall();
+  const { phase, meeting, media, leave, seatRef, call, reseat, dragSeat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
   const screenShared = Boolean(sharer || call.yourScreen);
@@ -503,7 +505,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
         )}
         <p className={styles.title}>
           <span className={styles.name}>{meeting.title.filter(Boolean).join(' ')}</span>
-          {joinedAt && <Elapsed since={joinedAt} />}
+          {connected && <Elapsed />}
           {recorder.recording && <span className={styles.recording}>Recording</span>}
           {!recorder.recording && call.recordingBy && (
             <span className={styles.recording}>
@@ -785,7 +787,7 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
                 <span className={styles.recordLabel}>
                   {recorder.recording && recorder.startedAt ? (
                     <>
-                      Stop recording <Elapsed since={recorder.startedAt.getTime()} className={styles.recordTime} />
+                      Stop recording <Elapsed from={recorder.startedAt.getTime()} className={styles.recordTime} />
                     </>
                   ) : (
                     'Record'
