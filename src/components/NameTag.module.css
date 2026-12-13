@@ -81,9 +81,10 @@
 @media (max-width: 640px) {
   .medium { font-size: 26px; }
   .large { font-size: 44px; }
-  /* A capital is about 0.9em wide here, and the bar with its gap 0.72em. A long name still gets an
-     ellipsis below 30px rather than shrinking out of sight. */
+  /* A capital is about 0.9em wide here, and the bar with its gap 0.72em. A title as long as RECORDINGS
+     fits a 320px phone whole; a longer name still gets an ellipsis below 26px rather than shrinking out of
+     sight. */
   .display {
-    font-size: clamp(30px, calc((100vw - 2 * var(--edge)) / (var(--longest, 7) * 0.9 + 0.72)), 52px);
+    font-size: clamp(26px, calc((100vw - 2 * var(--edge)) / (var(--longest, 7) * 0.9 + 0.72)), 52px);
   }
 }

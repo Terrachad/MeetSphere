@@ -164,6 +164,16 @@ button {
   }
 }
 
+/* The narrowest phones, 320px: a smaller wordmark and tighter words, so the band's three links still fit
+   beside the wordmark. */
+@media (max-width: 359px) {
+  :root {
+    --wordmark-height: 24px;
+    --chrome-text: 12px;
+    --chrome-gap: 10px;
+  }
+}
+
 /* A call on a phone held upright: the stage a gap under the wordmark, and the controls a band of marks over
    names at the foot, clear of the home bar. */
 @media (max-width: 640px) {

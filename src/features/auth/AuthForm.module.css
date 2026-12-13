@@ -144,10 +144,12 @@
     align-items: stretch;
   }
 
+  /* The action spans the phone, and the longest of them, Schedule, still fits a 320px one. */
   .submit {
     justify-content: space-between;
     padding-top: 18px;
     border-top: 1px solid var(--faint);
+    font-size: min(44px, calc((100vw - 2 * var(--edge)) / 7.2));
   }
 
   .submit kbd {
@@ -159,4 +161,12 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 28px;
+}
+
+/* Too narrow for a date and a time side by side: one under the other. */
+@media (max-width: 359px) {
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
 }
