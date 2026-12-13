@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import type { ChatMessage } from '@/features/call/useCallRoom';
 import { CHAT_MAX } from '@/features/call/signals';
 import { ArrowRightIcon } from '@/components/icons';
-import { isSurfaceLink } from './BoardPicker';
+import { isSurfaceLink } from '@/lib/board-links';
 import styles from './ChatPanel.module.css';
 
 const LINK = /(https?:\/\/[^\s<>"]+)/g;

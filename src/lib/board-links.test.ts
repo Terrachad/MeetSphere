@@ -1,4 +1,4 @@
-import { isSurfaceLink } from './BoardPicker';
+import { isSurfaceLink } from './board-links';
 
 const XDOCS = 'https://xdocs.vo.digital';
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { isSurfaceLink } from '@/lib/board-links';
 import styles from './BoardPicker.module.css';
 
 type BoardPickerProps = {
@@ -12,16 +13,6 @@ type BoardPickerProps = {
   onOpen: (link: string | null) => void;
   onClose: () => void;
 };
-
-/** Whether this is a link to a page or board in this xDocs: a share link, or a surface's own address. */
-export function isSurfaceLink(text: string, origin: string): boolean {
-  try {
-    const url = new URL(text.trim());
-    return url.origin === origin && /^\/(join|s)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
-  } catch {
-    return false;
-  }
-}
 
 /**
  * What to put in the big frame for everyone: the meeting's own board, or any page or board from xDocs,
