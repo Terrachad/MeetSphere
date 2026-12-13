@@ -728,3 +728,39 @@ test('the board opens in a frame for everyone, speaks only to xDocs, and nothing
   await host.close();
   await guest.close();
 });
+
+test('a call started from a board: sign in, a new meeting, and that board open for everyone once you join', async ({ browser }) => {
+  const link = 'http://localhost:3108/join/AbC123xyz789';
+  const host = await (await browser.newContext()).newPage();
+  // Signed out, the link asks you to sign in first, then carries on.
+  await host.goto(`/new?board=${encodeURIComponent(link)}`);
+  await expect(host).toHaveURL(/\/sign-in\?next=/);
+  await host.getByRole('link', { name: 'Create an account' }).click();
+  await host.getByLabel(/your name/i).fill(PEOPLE.latin);
+  await host.getByLabel('Email').fill(`board-start-${Date.now()}@meetsphere.test`);
+  await host.getByLabel(/password/i).fill('local-test-only-8x');
+  await host.getByRole('button', { name: /create/i }).click();
+  await expect(host).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}\?board=/);
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  await host.keyboard.press('Enter');
+
+  await expect(host.locator('figure iframe')).toBeVisible();
+  await expect(host).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+  const pass = () =>
+    host
+      .frameLocator('figure iframe')
+      .locator('body')
+      .evaluate(() => (window as unknown as { received: { data: { type: string; link?: string | null } }[] }).received.find((m) => m.data.type === 'meetsphere:pass'));
+  await expect.poll(async () => (await pass())?.data.link).toBe(link);
+
+  // Anyone joining sees it too.
+  const guest = await aThirdPerson(browser, meetingCodeFrom(host), PEOPLE.cyrillic);
+  await expect(guest.locator('figure figcaption')).toContainText(`Board · opened by ${PEOPLE.latin}`);
+
+  // A link from anywhere else starts nothing.
+  await host.goto(`/new?board=${encodeURIComponent('https://evil.example/join/AbC123xyz789')}`);
+  await expect(host.getByRole('heading', { level: 1 })).toHaveText(/not\s*a\s*board/i);
+
+  await host.close();
+  await guest.close();
+});

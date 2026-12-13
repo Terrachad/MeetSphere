@@ -14,9 +14,11 @@ type MeetingScreenProps = {
   rules: MeetingRules;
   /** xDocs' address, when a board can be opened in the call. */
   board: string | null;
+  /** A board to open for everyone once you join, when the call was started from it. */
+  startBoard: string | null;
 };
 
-export function MeetingScreen({ code, title, asGuest, isHost, rules, board }: MeetingScreenProps) {
+export function MeetingScreen({ code, title, asGuest, isHost, rules, board, startBoard }: MeetingScreenProps) {
   const { phase, meeting, open, join, leave, media } = useCall();
 
   // Arriving straight from a link opens the camera here. Once per visit, so leaving does not reopen it.
@@ -60,6 +62,6 @@ export function MeetingScreen({ code, title, asGuest, isHost, rules, board }: Me
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
   if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
-  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} board={board} />;
+  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} board={board} startBoard={startBoard} />;
   return null;
 }

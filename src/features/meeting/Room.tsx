@@ -197,9 +197,11 @@ type RoomProps = {
   rules: MeetingRules;
   /** xDocs' address, when a board can be opened in the call. */
   board: string | null;
+  /** A board to open for everyone as soon as you are in, when the call was started from it. */
+  startBoard?: string | null;
 };
 
-export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
+export function Room({ code, isHost, rules: initialRules, board, startBoard = null }: RoomProps) {
   const { phase, meeting, media, leave, seatRef, call, reseat, dragSeat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
@@ -350,6 +352,14 @@ export function Room({ code, isHost, rules: initialRules, board }: RoomProps) {
     setPickerAt(null);
   };
   const canOpenBoard = Boolean(board) && call.status === 'connected' && (!call.boardBy || boardOpening);
+  // Started from a board: it opens once, as you get in, and its link leaves the address.
+  const startedBoard = useRef(false);
+  useEffect(() => {
+    if (!startBoard || startedBoard.current || !canOpenBoard) return;
+    startedBoard.current = true;
+    setBoardRequest({ link: startBoard, key: Date.now() });
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [startBoard, canOpenBoard]);
   const pickBoard = (from: HTMLElement | null) => {
     if (boardOpening) return closeBoard();
     const box = from?.getBoundingClientRect();
