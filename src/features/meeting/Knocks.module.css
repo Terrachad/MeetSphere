@@ -1,9 +1,11 @@
-/* At the top of the people, on the room's right edge; on a phone, just over the controls, under a thumb. */
+/* At the top of the people, in the middle of the room, where it crosses no frame's edge; on a phone, just
+   over the controls, under a thumb. */
 .knocks {
   position: fixed;
   z-index: var(--z-panel);
-  right: var(--edge);
-  top: var(--room-top);
+  left: 50%;
+  translate: -50% 0;
+  top: calc(var(--room-top) + var(--gap-4));
   display: flex;
   flex-direction: column;
   gap: var(--gap-2);
@@ -64,6 +66,7 @@
   .knocks {
     left: var(--edge);
     right: var(--edge);
+    translate: none;
     top: auto;
     bottom: var(--room-bottom);
     width: auto;

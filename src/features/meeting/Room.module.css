@@ -163,12 +163,21 @@
 }
 
 .devices label {
-  justify-content: space-between;
   width: 100%;
 }
 
+.devices label > span:first-child {
+  flex: none;
+  width: 4.5em;
+}
+
+.devices label > span:last-child {
+  flex: 1;
+}
+
 .devices label select {
-  max-width: 170px;
+  width: 100%;
+  max-width: none;
 }
 
 /* The stage: between the bands, a stage gap from each, and as wide as the wordmark-to-Copy-link line. */

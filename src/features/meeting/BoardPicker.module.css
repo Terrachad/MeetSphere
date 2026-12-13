@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: var(--gap-3);
   width: 340px;
-  padding: calc(var(--panel-inset) + var(--row-pad-y)) calc(var(--panel-inset) + var(--row-pad-x));
+  padding: var(--panel-inset) calc(var(--panel-inset) + var(--row-pad-x)) calc(var(--panel-inset) + var(--row-pad-y));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
