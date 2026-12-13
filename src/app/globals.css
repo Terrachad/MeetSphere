@@ -66,6 +66,14 @@
   --radius: 6px;
   /* A label cut into a frame's corner: your status, whose screen or board it is, full screen. */
   --tab-padding: 8px 14px 7px;
+  /* Every page under the band is Home's page: its title this far down, the line under the title, the
+     sections after it, the fields' words, and its foot this far up. */
+  --page-top: 172px;
+  --page-bottom: 56px;
+  --sub-text: 20px;
+  --sub-gap: 30px;
+  --section-gap: 44px;
+  --field-text: 22px;
 
   --z-home: 5;
   --z-room: 10;
@@ -140,6 +148,10 @@ button {
     --wordmark-height: 28px;
     --chrome-text: 13px;
     --chrome-gap: 14px;
+    --page-top: 120px;
+    --page-bottom: 40px;
+    --sub-text: 17px;
+    --sub-gap: 22px;
   }
 }
 

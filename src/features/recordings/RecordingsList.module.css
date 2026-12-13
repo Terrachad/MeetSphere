@@ -3,7 +3,7 @@
   inset: 0;
   z-index: var(--z-home);
   overflow-y: auto;
-  padding: 172px var(--edge) 56px;
+  padding: var(--page-top) var(--edge) var(--page-bottom);
   animation: enter var(--t-home-in) var(--ease-settle) both;
 }
 
@@ -14,23 +14,27 @@
   }
 }
 
+/* Home's line under its title. */
 .usage {
-  margin: 26px 0 0;
-  font-size: 14px;
+  margin: var(--sub-gap) 0 0;
+  max-width: 34em;
+  font-size: var(--sub-text);
   color: var(--dim);
 }
 
+/* As Home's list says it is empty. */
 .empty {
-  margin: 44px 0 0;
-  padding-top: 16px;
+  margin: var(--section-gap) 0 0;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
   max-width: 760px;
+  font-size: 14px;
   color: var(--dim);
 }
 
 .list {
   list-style: none;
-  margin: 44px 0 0;
+  margin: var(--section-gap) 0 0;
   padding: 0;
   max-width: 980px;
 }
@@ -87,10 +91,6 @@
 }
 
 @media (max-width: 640px) {
-  .page {
-    padding-top: 110px;
-  }
-
   .line {
     grid-template-columns: 1fr auto;
   }

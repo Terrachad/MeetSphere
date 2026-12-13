@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-home);
-  padding: 172px var(--edge) 56px;
+  padding: var(--page-top) var(--edge) var(--page-bottom);
   animation: enter var(--t-home-in) var(--ease-settle) both;
 }
 
@@ -14,15 +14,15 @@
 }
 
 .text {
-  margin: 30px 0 0;
+  margin: var(--sub-gap) 0 0;
   max-width: 34em;
-  font-size: 20px;
+  font-size: var(--sub-text);
   color: var(--dim);
 }
 
 .back {
   display: inline-block;
-  margin-top: 44px;
+  margin-top: var(--section-gap);
   font-size: 14px;
   color: var(--fg);
   text-decoration: none;
@@ -32,15 +32,4 @@
 
 .back:hover {
   border-color: var(--fg);
-}
-
-@media (max-width: 640px) {
-  .notice {
-    padding-top: 120px;
-  }
-
-  .text {
-    margin-top: 22px;
-    font-size: 17px;
-  }
 }

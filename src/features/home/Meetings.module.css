@@ -1,7 +1,7 @@
 .meetings {
   position: absolute;
   right: var(--edge);
-  top: 172px;
+  top: var(--page-top);
   width: min(520px, 34vw);
 }
 

@@ -191,7 +191,7 @@
   padding: 6px 0 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.5);
   outline: none;
-  font-size: 24px;
+  font-size: var(--field-text);
   transition: border-color var(--t-hover) var(--ease-fade);
 }
 
