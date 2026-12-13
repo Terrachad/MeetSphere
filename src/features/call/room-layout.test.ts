@@ -203,11 +203,11 @@ describe('autoPick', () => {
 
 describe('tileScale', () => {
   it('sets a tile in steps: one inset and one name size for every tile of a size', () => {
-    expect(tileScale({ width: 1166, height: 656 })).toEqual({ inset: 40, name: 72, tag: 20 });
-    expect(tileScale({ width: 576, height: 324 })).toEqual({ inset: 28, name: 40, tag: 18 });
-    expect(tileScale({ width: 187, height: 340 }).inset).toBe(14);
-    expect(tileScale({ width: 156, height: 313 }).inset).toBe(14);
-    expect(tileScale({ width: 120, height: 68 })).toEqual({ inset: 10, name: 16, tag: 13 });
+    expect(tileScale({ width: 1166, height: 656 })).toEqual({ inset: 48, name: 72, tag: 20 });
+    expect(tileScale({ width: 576, height: 324 })).toEqual({ inset: 24, name: 40, tag: 18 });
+    expect(tileScale({ width: 187, height: 340 }).inset).toBe(12);
+    expect(tileScale({ width: 156, height: 313 }).inset).toBe(12);
+    expect(tileScale({ width: 120, height: 68 })).toEqual({ inset: 8, name: 16, tag: 13 });
   });
 
   it('never leaves a short tile too small for its two-line name', () => {

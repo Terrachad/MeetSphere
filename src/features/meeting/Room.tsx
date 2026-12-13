@@ -24,7 +24,7 @@ import { useCall } from '@/features/call/CallProvider';
 import { arrangeRoom, autoPick, upright, type AutoPick, type BigFrame, type Corner } from '@/features/call/room-layout';
 import { shownPeople } from '@/features/call/shown-people';
 import type { Rect } from '@/features/call/tile-layout';
-import { tileVars } from '@/features/call/tile-scale';
+import { tileScale, tileVars } from '@/features/call/tile-scale';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
@@ -179,8 +179,15 @@ function useGridArea() {
   return { gridRef, ...measured };
 }
 
-/** How far in from a tile's top right its states and controls reach, Pin, Mute and Remove together. */
-const CORNER_REACH = { width: 200, height: 48 };
+/** What a tile's states and controls take, Pin, Mute and Remove together, at its inset from its top right. */
+const CORNER_SIZE = { width: 200, height: 32 };
+
+/** The top right of a tile as far as its states and controls reach, at whatever inset the tile has. */
+function cornerReach(rect: Rect): Rect {
+  const { inset } = tileScale(rect);
+  const width = inset + CORNER_SIZE.width;
+  return { x: rect.x + rect.width - width, y: rect.y, width, height: inset + CORNER_SIZE.height };
+}
 
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
@@ -583,7 +590,7 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
               corner={
                 floating &&
                 mine &&
-                overlaps({ x: rect.x + rect.width - CORNER_REACH.width, y: rect.y, ...CORNER_REACH }, mine)
+                overlaps(cornerReach(rect), mine)
                   ? 'left'
                   : 'right'
               }
