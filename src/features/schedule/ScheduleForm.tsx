@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AccountBand } from '@/components/AccountBand';
 import { NameTag } from '@/components/NameTag';
 import { useMounted } from '@/components/useMounted';
-import { splitName } from '@/lib/names';
+import { splitTitle } from '@/lib/names';
 import { SCHEDULE_MESSAGES, TITLE_MAX } from '@/lib/schedule-rules';
 import { cancelMeeting, changeMeeting, scheduleMeeting } from '@/server/meeting-actions';
 import styles from '@/features/auth/AuthForm.module.css';
@@ -48,7 +48,7 @@ export function ScheduleForm({ name, editing }: { name: string; editing?: Editin
   const suggested = !mounted ? { date: '', time: '' } : editing ? inputValues(new Date(editing.startsAt)) : nextHalfHour();
   const dateValue = date ?? suggested.date;
   const timeValue = time ?? suggested.time;
-  const heading: [string, string] = title.trim() ? splitName(title) : ['New', 'meeting'];
+  const heading: [string, string] = title.trim() ? splitTitle(title) : ['New', 'meeting'];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

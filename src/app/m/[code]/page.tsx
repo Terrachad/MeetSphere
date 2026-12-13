@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Notice } from '@/components/Notice';
 import { MeetingScreen } from '@/features/meeting/MeetingScreen';
-import { splitName } from '@/lib/names';
+import { splitTitle } from '@/lib/names';
 import { isSurfaceLink } from '@/lib/board-links';
 import { isMeetingCode } from '@/lib/meeting-code';
 import { boardEnabled, xdocsOrigin } from '@/server/board';
@@ -13,7 +13,11 @@ type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ board?
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
-  return { title: `${code} · MeetSphere` };
+  const meeting = isMeetingCode(code) ? await findMeeting(await getDb(), code) : null;
+  if (!meeting) return { title: `${code} · MeetSphere` };
+  // What a pasted link shows: the meeting's own title, and what happens when you open it.
+  const description = 'Your camera opens first. Nobody sees you until you join.';
+  return { title: `${meeting.title} · MeetSphere`, description, openGraph: { title: meeting.title, description } };
 }
 
 export default async function MeetingPage({ params, searchParams }: Props) {
@@ -32,7 +36,7 @@ export default async function MeetingPage({ params, searchParams }: Props) {
   return (
     <MeetingScreen
       code={code}
-      title={splitName(title)}
+      title={splitTitle(title)}
       asGuest={!viewer}
       isHost={isHost}
       rules={{ askToJoin: meeting.askToJoin, locked: meeting.locked }}

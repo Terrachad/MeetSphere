@@ -22,3 +22,18 @@ export function splitName(name: string): [string, string] {
   }
   return best;
 }
+
+/**
+ * Splits a meeting's title into two lines as even as its words allow. A title is a sentence, not a name, so
+ * its lowercase words are ordinary words to break after, not particles to keep with the next.
+ */
+export function splitTitle(title: string): [string, string] {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return [words[0] ?? '', ''];
+  let best: [string, string] = [words[0]!, words.slice(1).join(' ')];
+  for (let i = 1; i < words.length; i++) {
+    const split: [string, string] = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    if (Math.max(split[0].length, split[1].length) < Math.max(best[0].length, best[1].length)) best = split;
+  }
+  return best;
+}

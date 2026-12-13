@@ -1,4 +1,4 @@
-import { splitName } from './names';
+import { splitName, splitTitle } from './names';
 
 describe('splitName', () => {
   it('stacks a first and last name like the wordmark', () => {
@@ -20,5 +20,16 @@ describe('splitName', () => {
 
   it('returns two empty lines for an empty name', () => {
     expect(splitName('   ')).toEqual(['', '']);
+  });
+});
+
+describe('splitTitle', () => {
+  it('breaks a long title into two even lines, after lowercase words too', () => {
+    expect(splitTitle('Quarterly planning with the whole design team')).toEqual(['Quarterly planning with', 'the whole design team']);
+  });
+
+  it('keeps a one-word title on one line, and two words one each', () => {
+    expect(splitTitle('Standup')).toEqual(['Standup', '']);
+    expect(splitTitle('Design review')).toEqual(['Design', 'review']);
   });
 });
