@@ -1,5 +1,6 @@
 .toggle {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 10px;
   height: var(--control-height);

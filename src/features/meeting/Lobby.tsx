@@ -52,7 +52,7 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
       )}
       <form className={styles.foot} onSubmit={enter} noValidate>
         <div className={styles.about}>
-          <NameTag lines={meeting.title} size="large" as="h1" voiceRef={bindVoice} />
+          <NameTag lines={meeting.title} size="large" as="h1" className={styles.title} voiceRef={bindVoice} />
           <p className={styles.hint}>Only you can see this.</p>
           {asGuest && (
             <div className={styles.guest}>

@@ -70,7 +70,23 @@
 }
 
 .about {
+  flex: 1 1 auto;
   min-width: 0;
+  container-type: inline-size;
+}
+
+/* The meeting's title as large as Home's, smaller so its longer line fits the room beside Join. A title too
+   long for that at 30px wraps within its two lines instead of being cut: the meeting's name is never left
+   half said. A capital is about 0.9em wide, the bar with its gap 0.72em. */
+.about .title {
+  font-size: clamp(30px, calc(100cqw / (var(--longest, 7) * 0.9 + 0.72)), clamp(44px, 4.7vw, 90px));
+}
+
+.about .title span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
 }
 
 .hint {
@@ -81,7 +97,8 @@
 
 .toggles {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 4px 28px;
   margin-top: 8px;
 }
 
@@ -159,6 +176,10 @@
 
   .join kbd {
     display: none;
+  }
+
+  .about .title {
+    font-size: clamp(30px, calc(100cqw / (var(--longest, 7) * 0.9 + 0.72)), 44px);
   }
 }
 
