@@ -14,8 +14,12 @@ const archivo = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], varia
 const cyrillic = Roboto_Flex({ subsets: ['cyrillic', 'cyrillic-ext'], axes: ['wdth'], variable: '--font-cyrillic' });
 
 export const metadata: Metadata = {
+  // Where a pasted link's preview finds its picture.
+  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? 'http://localhost:3100'),
   title: 'MeetSphere',
   description: 'Video meetings that open with your camera.',
+  openGraph: { siteName: 'MeetSphere', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

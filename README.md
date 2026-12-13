@@ -124,6 +124,7 @@ Works now:
 - Starting a meeting, scheduling one with a title and time (changed or cancelled later by its host, under the same link), and lists on Home of what's coming up and the meetings you were in, with copyable links
 - Adding a scheduled meeting to a calendar: Google Calendar filled in, or a calendar file (`/m/<code>/invite`) for Apple Calendar, Outlook and the rest
 - Your own room, with a link that never changes
+- Link previews: a meeting's link, pasted anywhere, shows its title set as its lobby sets it, drawn on the server (`opengraph-image.tsx`) in the page's own type
 - The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving. Mid-call, More switches the camera, the mic and, where the browser allows, the speaker, without leaving the call
 - A phone held upright as someone's camera shows whole in a wide tile, rather than cut to a strip across their face
 - Background blur, worked out on your own device and remembered for next time. It can be switched in the lobby, or mid-call on a computer, and what others see and what you record are blurred too. The code that does it loads only when blur is first switched on: its runtime from jsDelivr, and the file that tells a person from a room from Google's storage
