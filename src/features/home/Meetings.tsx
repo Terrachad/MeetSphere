@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { CalendarIcon, CheckIcon, CopyIcon } from '@/components/icons';
+import { CalendarIcon, CheckIcon, CopyIcon, PencilIcon } from '@/components/icons';
 import { useMounted } from '@/components/useMounted';
 import { googleCalendarLink } from '@/lib/calendar';
 import { dayLabel } from '@/lib/schedule-rules';
@@ -119,6 +119,11 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
                     <span>{item.host ? `${day} · ${item.host}` : day}</span>
                   </span>
                 </Link>
+                {view === 'upcoming' && !item.host && (
+                  <Link href={`/schedule?code=${item.code}`} className={styles.copy} aria-label={`Change or cancel ${item.title}`}>
+                    <PencilIcon size={18} />
+                  </Link>
+                )}
                 {view === 'upcoming' && <AddToCalendar item={item} />}
                 <CopyLink code={item.code} title={item.title} />
               </li>

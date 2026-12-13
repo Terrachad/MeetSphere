@@ -179,6 +179,16 @@ export function CalendarIcon(props: IconProps) {
   );
 }
 
+/** A pencil: a sharp body and its point, cut apart, as the copy icon's two sheets are. */
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15.6 3.3 20.7 8.4 9.6 19.5 4.5 14.4Z" />
+      <path d="M3.5 15.6 8.4 20.5 2.8 21.2Z" />
+    </Icon>
+  );
+}
+
 /** A person, sharp, in front of a background broken into soft dots. */
 function BlurShape() {
   return (

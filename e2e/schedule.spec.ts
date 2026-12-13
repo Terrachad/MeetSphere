@@ -17,7 +17,7 @@ test('a scheduled meeting shows on Home and opens with its own title', async ({ 
   await expect(page).toHaveURL(/\/$/);
   const row = page.getByRole('listitem').filter({ hasText: 'Design review' });
   await expect(row).toContainText(/Today|Tomorrow/);
-  await row.getByRole('link').click();
+  await row.getByRole('link').first().click();
   await expect(stage(page)).toHaveAttribute('data-phase', 'lobby');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/design\s*review/i);
 });
@@ -75,4 +75,31 @@ test('a meeting that isn’t scheduled has no calendar file', async ({ page }) =
   const code = new URL(page.url()).pathname.split('/').pop();
   expect((await page.request.get(`/m/${code}/invite`)).status()).toBe(404);
   expect((await page.request.get('/m/not-a-code/invite')).status()).toBe(404);
+});
+
+test('its host can change a scheduled meeting under the same link, or cancel it for everyone', async ({ page }) => {
+  await page.goto('/schedule');
+  await page.getByLabel('Title').fill('Weekly sync');
+  await page.getByRole('button', { name: /schedule/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole('link', { name: 'Change or cancel Weekly sync' }).click();
+  await expect(page).toHaveURL(/\/schedule\?code=/);
+  const code = new URL(page.url()).searchParams.get('code')!;
+  await expect(page.getByLabel('Title')).toHaveValue('Weekly sync');
+  await page.getByLabel('Title').fill('Design review');
+  await page.getByLabel('Time').fill('23:30');
+  await page.getByRole('button', { name: /save/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const row = page.getByRole('listitem').filter({ hasText: 'Design review' });
+  await expect(row).toContainText('23:30');
+  await expect(page.getByText('Weekly sync')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Change or cancel Design review' }).click();
+  await page.getByRole('button', { name: 'Cancel the meeting' }).click();
+  await page.getByRole('button', { name: 'Click again to cancel it' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText('Nothing scheduled.')).toBeVisible();
+  await page.goto(`/m/${code}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/no\s*such\s*meeting/i);
 });
