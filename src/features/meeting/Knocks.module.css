@@ -1,8 +1,9 @@
+/* At the top of the people, on the room's right edge; on a phone, just over the controls, under a thumb. */
 .knocks {
   position: fixed;
   z-index: var(--z-panel);
   right: var(--edge);
-  top: 96px;
+  top: var(--room-top);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -13,7 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 16px;
+  padding: calc(var(--panel-inset) + var(--row-pad-y)) calc(var(--panel-inset) + var(--row-pad-x));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -29,7 +30,7 @@
 
 .knock p {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--chrome-text);
   overflow-wrap: anywhere;
 }
 
@@ -45,7 +46,7 @@
 
 .answers button {
   padding: 4px 0;
-  font-size: 14px;
+  font-size: var(--chrome-text);
   color: var(--dim);
   transition: color var(--t-hover) var(--ease-fade);
 }
@@ -61,9 +62,10 @@
 
 @media (max-width: 640px) {
   .knocks {
-    left: 12px;
-    right: 12px;
-    top: 76px;
+    left: var(--edge);
+    right: var(--edge);
+    top: auto;
+    bottom: var(--room-bottom);
     width: auto;
   }
 }

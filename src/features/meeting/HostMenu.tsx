@@ -140,7 +140,7 @@ export function Popover({ label, ariaLabel, className, panelClassName, children 
       <button
         ref={toggle}
         type="button"
-        className={className ?? styles.toggle}
+        className={className}
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen(!open)}

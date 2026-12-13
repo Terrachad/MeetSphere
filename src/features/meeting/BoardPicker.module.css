@@ -2,13 +2,13 @@
 .picker {
   position: fixed;
   z-index: var(--z-panel);
-  left: calc(var(--picker-left) - 14px);
+  left: calc(var(--picker-left) - var(--panel-inset) - var(--row-pad-x));
   bottom: calc(var(--picker-bottom) + 12px);
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: 340px;
-  padding: 14px;
+  padding: calc(var(--panel-inset) + var(--row-pad-y)) calc(var(--panel-inset) + var(--row-pad-x));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -22,9 +22,14 @@
   }
 }
 
+/* Its button is a row, reaching out to the panel's inset as a menu's rows do, its words on the others' line. */
+.fresh {
+  margin: 0 calc(-1 * var(--row-pad-x));
+}
+
 .fresh,
 .open {
-  padding: 10px 12px;
+  padding: var(--row-pad-y) var(--row-pad-x);
   border-radius: 4px;
   font-size: 14px;
   text-align: left;
@@ -70,7 +75,7 @@
 .wrong,
 .hint {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--chrome-text);
 }
 
 .hint {
@@ -80,9 +85,9 @@
 /* A phone opens it across the screen, above the call's controls. */
 @media (max-width: 640px) {
   .picker {
-    left: 12px;
-    right: 12px;
+    left: var(--edge);
+    right: var(--edge);
     width: auto;
-    bottom: 112px;
+    bottom: var(--room-bottom);
   }
 }

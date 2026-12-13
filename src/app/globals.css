@@ -74,6 +74,11 @@
   --sub-gap: 30px;
   --section-gap: 44px;
   --field-text: 22px;
+  /* A panel opened over the room: lines a row's padding in from a thin inset, so a row's hover reaches near
+     the panel's edge and every word starts at the same distance from it. */
+  --panel-inset: 6px;
+  --row-pad-y: 10px;
+  --row-pad-x: 12px;
 
   --z-home: 5;
   --z-room: 10;
