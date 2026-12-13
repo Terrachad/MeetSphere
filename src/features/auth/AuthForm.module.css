@@ -1,8 +1,9 @@
 .page {
   position: fixed;
-  inset: 0;
+  inset: var(--page-clip) 0 0;
   z-index: var(--z-home);
   overflow-y: auto;
+  mask-image: var(--page-fade);
   animation: enter var(--t-home-in) var(--ease-settle) both;
 }
 
@@ -15,7 +16,7 @@
 
 .form {
   min-height: 100%;
-  padding: var(--page-top) var(--edge) var(--page-bottom);
+  padding: calc(var(--page-top) - var(--page-clip)) var(--edge) var(--page-bottom);
   display: flex;
   flex-direction: column;
 }

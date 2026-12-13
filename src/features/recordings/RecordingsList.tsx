@@ -62,22 +62,24 @@ function Row({ item }: { item: RecordingItem }) {
 
 export function RecordingsList({ recordings, used, name }: { recordings: RecordingItem[]; used: number; name: string }) {
   return (
-    <main className={styles.page}>
+    <>
       <AccountBand name={name} here="/recordings" />
-      <NameTag lines={['Your', 'recordings']} size="display" as="h1" />
-      <p className={styles.usage}>
-        Everyone’s recordings share {formatBytes(RECORDING_LIMITS.storageBytes)} and are kept for{' '}
-        {RECORDING_LIMITS.keepDays} days. {used > 0 ? `${formatBytes(used)} is in use.` : 'None of it is in use yet.'}
-      </p>
-      {recordings.length === 0 ? (
-        <p className={styles.empty}>No recordings yet. Record a meeting you host, or one you’re alone in.</p>
-      ) : (
-        <ol className={styles.list}>
-          {recordings.map((item) => (
-            <Row key={item.id} item={item} />
-          ))}
-        </ol>
-      )}
-    </main>
+      <main className={styles.page}>
+        <NameTag lines={['Your', 'recordings']} size="display" as="h1" />
+        <p className={styles.usage}>
+          Everyone’s recordings share {formatBytes(RECORDING_LIMITS.storageBytes)} and are kept for{' '}
+          {RECORDING_LIMITS.keepDays} days. {used > 0 ? `${formatBytes(used)} is in use.` : 'None of it is in use yet.'}
+        </p>
+        {recordings.length === 0 ? (
+          <p className={styles.empty}>No recordings yet. Record a meeting you host, or one you’re alone in.</p>
+        ) : (
+          <ol className={styles.list}>
+            {recordings.map((item) => (
+              <Row key={item.id} item={item} />
+            ))}
+          </ol>
+        )}
+      </main>
+    </>
   );
 }

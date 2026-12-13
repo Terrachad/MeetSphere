@@ -74,6 +74,10 @@
   --sub-gap: 30px;
   --section-gap: 44px;
   --field-text: 22px;
+  /* A page that scrolls does so under this line, a band's height below the band, so nothing passes under
+     the wordmark; it fades in over its first pixels. */
+  --page-clip: calc(2 * var(--edge-top) + var(--wordmark-height));
+  --page-fade: linear-gradient(to bottom, transparent, #000 24px);
   /* A panel opened over the room: lines a row's padding in from a thin inset, so a row's hover reaches near
      the panel's edge and every word starts at the same distance from it. */
   --panel-inset: 6px;

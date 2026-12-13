@@ -52,37 +52,39 @@ export function ScheduleForm({ name }: { name: string }) {
   };
 
   return (
-    <main className={styles.page}>
+    <>
       <AccountBand name={name} />
-      <form className={styles.form} onSubmit={submit}>
-        <NameTag lines={heading} size="display" as="h1" className={title.trim() ? undefined : styles.placeholder} />
-        <div className={styles.fields}>
-          <label className={styles.field}>
-            <span>Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} required />
-          </label>
-          <div className={styles.pair}>
+      <main className={styles.page}>
+        <form className={styles.form} onSubmit={submit}>
+          <NameTag lines={heading} size="display" as="h1" className={title.trim() ? undefined : styles.placeholder} />
+          <div className={styles.fields}>
             <label className={styles.field}>
-              <span>Date</span>
-              <input type="date" value={dateValue} onChange={(e) => setDate(e.target.value)} required />
+              <span>Title</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} required />
             </label>
-            <label className={styles.field}>
-              <span>Time</span>
-              <input type="time" value={timeValue} onChange={(e) => setTime(e.target.value)} required />
-            </label>
+            <div className={styles.pair}>
+              <label className={styles.field}>
+                <span>Date</span>
+                <input type="date" value={dateValue} onChange={(e) => setDate(e.target.value)} required />
+              </label>
+              <label className={styles.field}>
+                <span>Time</span>
+                <input type="time" value={timeValue} onChange={(e) => setTime(e.target.value)} required />
+              </label>
+            </div>
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
           </div>
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        </div>
-        <div className={styles.foot}>
-          <p className={styles.other}>The link works as soon as it’s made. Share it from Home.</p>
-          <button type="submit" className={styles.submit} disabled={busy}>
-            <span>Schedule</span>
-            <kbd>Enter</kbd>
-          </button>
-        </div>
-      </form>
-    </main>
+          <div className={styles.foot}>
+            <p className={styles.other}>The link works as soon as it’s made. Share it from Home.</p>
+            <button type="submit" className={styles.submit} disabled={busy}>
+              <span>Schedule</span>
+              <kbd>Enter</kbd>
+            </button>
+          </div>
+        </form>
+      </main>
+    </>
   );
 }
