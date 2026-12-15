@@ -20,9 +20,15 @@
   color: var(--dim);
 }
 
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-4) var(--gap-8);
+  margin: var(--section-gap) 0 0;
+}
+
 .back {
   display: inline-block;
-  margin-top: var(--section-gap);
   font-size: 14px;
   color: var(--fg);
   text-decoration: none;
