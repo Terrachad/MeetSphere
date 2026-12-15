@@ -32,7 +32,8 @@ export async function signUp(page: Page, name: string = PEOPLE.latin) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/password/i).fill(TEST_PASSWORD);
   await page.getByRole('button', { name: /create/i }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // Making an account hashes the password and writes several rows, slow on a busy development server.
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   await expect(page.getByRole('navigation', { name: 'Account' })).toContainText(name);
   return { name, email };
 }
