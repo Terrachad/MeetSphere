@@ -115,7 +115,7 @@ test('a meeting can be taken off Earlier, and put back with Undo', async ({ page
   await expect(earlier.getByRole('link')).toHaveCount(1);
 
   await earlier.getByRole('button', { name: 'Remove New meeting from your list' }).click();
-  await expect(earlier.getByRole('status')).toContainText('New meeting is off your list.');
+  await expect(earlier.getByRole('status')).toContainText('Off your list');
   await earlier.getByRole('button', { name: 'Undo' }).click();
   await expect(earlier.getByRole('link')).toHaveCount(1);
 

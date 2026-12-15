@@ -135,13 +135,21 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
           {items.map((item) => {
             const when = new Date(item.at);
             const day = mounted ? dayLabel(when, now) : '';
+            // The row keeps its place and its height while it can still come back: its time, what happened
+            // where its title was, and Undo where its actions were.
             if (removed?.item.code === item.code) {
               return (
                 <li key={item.code} className={`${styles.row} ${styles.removed}`}>
-                  <p role="status">
-                    <b>{item.title}</b> is off your list.
-                  </p>
-                  <button type="button" onClick={() => void undo()}>
+                  <span className={styles.open}>
+                    <time dateTime={item.at} className={styles.time}>
+                      {mounted ? when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false }) : ''}
+                    </time>
+                    <span className={styles.what} role="status">
+                      <b>Off your list</b>
+                      <span>{item.title}</span>
+                    </span>
+                  </span>
+                  <button type="button" className={styles.undo} onClick={() => void undo()}>
                     Undo
                   </button>
                 </li>

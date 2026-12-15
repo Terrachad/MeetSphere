@@ -163,35 +163,28 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* Where a removed meeting was: what happened, and Undo, in the row's own height. */
-.removed {
-  justify-content: space-between;
-  gap: var(--gap-6);
-  font-size: 14px;
+/* Where a removed meeting was, until Undo has gone: the same row, quieted, with Undo in place of its actions. */
+.removed .time,
+.removed .what b {
   color: var(--dim);
 }
 
-.removed p {
-  min-width: 0;
-  margin: 0;
+.removed .what span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.removed b {
-  font-weight: 400;
-  color: var(--fg);
-}
-
-.removed button {
+.undo {
   flex: none;
+  margin-left: var(--gap-4);
+  font-size: 14px;
   color: var(--fg);
   border-bottom: 1px solid var(--faint);
   transition: border-color var(--t-hover) var(--ease-fade);
 }
 
-.removed button:hover {
+.undo:hover {
   border-color: var(--fg);
 }
 
