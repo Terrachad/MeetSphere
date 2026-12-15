@@ -65,6 +65,12 @@ export async function changeScheduled(db: Database, code: string, hostId: string
   return changed.length > 0;
 }
 
+/** Every meeting someone hosts, by code: the calls their account's deletion has to end. */
+export async function hostedCodes(db: Database, hostId: string): Promise<string[]> {
+  const rows = await db.select({ code: meeting.code }).from(meeting).where(eq(meeting.hostId, hostId));
+  return rows.map((row) => row.code);
+}
+
 /** Gone for everyone: its link then says there is no such meeting. */
 export async function cancelScheduled(db: Database, code: string, hostId: string): Promise<boolean> {
   const gone = await db.delete(meeting).where(yourScheduled(code, hostId)).returning({ code: meeting.code });
@@ -118,6 +124,30 @@ export async function noteJoin(db: Database, meetingId: string, userId: string, 
     .insert(meetingVisit)
     .values({ meetingId, userId, firstJoinedAt: now, lastJoinedAt: now })
     .onConflictDoUpdate({ target: [meetingVisit.meetingId, meetingVisit.userId], set: { lastJoinedAt: now } });
+}
+
+export type Visit = { firstJoinedAt: Date; lastJoinedAt: Date };
+
+/** Takes a meeting off your list of earlier ones, handing back what Undo needs to put it back as it was. */
+export async function forgetVisit(db: Database, code: string, userId: string): Promise<Visit | null> {
+  const [found] = await db.select({ id: meeting.id }).from(meeting).where(eq(meeting.code, code)).limit(1);
+  if (!found) return null;
+  const [gone] = await db
+    .delete(meetingVisit)
+    .where(and(eq(meetingVisit.meetingId, found.id), eq(meetingVisit.userId, userId)))
+    .returning({ firstJoinedAt: meetingVisit.firstJoinedAt, lastJoinedAt: meetingVisit.lastJoinedAt });
+  return gone ?? null;
+}
+
+/** Puts a forgotten visit back with its own times, so the list reads as it did. */
+export async function restoreVisit(db: Database, code: string, userId: string, visit: Visit): Promise<boolean> {
+  const [found] = await db.select({ id: meeting.id }).from(meeting).where(eq(meeting.code, code)).limit(1);
+  if (!found) return false;
+  await db
+    .insert(meetingVisit)
+    .values({ meetingId: found.id, userId, ...visit })
+    .onConflictDoNothing({ target: [meetingVisit.meetingId, meetingVisit.userId] });
+  return true;
 }
 
 /** `hostName` is set only when someone else hosted. */

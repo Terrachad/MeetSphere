@@ -9,6 +9,7 @@ import {
   changeScheduled,
   createMeeting,
   findMeeting,
+  hostedCodes,
   noteJoin,
   personalRoomCode,
   previousMeetings,
@@ -159,6 +160,17 @@ describe('changing and cancelling a scheduled meeting', () => {
     const later = new Date('2027-01-06T15:30:00Z');
     expect(await changeScheduled(db, code, host.id, { title: 'Design review', startsAt: later })).toBe(true);
     expect(await scheduledMeetingOf(db, code, host.id)).toEqual({ code, title: 'Design review', startsAt: later });
+  });
+
+  it('lists every meeting someone hosts, and only theirs', async () => {
+    const host = await addPerson(db, 'Ana Ruiz');
+    const other = await addPerson(db, 'Mei');
+    const mine = [
+      await createMeeting(db, { hostId: host.id, title: 'Review', kind: 'scheduled', startsAt: new Date('2027-01-05T10:00:00Z') }),
+      await createMeeting(db, { hostId: host.id, title: 'New meeting', kind: 'instant' }),
+    ];
+    await createMeeting(db, { hostId: other.id, title: 'Theirs', kind: 'instant' });
+    expect((await hostedCodes(db, host.id)).sort()).toEqual(mine.sort());
   });
 
   it('lets its host cancel it, after which its link finds nothing', async () => {

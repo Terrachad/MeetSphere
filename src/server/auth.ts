@@ -5,6 +5,8 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { MIN_PASSWORD_LENGTH } from '@/lib/auth-rules';
 import { getDb } from './db';
 import { schema } from './db/schema';
+import { callsConfigured, endCall } from './calls';
+import { hostedCodes } from './meetings';
 import { objectKeysOf } from './recordings';
 import { deleteObject, storageConfigured } from './storage';
 
@@ -31,15 +33,21 @@ async function createAuth() {
         '/sign-in/anonymous': { window: 60, max: 5 },
       },
     },
-    // Deleting an account takes its meetings, visits and recordings with it (the database cascades); the
-    // recordings' files are deleted from the bucket first, so none is left without a row to find it by.
+    // Deleting an account takes its meetings, visits and recordings with it (the database cascades). First, any
+    // call running in a meeting it hosts ends for everyone in it, and the recordings' files leave the bucket, so
+    // nothing is left running or stored without a row to find it by.
     user: {
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
-          if (!storageConfigured()) return;
-          const keys = await objectKeysOf(db, user.id);
-          await Promise.all(keys.map((key) => deleteObject(key).catch(() => undefined)));
+          if (callsConfigured()) {
+            const codes = await hostedCodes(db, user.id);
+            await Promise.all(codes.map((code) => endCall(code).catch(() => undefined)));
+          }
+          if (storageConfigured()) {
+            const keys = await objectKeysOf(db, user.id);
+            await Promise.all(keys.map((key) => deleteObject(key).catch(() => undefined)));
+          }
         },
       },
     },

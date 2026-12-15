@@ -15,7 +15,7 @@ import {
 import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
 import { boardEnabled, boardPass } from './board';
 import { getDb } from './db';
-import { cancelScheduled, changeScheduled, createMeeting, findMeeting, noteJoin, type MeetingRecord } from './meetings';
+import { cancelScheduled, changeScheduled, createMeeting, findMeeting, forgetVisit, noteJoin, restoreVisit, type MeetingRecord } from './meetings';
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
@@ -52,10 +52,30 @@ export async function changeMeeting(code: string, input: ScheduleInput): Promise
   return changed ? { code } : { error: 'not-found' };
 }
 
+/** Gone for everyone, a call already running in it included: it ends as if its host ended it. */
 export async function cancelMeeting(code: string): Promise<{ ok: boolean }> {
   const viewer = await getViewer();
   if (!viewer || viewer.isGuest) return { ok: false };
-  return { ok: await cancelScheduled(await getDb(), code, viewer.id) };
+  const cancelled = await cancelScheduled(await getDb(), code, viewer.id);
+  if (cancelled && callsConfigured()) await endCall(code).catch(() => undefined);
+  return { ok: cancelled };
+}
+
+/** Off your list of earlier meetings, for you alone; the meeting itself stays. Returns what Undo needs. */
+export async function forgetMeeting(code: string): Promise<{ first: string; last: string } | null> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.isGuest) return null;
+  const visit = await forgetVisit(await getDb(), code, viewer.id);
+  return visit ? { first: visit.firstJoinedAt.toISOString(), last: visit.lastJoinedAt.toISOString() } : null;
+}
+
+export async function rememberMeeting(code: string, visit: { first: string; last: string }): Promise<{ ok: boolean }> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.isGuest) return { ok: false };
+  const first = new Date(visit.first);
+  const last = new Date(visit.last);
+  if (Number.isNaN(first.getTime()) || Number.isNaN(last.getTime())) return { ok: false };
+  return { ok: await restoreVisit(await getDb(), code, viewer.id, { firstJoinedAt: first, lastJoinedAt: last }) };
 }
 
 const PASSES_PER_MINUTE = 20;
@@ -72,7 +92,6 @@ export async function getCallPass(code: string): Promise<CallPassResult> {
   if (!(await withinLimit(db, `call-pass:${viewer.id}`, PASSES_PER_MINUTE, 60_000))) return { error: 'too-many' };
   const meeting = await findMeeting(db, code);
   if (!meeting) return { error: 'not-found' };
-  // Asking to join is what makes it a meeting you were in, whether or not calls are set up here.
   const now = new Date();
   // Being let in is what makes it a meeting you were in, whether or not calls are set up here.
   const noteVisit = () => (viewer.isGuest ? undefined : noteJoin(db, meeting.id, viewer.id, now));
