@@ -445,7 +445,9 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
     return countSeat ? { rect: countSeat, cameraOn: false } : null;
   };
 
+  // While the room closes nothing is said: what it would say is about a call that is already gone.
   const status =
+    (phase === 'leaving' ? '' : undefined) ??
     (isHost && call.status === 'ended' ? (recorder.notice ?? YOU_ENDED) : STATUS_LINE[call.status]) ??
     (connected ? LINK_LINE[call.yourLink] : undefined) ??
     recorder.notice ??
