@@ -15,6 +15,8 @@ export function flyAlongArc(
   const control = arcControl(from, to, lift);
   let frame = 0;
   let cancelled = false;
+  // Settled once, whether the flight lands or is cut short: whoever waits on it never waits forever.
+  let settle = () => {};
 
   const place = (at: Point, scale = 1) => {
     element.style.transform = `translate(${at.x}px, ${at.y}px) scale(${scale})`;
@@ -22,6 +24,7 @@ export function flyAlongArc(
   };
 
   const finished = new Promise<void>((resolve) => {
+    settle = resolve;
     if (duration <= 0) {
       place(to);
       resolve();
@@ -48,6 +51,7 @@ export function flyAlongArc(
     cancel: () => {
       cancelled = true;
       cancelAnimationFrame(frame);
+      settle();
     },
   };
 }
