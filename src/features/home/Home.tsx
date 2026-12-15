@@ -48,7 +48,7 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
   };
 
   return (
-    <main className={styles.home} data-leaving={phase !== 'idle' && phase !== 'opening'}>
+    <main className={styles.home} data-leaving={phase !== 'idle' && phase !== 'opening'} inert={phase !== 'idle' && phase !== 'opening'}>
       <AccountBand name={member?.name ?? null} />
 
       <section className={styles.lead}>

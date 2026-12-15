@@ -164,6 +164,13 @@
 }
 
 @media (max-width: 640px) {
+  .copy {
+    justify-content: center;
+    min-width: var(--target);
+    min-height: var(--target);
+    padding: 0;
+  }
+
   .meetings {
     left: var(--edge);
     top: 330px;

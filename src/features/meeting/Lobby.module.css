@@ -179,6 +179,11 @@
     display: none;
   }
 
+  /* A toggle's place to press is drawn over the pickers' below it, so a finger on its edge lands on it. */
+  .toggles > * {
+    z-index: 1;
+  }
+
   .about .title {
     font-size: clamp(30px, calc(100cqw / (var(--longest, 7) + 0.72)), 44px);
   }

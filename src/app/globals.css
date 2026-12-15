@@ -57,6 +57,8 @@
   --column-gap: var(--stage-gap);
   --controls-band: var(--wordmark-height);
   --control-height: 36px;
+  /* The least a finger needs: on a phone, everything you press takes at least this much, around its words. */
+  --target: 40px;
   --room-top: calc(var(--edge-top) + var(--wordmark-height) + var(--stage-gap));
   --room-bottom: calc(var(--edge-bottom) + var(--controls-band) + var(--stage-gap));
   /* The size of every word around the people: Home's links. */
@@ -184,6 +186,24 @@ button {
     --wordmark-height: 24px;
     --chrome-text: 12px;
     --chrome-gap: var(--gap-2);
+  }
+}
+
+/* On a phone, a place to press as big as a finger around every link and button, drawn by nothing and moving
+   nothing: a small word keeps its look, and a finger landing near it still lands on it. */
+@media (max-width: 640px) {
+  :where(a[href], button, [role='button'], [role='switch'], [role='radio'], select) {
+    position: relative;
+  }
+
+  :where(a[href], button, [role='button'], [role='switch'], [role='radio'], select)::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--target));
+    height: max(100%, var(--target));
+    translate: -50% -50%;
   }
 }
 
