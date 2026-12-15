@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <title>Offline · MeetSphere</title>
+    <style>
+      :root { --fg: #f2f1ee; --dim: rgba(242, 241, 238, 0.56); --faint: rgba(242, 241, 238, 0.28); --edge: 48px; }
+      @media (max-width: 640px) { :root { --edge: 20px; } }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; background: #000; color: var(--fg); }
+      body { font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+      .mark { position: fixed; left: var(--edge); top: 40px; height: 34px; }
+      @media (max-width: 640px) { .mark { top: 22px; height: 28px; } }
+      main { padding: 172px var(--edge) 56px; }
+      @media (max-width: 640px) { main { padding-top: 120px; } }
+      h1 { display: flex; gap: 0.42em; margin: 0; font-size: clamp(40px, 6.2vw, 120px); font-weight: 800; font-stretch: 125%; line-height: 0.9; text-transform: uppercase; }
+      h1 i { width: 0.3em; border-radius: 0.11em; background: rgba(242, 241, 238, 0.2); }
+      h1 span { display: flex; flex-direction: column; }
+      p { margin: 32px 0 0; max-width: 34em; font-size: 20px; color: var(--dim); }
+      @media (max-width: 640px) { p { margin-top: 24px; font-size: 17px; } }
+      button { margin-top: 48px; padding: 0; font: inherit; font-size: 14px; color: var(--fg); background: none; border: 0; border-bottom: 1px solid var(--faint); cursor: pointer; }
+      button:hover { border-color: var(--fg); }
+    </style>
+  </head>
+  <body>
+    <img class="mark" src="/brand/wordmark.png" alt="MeetSphere" />
+    <main>
+      <h1><i aria-hidden="true"></i><span><span>You’re</span><span>offline</span></span></h1>
+      <p>MeetSphere needs the internet to reach anyone. This page comes back by itself as soon as you’re online.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      addEventListener('online', () => location.reload());
+    </script>
+  </body>
+</html>

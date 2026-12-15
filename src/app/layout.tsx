@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Archivo, Roboto_Flex } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { OfflinePage } from '@/components/OfflinePage';
 import { Wordmark } from '@/components/Wordmark';
 import { CallProvider } from '@/features/call/CallProvider';
 import { readFocus } from '@/server/focus';
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <CallProvider viewer={viewer}>
           <Wordmark />
           {children}
+          <OfflinePage />
         </CallProvider>
       </body>
     </html>
