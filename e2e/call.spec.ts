@@ -107,6 +107,27 @@ test('a meeting you were in shows under Earlier on Home, and one you only opened
   await expect(page.getByText('Nothing scheduled.')).toBeVisible();
 });
 
+test('a meeting can be taken off Earlier, and put back with Undo', async ({ page }) => {
+  await startAndJoin(page);
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const earlier = page.getByRole('list', { name: 'Earlier' });
+  await expect(earlier.getByRole('link')).toHaveCount(1);
+
+  await earlier.getByRole('button', { name: 'Remove New meeting from your list' }).click();
+  await expect(earlier.getByRole('status')).toContainText('New meeting is off your list.');
+  await earlier.getByRole('button', { name: 'Undo' }).click();
+  await expect(earlier.getByRole('link')).toHaveCount(1);
+
+  // Removed for good once Undo has gone, and still gone after a reload.
+  await earlier.getByRole('button', { name: 'Remove New meeting from your list' }).click();
+  await expect(earlier.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect(earlier.getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 10_000 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Earlier' }).click();
+  await expect(page.getByText('No meetings yet.')).toBeVisible();
+});
+
 test('in the lobby you can switch microphones, and the new one is live', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /start a meeting/i }).click();

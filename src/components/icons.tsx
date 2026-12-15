@@ -189,6 +189,15 @@ export function PencilIcon(props: IconProps) {
   );
 }
 
+/** Off the list: two of the mark's stems crossed, square-ended as its strokes are. */
+export function RemoveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5" {...STROKE} />
+    </Icon>
+  );
+}
+
 /** A person, sharp, in front of a background broken into soft dots. */
 function BlurShape() {
   return (

@@ -163,6 +163,38 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Where a removed meeting was: what happened, and Undo, in the row's own height. */
+.removed {
+  justify-content: space-between;
+  gap: var(--gap-6);
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.removed p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.removed b {
+  font-weight: 400;
+  color: var(--fg);
+}
+
+.removed button {
+  flex: none;
+  color: var(--fg);
+  border-bottom: 1px solid var(--faint);
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.removed button:hover {
+  border-color: var(--fg);
+}
+
 @media (max-width: 640px) {
   .copy {
     justify-content: center;

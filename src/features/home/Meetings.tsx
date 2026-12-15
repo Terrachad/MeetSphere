@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CalendarIcon, CheckIcon, CopyIcon, PencilIcon } from '@/components/icons';
+import { CalendarIcon, CheckIcon, CopyIcon, PencilIcon, RemoveIcon } from '@/components/icons';
 import { useMounted } from '@/components/useMounted';
 import { googleCalendarLink } from '@/lib/calendar';
 import { dayLabel } from '@/lib/schedule-rules';
+import { forgetMeeting, rememberMeeting } from '@/server/meeting-actions';
 import styles from './Meetings.module.css';
 
 /** `at` is when it starts, or when you last joined it. `host` is set when someone else hosts. */
@@ -15,6 +17,8 @@ type View = 'upcoming' | 'earlier';
 
 const EMPTY: Record<View, string> = { upcoming: 'Nothing scheduled.', earlier: 'No meetings yet.' };
 const COPIED_FOR_MS = 1400;
+/** How long a removed meeting can still be put back. */
+const UNDO_FOR_MS = 6000;
 
 function CopyLink({ code, title }: { code: string; title: string }) {
   const [copied, setCopied] = useState(false);
@@ -85,7 +89,30 @@ function AddToCalendar({ item }: { item: MeetingItem }) {
 export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earlier: MeetingItem[] }) {
   const mounted = useMounted();
   const [view, setView] = useState<View>(upcoming.length === 0 && earlier.length > 0 ? 'earlier' : 'upcoming');
-  const items = view === 'upcoming' ? upcoming : earlier;
+  const router = useRouter();
+  // A meeting taken off Earlier leaves a line in its place, with Undo, for a few seconds.
+  const [removed, setRemoved] = useState<{ item: MeetingItem; visit: { first: string; last: string } } | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), UNDO_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+  const remove = async (item: MeetingItem) => {
+    setGone((codes) => [...codes, item.code]);
+    const visit = await forgetMeeting(item.code);
+    if (!visit) return setGone((codes) => codes.filter((code) => code !== item.code));
+    setRemoved({ item, visit });
+  };
+  const undo = async () => {
+    if (!removed) return;
+    const { item, visit } = removed;
+    setRemoved(null);
+    const { ok } = await rememberMeeting(item.code, visit);
+    if (ok) setGone((codes) => codes.filter((code) => code !== item.code));
+    router.refresh();
+  };
+  const items = (view === 'upcoming' ? upcoming : earlier).filter((item) => !gone.includes(item.code) || item.code === removed?.item.code);
   const now = new Date();
 
   return (
@@ -108,6 +135,18 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
           {items.map((item) => {
             const when = new Date(item.at);
             const day = mounted ? dayLabel(when, now) : '';
+            if (removed?.item.code === item.code) {
+              return (
+                <li key={item.code} className={`${styles.row} ${styles.removed}`}>
+                  <p role="status">
+                    <b>{item.title}</b> is off your list.
+                  </p>
+                  <button type="button" onClick={() => void undo()}>
+                    Undo
+                  </button>
+                </li>
+              );
+            }
             return (
               <li key={item.code} className={styles.row}>
                 <Link href={`/m/${item.code}`} className={styles.open}>
@@ -126,6 +165,11 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
                 )}
                 {view === 'upcoming' && <AddToCalendar item={item} />}
                 <CopyLink code={item.code} title={item.title} />
+                {view === 'earlier' && (
+                  <button type="button" className={styles.copy} aria-label={`Remove ${item.title} from your list`} onClick={() => void remove(item)}>
+                    <RemoveIcon size={18} />
+                  </button>
+                )}
               </li>
             );
           })}
