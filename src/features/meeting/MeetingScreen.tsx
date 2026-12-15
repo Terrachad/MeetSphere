@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCall } from '@/features/call/CallProvider';
 import { Lobby } from './Lobby';
+import { MeetingOver, type Over } from './MeetingOver';
 import { Room, type MeetingRules } from './Room';
 import styles from './MeetingScreen.module.css';
 
@@ -20,6 +21,7 @@ type MeetingScreenProps = {
 
 export function MeetingScreen({ code, title, asGuest, isHost, rules, board, startBoard }: MeetingScreenProps) {
   const { phase, meeting, open, join, leave, media } = useCall();
+  const [over, setOver] = useState<Over | null>(null);
 
   // Arriving straight from a link opens the camera here. Once per visit, so leaving does not reopen it.
   const openedFor = useRef<string | null>(null);
@@ -57,11 +59,12 @@ export function MeetingScreen({ code, title, asGuest, isHost, rules, board, star
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  if (over && phase === 'idle') return <MeetingOver over={over} />;
   if (phase === 'opening' && !meeting) return null;
   if (phase === 'opening') {
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
   if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
-  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} board={board} startBoard={startBoard} />;
+  if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} board={board} startBoard={startBoard} onOver={setOver} />;
   return null;
 }

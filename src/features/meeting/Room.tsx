@@ -45,6 +45,7 @@ import { Knocks } from './Knocks';
 import { PipView } from './PipView';
 import { pictureInPictureSupported, usePictureInPicture } from './usePictureInPicture';
 import { ReactionTray } from './ReactionTray';
+import type { Over } from './MeetingOver';
 import { RoomOverlay, type OverlaySeat } from './RoomOverlay';
 import { useRecording, type RecordingSources } from './useRecording';
 import { splitName } from '@/lib/names';
@@ -54,12 +55,7 @@ const COPIED_FOR_MS = 1400;
 const STATUS_LINE: Partial<Record<CallStatus, string>> = {
   connecting: 'Connecting…',
   waiting: 'Waiting for the host to let you in.',
-  refused: 'The host didn’t let you in.',
-  locked: 'The host has locked this meeting.',
   failed: 'Couldn’t connect to the call. Only you can see this.',
-  replaced: 'You joined this meeting from another window, so this one left the call.',
-  removed: 'The host removed you from the call.',
-  ended: 'The host ended the meeting.',
 };
 
 const YOU_ENDED = 'You ended the meeting for everyone.';
@@ -206,9 +202,11 @@ type RoomProps = {
   board: string | null;
   /** A board to open for everyone as soon as you are in, when the call was started from it. */
   startBoard?: string | null;
+  /** The call is over for you: the room leaves, with its camera, and says why on a page of its own. */
+  onOver?: (over: Over) => void;
 };
 
-export function Room({ code, isHost, rules: initialRules, board, startBoard = null }: RoomProps) {
+export function Room({ code, isHost, rules: initialRules, board, startBoard = null, onOver }: RoomProps) {
   const { phase, meeting, media, leave, seatRef, call, reseat, dragSeat, yourVideo, yourNameLines } = useCall();
   const others = call.people;
   const sharer = others.find((person) => person.screen);
@@ -458,6 +456,21 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
     await recorder.stop();
     await leave();
   };
+
+  // Over for you (ended, removed, refused, locked out, or taken by another window): a recording is saved, the
+  // camera goes off with the room, and the page says why. The host who ended it has already left for Home.
+  const overFor = useRef(false);
+  useEffect(() => {
+    const status = call.status;
+    if (overFor.current || !OVER.includes(status) || (isHost && status === 'ended')) return;
+    overFor.current = true;
+    const recorded = recorder.recording;
+    void (async () => {
+      await recorder.stop();
+      onOver?.({ status: status as Over['status'], recorded });
+      await leave({ goHome: false });
+    })();
+  }, [call.status, isHost, leave, onOver, recorder]);
 
   if (!meeting) return null;
   const hasMic = Boolean(media.stream?.getAudioTracks().length);

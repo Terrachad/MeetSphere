@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { PEOPLE } from './fixtures';
+import { PEOPLE, TEST_PASSWORD } from './fixtures';
 import { LANDING, meetingCodeFrom, pointDistanceTo, roomProblems, signUp, stage, startAndJoin } from './helpers';
 
 const tileOf = (page: Page, name: string) => page.locator(`[data-person="${name}"]`);
@@ -153,16 +153,19 @@ test('ending the meeting for everyone takes a second click, then the host goes h
   await expect(stage(host)).toHaveAttribute('data-phase', 'idle');
   await expect(host).toHaveURL(/\/$/);
 
-  // The call is over, but the guest's camera is still theirs until they leave, and nothing of the call stays.
+  // The call is over for the guest: a page says so, their camera goes off with the room, and nothing of the
+  // call stays.
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*ended/i);
   const cameraLive = () =>
     guest.evaluate(() =>
       [...document.querySelectorAll('video')].some((video) =>
         (video.srcObject as MediaStream | null)?.getVideoTracks().some((track) => track.readyState === 'live'),
       ),
     );
-  expect(await cameraLive()).toBe(true);
+  await expect.poll(cameraLive).toBe(false);
   await expect(guest.getByText('Hand raised')).toHaveCount(0);
   await expect(guest.getByRole('button', { name: 'Record' })).toHaveCount(0);
+  await expect(guest.getByRole('link', { name: 'Back to start' })).toBeVisible();
 
   await host.close();
   await guest.close();
@@ -306,7 +309,7 @@ test('a reaction rises on everyone’s screen, and a raised hand shows on your t
 
 const widthOf = async (page: Page, name: string) => (await tileOf(page, name).boundingBox())?.width ?? 0;
 
-async function aThirdPerson(browser: Browser, code: string, name: string, { muted = false } = {}) {
+async function aThirdPerson(browser: Browser, code: string, name: string, { muted = false, getsIn = true } = {}) {
   const page = await (await browser.newContext()).newPage();
   await page.goto(`/m/${code}`);
   await expect(stage(page)).toHaveAttribute('data-phase', 'lobby');
@@ -314,7 +317,7 @@ async function aThirdPerson(browser: Browser, code: string, name: string, { mute
   await page.getByLabel(/your name/i).fill(name);
   await page.keyboard.press('Enter');
   // A third or fourth browser in one machine joins more slowly.
-  await expect(stage(page)).toHaveAttribute('data-phase', 'room', { timeout: 30_000 });
+  if (getsIn) await expect(stage(page)).toHaveAttribute('data-phase', 'room', { timeout: 30_000 });
   return page;
 }
 
@@ -450,7 +453,8 @@ test('a locked meeting keeps everyone new out, but not the people already in', a
   await host.getByRole('switch', { name: /lock meeting/i }).click();
   await expect(host.getByRole('switch', { name: /lock meeting/i })).toHaveAttribute('aria-checked', 'true');
 
-  const late = await aThirdPerson(browser, code, PEOPLE.oneWord);
+  const late = await aThirdPerson(browser, code, PEOPLE.oneWord, { getsIn: false });
+  await expect(late.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*locked/i, { timeout: 30_000 });
   await expect(late.getByText('The host has locked this meeting.')).toBeVisible();
   await expect(tileOf(host, PEOPLE.oneWord)).toHaveCount(0);
   await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible();
@@ -763,4 +767,46 @@ test('a call started from a board: sign in, a new meeting, and that board open f
 
   await host.close();
   await guest.close();
+});
+
+test('cancelling a scheduled meeting ends a call already running in it', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await signUp(host, PEOPLE.latin);
+  await host.goto('/schedule');
+  await host.getByLabel('Title').fill('Design review');
+  await host.getByRole('button', { name: /schedule/i }).click();
+  await expect(host).toHaveURL(/\/$/);
+  const change = await host.getByRole('link', { name: 'Change or cancel Design review' }).getAttribute('href');
+  const code = new URL(change!, 'http://x').searchParams.get('code')!;
+
+  await host.goto(`/m/${code}`);
+  await expect(stage(host)).toHaveAttribute('data-phase', 'lobby');
+  await host.keyboard.press('Enter');
+  await expect(stage(host)).toHaveAttribute('data-phase', 'room');
+  const guest = await aThirdPerson(browser, code, PEOPLE.cyrillic);
+  await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
+
+  const second = await host.context().newPage();
+  await second.goto(change!);
+  await second.getByRole('button', { name: 'Cancel the meeting' }).click();
+  await second.getByRole('button', { name: 'Click again to cancel it' }).click();
+  await expect(second).toHaveURL(/\/$/);
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*ended/i);
+
+  for (const page of [second, host, guest]) await page.close();
+});
+
+test('a host deleting their account ends the call they host', async ({ browser }) => {
+  const { host, guest } = await hostAndGuest(browser);
+  await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
+  const settings = await host.context().newPage();
+  await settings.goto('/settings');
+  const remove = settings.getByRole('region', { name: 'Delete the account' });
+  await remove.getByLabel(/your password/i).fill(TEST_PASSWORD);
+  await remove.getByRole('button', { name: 'Delete account' }).click();
+  await remove.getByRole('button', { name: 'Click again to delete it' }).click();
+  await expect(settings).toHaveURL(/\/$/);
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*ended/i);
+
+  for (const page of [settings, host, guest]) await page.close();
 });
