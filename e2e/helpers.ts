@@ -39,7 +39,8 @@ export async function signUp(page: Page, name: string = PEOPLE.latin) {
 
 export async function startAndJoin(page: Page) {
   await page.getByRole('button', { name: /start a meeting/i }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i);
+  // The development server builds the meeting's page on first use, which can take longer than a check's usual wait.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i, { timeout: 15_000 });
   await expect(page).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
   await page.keyboard.press('Enter');
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');

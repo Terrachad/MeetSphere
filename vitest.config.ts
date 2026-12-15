@@ -16,5 +16,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // A test's first Postgres in memory loads its engine, which under a busy machine takes longer than 5 s.
+    testTimeout: 15_000,
   },
 });
