@@ -4,8 +4,8 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Database } from './db';
-import { meeting, rateLimit, schema, session, user } from './db/schema';
-import { forgetUnusedGuests, GUEST_KEPT_DAYS, sweepNowAndThen } from './guests';
+import { meeting, meetingEntry, meetingVisit, rateLimit, schema, session, user } from './db/schema';
+import { forgetUnusedGuests, GUEST_KEPT_DAYS, handOverGuest, sweepNowAndThen } from './guests';
 import { withinLimit } from './rate-limit';
 import { createMeeting } from './meetings';
 
@@ -88,5 +88,43 @@ describe('forgetUnusedGuests', () => {
     await sweepNowAndThen(db, NOW.getTime());
     const keys = (await db.select().from(rateLimit)).map((row) => row.key).sort();
     expect(keys).toEqual(['203.0.113.8/sign-in/email', 'sweep']);
+  });
+});
+
+describe('handOverGuest', () => {
+  it('gives the meeting someone started while trying MeetSphere to the account they make, among their earlier ones', async () => {
+    const db = await freshDatabase();
+    const trying = await addPerson(db, { guest: true, made: daysAgo(0) });
+    const made = await addPerson(db, { guest: false, made: daysAgo(0) });
+    const code = await createMeeting(db, { hostId: trying, title: 'New meeting', kind: 'instant' });
+
+    await handOverGuest(db, trying, made);
+    const [moved] = await db.select().from(meeting);
+    expect(moved).toMatchObject({ code, hostId: made });
+    expect(await db.select().from(meetingVisit)).toEqual([expect.objectContaining({ meetingId: moved!.id, userId: made })]);
+  });
+
+  it('keeps what hosts said about letting a guest in, unless the account they sign in to has its own answer', async () => {
+    const db = await freshDatabase();
+    const host = await addPerson(db, { guest: false, made: daysAgo(10) });
+    const guest = await addPerson(db, { guest: true, made: daysAgo(0) });
+    const member = await addPerson(db, { guest: false, made: daysAgo(10) });
+    const first = await createMeeting(db, { hostId: host, title: 'One', kind: 'instant' });
+    const second = await createMeeting(db, { hostId: host, title: 'Two', kind: 'instant' });
+    const [one, two] = await Promise.all([first, second].map(async (code) => (await db.select().from(meeting).where(eq(meeting.code, code)))[0]!));
+    const askedAt = NOW;
+    await db.insert(meetingEntry).values([
+      { meetingId: one!.id, userId: guest, status: 'admitted', askedAt },
+      { meetingId: two!.id, userId: guest, status: 'admitted', askedAt },
+      { meetingId: two!.id, userId: member, status: 'refused', askedAt },
+    ]);
+
+    await handOverGuest(db, guest, member);
+    const entries = (await db.select().from(meetingEntry)).map((row) => [row.meetingId === one!.id ? 'one' : 'two', row.userId === member ? 'member' : 'guest', row.status]);
+    expect(entries.sort()).toEqual([
+      ['one', 'member', 'admitted'],
+      ['two', 'guest', 'admitted'],
+      ['two', 'member', 'refused'],
+    ]);
   });
 });

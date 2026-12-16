@@ -1,7 +1,8 @@
 import 'server-only';
 import { and, eq, gt, lt, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from './db';
-import { session, user } from './db/schema';
+import { meeting, meetingEntry, meetingVisit, session, user } from './db/schema';
 import { forgetOldCounts, LONGEST_LIMIT_MS, withinLimit } from './rate-limit';
 
 /** A temporary account is kept this long, then deleted with everything kept with it once nobody is signed in to it. */
@@ -33,6 +34,38 @@ export async function forgetUnusedGuests(db: Database, now = new Date()): Promis
     )
     .returning({ id: user.id });
   return gone.length;
+}
+
+/**
+ * Someone who tried MeetSphere, or joined as a guest, and then makes an account or signs in to theirs: what the
+ * temporary account had becomes theirs before it is deleted. The meetings it started stay theirs to host (and show
+ * among their earlier meetings), and what hosts said about letting it in still stands.
+ */
+export async function handOverGuest(db: Database, from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const hosted = await db.update(meeting).set({ hostId: to }).where(eq(meeting.hostId, from)).returning({ id: meeting.id, at: meeting.createdAt });
+  if (hosted.length > 0) {
+    await db
+      .insert(meetingVisit)
+      .values(hosted.map((one) => ({ meetingId: one.id, userId: to, firstJoinedAt: one.at, lastJoinedAt: one.at })))
+      .onConflictDoNothing();
+  }
+  // An answer about the account they sign in to wins over one about the temporary account.
+  const theirs = alias(meetingEntry, 'theirs');
+  await db
+    .update(meetingEntry)
+    .set({ userId: to })
+    .where(
+      and(
+        eq(meetingEntry.userId, from),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(theirs)
+            .where(and(eq(theirs.userId, to), eq(theirs.meetingId, meetingEntry.meetingId))),
+        ),
+      ),
+    );
 }
 
 /** A sign-in past its end, with the browser and address kept with it: nobody can use it again. */

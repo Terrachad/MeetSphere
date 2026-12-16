@@ -105,7 +105,7 @@ Recording happens in the browser: the whole room, every tile in the same layout 
 
 Works now:
 
-- Accounts with email and password, and guests who join a meeting with just a name. Anyone can start a meeting to try MeetSphere, no account asked: they give a name and host it like anyone else. An account is asked for only to keep things: scheduled meetings, your own room, recordings kept online
+- Accounts with email and password, and guests who join a meeting with just a name. Anyone can start a meeting to try MeetSphere, no account asked: they give a name and host it like anyone else. An account is asked for only to keep things: scheduled meetings, your own room, recordings kept online. Making an account (or signing in) after trying keeps the meetings started while trying
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving. Tiles take the shape of the space, from 16:9 down to 4:3 on a computer, so a few people fill the screen's height
 - Screen sharing, shown whole at its own shape with everyone else in a column beside it, which takes the room the screen leaves. The screen can go full screen on its own, from its corner or with a double click; on Android a wide screen turns the phone on its side, and on an iPhone it opens in the phone's own player
 - Full screen for the whole call, from the top bar, More or the F key, with your own frame and the point still on it

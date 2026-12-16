@@ -6,7 +6,7 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/auth-rules';
 import { getDb } from './db';
 import { schema } from './db/schema';
 import { callsConfigured, endCall } from './calls';
-import { sweepNowAndThen } from './guests';
+import { handOverGuest, sweepNowAndThen } from './guests';
 import { hostedCodes } from './meetings';
 import { objectKeysOf } from './recordings';
 import { deleteObject, storageConfigured } from './storage';
@@ -58,7 +58,13 @@ async function createAuth() {
       session: { create: { after: async () => void (await sweepNowAndThen(db).catch(() => false)) } },
     },
     // Guests join with just a name. Their account is temporary and is replaced if they sign up later.
-    plugins: [anonymous({ emailDomainName: 'guest.meetsphere.invalid' })],
+    // What the temporary account had (a meeting started while trying MeetSphere, a host's yes) becomes theirs.
+    plugins: [
+      anonymous({
+        emailDomainName: 'guest.meetsphere.invalid',
+        onLinkAccount: ({ anonymousUser, newUser }) => handOverGuest(db, anonymousUser.user.id, newUser.user.id),
+      }),
+    ],
     socialProviders: googleSignInEnabled()
       ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET! } }
       : undefined,
