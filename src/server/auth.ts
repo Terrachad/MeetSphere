@@ -6,6 +6,7 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/auth-rules';
 import { getDb } from './db';
 import { schema } from './db/schema';
 import { callsConfigured, endCall } from './calls';
+import { sweepGuestsNowAndThen } from './guests';
 import { hostedCodes } from './meetings';
 import { objectKeysOf } from './recordings';
 import { deleteObject, storageConfigured } from './storage';
@@ -49,6 +50,16 @@ async function createAuth() {
             const keys = await objectKeysOf(db, user.id);
             await Promise.all(keys.map((key) => deleteObject(key).catch(() => undefined)));
           }
+        },
+      },
+    },
+    // Each new guest is a moment to delete temporary accounts nobody has used for a month (at most hourly).
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (made) => {
+            if ((made as { isAnonymous?: boolean | null }).isAnonymous) await sweepGuestsNowAndThen(db).catch(() => undefined);
+          },
         },
       },
     },
