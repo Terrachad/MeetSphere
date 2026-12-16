@@ -708,6 +708,15 @@ test('the board opens in a frame for everyone, speaks only to xDocs, and nothing
   expect(pass.origin).toBe('http://localhost:3102');
   expect(pass.data.link).toBeNull();
   await expect.poll(async () => (await received(guest)).some((m) => m.data.type === 'meetsphere:voices')).toBe(true);
+  // Both are talking (the stand-in microphones play a tone), so each frame names the other as the speaker,
+  // by the same id the voices use: the board can follow them.
+  const hostId = (pass.data as { identity?: string }).identity;
+  expect(hostId).toBeTruthy();
+  const speakerIn = async (page: Page) =>
+    (await received(page)).filter((m) => m.data.type === 'meetsphere:speaker').map((m) => (m.data as { identity?: string | null }).identity).at(-1);
+  await expect.poll(() => speakerIn(guest)).toBe(hostId);
+  await expect.poll(async () => typeof (await speakerIn(host))).toBe('string');
+  await expect.poll(() => speakerIn(host)).not.toBe(hostId);
 
   // Every inner corner is the board's own once the tiles have moved aside, and its head sits above it, outside.
   for (const page of [host, guest]) {

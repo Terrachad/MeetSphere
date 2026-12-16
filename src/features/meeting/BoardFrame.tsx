@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Rect } from '@/features/call/tile-layout';
 import { getBoardPass } from '@/server/meeting-actions';
 import { useFullScreenOf } from './useFullScreen';
@@ -22,21 +22,32 @@ type BoardFrameProps = {
   onOpen: () => void;
   /** Everyone's voice level now, by their id in the call; yours included once your id is known. */
   levels: (you: string | null) => Record<string, number>;
+  /** Who else is speaking, held through pauses as the big frame holds them, by id in the call; null for nobody. */
+  speaker: string | null;
 };
 
 /**
  * The meeting's board from xDocs, in the big frame. The frame asks for a pass when it is ready, and gets it
  * by message, only from and to xDocs' own address; nothing secret goes in the frame's address.
  */
-export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, levels }: BoardFrameProps) {
+export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, levels, speaker }: BoardFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLElement>(null);
   const full = useFullScreenOf(box);
   const you = useRef<string | null>(null);
-  const latest = useRef({ opening, link, onOpen, levels });
+  const latest = useRef({ opening, link, onOpen, levels, speaker });
   useEffect(() => {
-    latest.current = { opening, link, onOpen, levels };
+    latest.current = { opening, link, onOpen, levels, speaker };
   });
+  // The board can follow whoever is speaking: it hears of each change, and of the speaker at once with its pass.
+  const passed = useRef(false);
+  const tellSpeaker = useCallback(
+    (to: Window | null | undefined) => to?.postMessage({ type: 'meetsphere:speaker', identity: latest.current.speaker }, origin),
+    [origin],
+  );
+  useEffect(() => {
+    if (passed.current) tellSpeaker(frame.current?.contentWindow);
+  }, [speaker, tellSpeaker]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -49,6 +60,8 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
           you.current = result.identity;
           const link = latest.current.opening ? latest.current.link : null;
           target.postMessage({ type: 'meetsphere:pass', pass: result.pass, identity: result.identity, link }, origin);
+          passed.current = true;
+          tellSpeaker(target);
         });
       } else if (type === 'xdocs:board-open') latest.current.onOpen();
     };
@@ -60,7 +73,7 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
       window.removeEventListener('message', onMessage);
       window.clearInterval(voices);
     };
-  }, [origin, code]);
+  }, [origin, code, tellSpeaker]);
 
   return (
     // Whose board it is and its full screen sit in a line above it, never on it: every corner of the frame

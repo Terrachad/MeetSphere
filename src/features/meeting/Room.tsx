@@ -378,6 +378,10 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
     call.announceBoard(true);
     setBoardAnnounced(true);
   };
+  // Who a board in the call follows, when someone there asks it to: held as the big frame holds a speaker, and
+  // nobody once they have left.
+  const heldForBoard = useHeldSpeaker(call.speakers[0] ?? null);
+  const boardSpeaker = heldForBoard && others.some((person) => person.id === heldForBoard) ? heldForBoard : null;
   const voicesForBoard = (you: string | null) => {
     const levels: Record<string, number> = {};
     for (const person of others) levels[person.id] = Math.min(1, call.levelOf(person.id) * 2.5);
@@ -589,6 +593,7 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
             link={boardRequest?.link ?? null}
             onOpen={onBoardOpen}
             levels={voicesForBoard}
+            speaker={boardSpeaker}
           />
         )}
         {spotlight && sharer?.screen && (
