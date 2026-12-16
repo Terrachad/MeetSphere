@@ -65,8 +65,10 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
         });
       } else if (type === 'xdocs:board-open') {
         latest.current.onOpen();
-        // Open on your pass, so xDocs lets you back in: Home links to it among your earlier meetings.
-        if (passed.current) void noteBoardOpened(code).catch(() => undefined);
+        // Open on your pass, so xDocs lets you back in: Home links to it among your earlier meetings, for good or,
+        // when xDocs gives a time, until then.
+        const until = (event.data as { until?: unknown }).until;
+        if (passed.current) void noteBoardOpened(code, typeof until === 'string' ? until : null).catch(() => undefined);
       }
     };
     window.addEventListener('message', onMessage);

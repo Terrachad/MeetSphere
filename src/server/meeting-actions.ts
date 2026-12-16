@@ -23,6 +23,7 @@ import {
   forgetVisit,
   noteBoardOpen,
   noteJoin,
+  readBoardOpen,
   restoreVisit,
   type MeetingRecord,
 } from './meetings';
@@ -76,8 +77,11 @@ export async function cancelMeeting(code: string): Promise<{ ok: boolean }> {
   return { ok: cancelled };
 }
 
-/** What Undo needs to put a meeting back on your list as it was: its times, and when a board last opened in it. */
-export type ForgottenVisit = { first: string; last: string; board: string | null };
+/**
+ * What Undo needs to put a meeting back on your list as it was: its times, when a board that stays yours last
+ * opened in it, and until when one opened for the call only still opens.
+ */
+export type ForgottenVisit = { first: string; last: string; board: string | null; until: string | null };
 
 /** Off your list of earlier meetings, for you alone; the meeting itself stays. Returns what Undo needs. */
 export async function forgetMeeting(code: string): Promise<ForgottenVisit | null> {
@@ -85,7 +89,12 @@ export async function forgetMeeting(code: string): Promise<ForgottenVisit | null
   if (!viewer || viewer.isGuest) return null;
   const visit = await forgetVisit(await getDb(), code, viewer.id);
   return visit
-    ? { first: visit.firstJoinedAt.toISOString(), last: visit.lastJoinedAt.toISOString(), board: visit.boardOpenedAt?.toISOString() ?? null }
+    ? {
+        first: visit.firstJoinedAt.toISOString(),
+        last: visit.lastJoinedAt.toISOString(),
+        board: visit.boardOpenedAt?.toISOString() ?? null,
+        until: visit.boardUntil?.toISOString() ?? null,
+      }
     : null;
 }
 
@@ -95,8 +104,12 @@ export async function rememberMeeting(code: string, visit: ForgottenVisit): Prom
   const first = new Date(visit.first);
   const last = new Date(visit.last);
   const board = visit.board === null ? null : new Date(visit.board);
-  if ([first, last, board].some((at) => at !== null && Number.isNaN(at.getTime()))) return { ok: false };
-  return { ok: await restoreVisit(await getDb(), code, viewer.id, { firstJoinedAt: first, lastJoinedAt: last, boardOpenedAt: board }) };
+  // A page from before boards could open for the call only sends no `until`.
+  const until = visit.until == null ? null : new Date(visit.until);
+  if ([first, last, board, until].some((at) => at !== null && Number.isNaN(at.getTime()))) return { ok: false };
+  return {
+    ok: await restoreVisit(await getDb(), code, viewer.id, { firstJoinedAt: first, lastJoinedAt: last, boardOpenedAt: board, boardUntil: until }),
+  };
 }
 
 const PASSES_PER_MINUTE = 20;
@@ -154,17 +167,21 @@ export async function getBoardPass(
 }
 
 /**
- * The board from xDocs is open for you in this meeting's call, so Home can take you back to it later. Only ever
- * marks your own place on your own list, and only for a meeting you joined.
+ * The board from xDocs is open for you in this meeting's call, so Home can take you back to it later: for good,
+ * or until the time xDocs gave when it opened it for the call only. Only ever marks your own place on your own
+ * list, and only for a meeting you joined.
  */
-export async function noteBoardOpened(code: string): Promise<void> {
+export async function noteBoardOpened(code: string, until: string | null = null): Promise<void> {
   if (!boardEnabled()) return;
   const viewer = await getViewer();
   if (!viewer) return;
+  const now = new Date();
+  const open = readBoardOpen(typeof until === 'string' ? until : null, now);
+  if (!open) return;
   const db = await getDb();
   if (!(await withinLimit(db, `board-open:${viewer.id}`, BOARD_PASSES_PER_MINUTE, 60_000))) return;
   const meeting = await findMeeting(db, code);
-  if (meeting) await noteBoardOpen(db, meeting.id, viewer.id, new Date());
+  if (meeting) await noteBoardOpen(db, meeting.id, viewer.id, now, open);
 }
 
 /** Where you stand while waiting to be let in. Asked every few seconds, so it only reads. */

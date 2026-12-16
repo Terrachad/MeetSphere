@@ -15,10 +15,26 @@ import {
   noteJoin,
   personalRoomCode,
   previousMeetings,
+  readBoardOpen,
   restoreVisit,
   scheduledMeetingOf,
   upcomingMeetings,
 } from './meetings';
+
+describe('what xDocs says as a board opens', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+
+  it('stays yours without a time, opens until a time that is still to come, and marks nothing otherwise', () => {
+    expect(readBoardOpen(null, now)).toBe('kept');
+    expect(readBoardOpen('2026-12-17T00:00:00Z', now)).toEqual(new Date('2026-12-17T00:00:00Z'));
+    expect(readBoardOpen('2026-12-16T11:00:00Z', now)).toBeNull();
+    expect(readBoardOpen('soon', now)).toBeNull();
+  });
+
+  it('links to a board for a month at most, whatever time xDocs gives', () => {
+    expect(readBoardOpen('2030-01-01T00:00:00Z', now)).toEqual(new Date('2027-01-15T12:00:00Z'));
+  });
+});
 
 async function freshDatabase(): Promise<Database> {
   const db = drizzle({ client: new PGlite(), schema });
@@ -160,10 +176,35 @@ describe('earlier meetings', () => {
     expect(await boardOf(you.id)).toBe(true);
 
     const visit = await forgetVisit(db, code, you.id);
-    expect(visit).toEqual({ firstJoinedAt: hoursAgo(3), lastJoinedAt: hoursAgo(1), boardOpenedAt: hoursAgo(2) });
+    expect(visit).toEqual({ firstJoinedAt: hoursAgo(3), lastJoinedAt: hoursAgo(1), boardOpenedAt: hoursAgo(2), boardUntil: null });
     expect(await previousMeetings(db, you.id, now)).toEqual([]);
     await restoreVisit(db, code, you.id, visit!);
     expect(await boardOf(you.id)).toBe(true);
+  });
+
+  it('links a board opened for the call only until its time, and one that stays yours for good', async () => {
+    const you = await addPerson(db, 'Ana Ruiz');
+    const code = await createMeeting(db, { hostId: you.id, title: 'Review', kind: 'instant' });
+    const id = (await findMeeting(db, code))!.id;
+    await join(code, you.id, hoursAgo(3));
+    const boardAt = async (at: Date) => (await previousMeetings(db, you.id, at))[0]?.board;
+
+    await noteBoardOpen(db, id, you.id, hoursAgo(2), hoursAgo(-10));
+    // Opening again with an earlier time never cuts it short.
+    await noteBoardOpen(db, id, you.id, hoursAgo(1), hoursAgo(-4));
+    expect(await boardAt(now)).toBe(true);
+    expect(await boardAt(hoursAgo(-9))).toBe(true);
+    expect(await boardAt(hoursAgo(-11))).toBe(false);
+
+    const visit = await forgetVisit(db, code, you.id);
+    expect(visit?.boardUntil).toEqual(hoursAgo(-10));
+    await restoreVisit(db, code, you.id, visit!);
+    expect(await boardAt(hoursAgo(-9))).toBe(true);
+
+    // Once a board stays yours, one opened later for the call only doesn't take the link away.
+    await noteBoardOpen(db, id, you.id, now);
+    await noteBoardOpen(db, id, you.id, now, hoursAgo(-1));
+    expect(await boardAt(hoursAgo(-48))).toBe(true);
   });
 
   it('marks no board for someone who never joined the meeting', async () => {

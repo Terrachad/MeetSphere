@@ -116,8 +116,10 @@ export const meetingVisit = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     firstJoinedAt: timestamp('first_joined_at').notNull(),
     lastJoinedAt: timestamp('last_joined_at').notNull(),
-    /** When a board from xDocs last opened for them in this meeting's call: Home then links to it. */
+    /** When a board from xDocs that stays theirs last opened for them in this meeting's call: Home links to it. */
     boardOpenedAt: timestamp('board_opened_at'),
+    /** Until when a board xDocs let them into for the call only still opens for them: Home links to it till then. */
+    boardUntil: timestamp('board_until'),
   },
   (table) => [
     primaryKey({ columns: [table.meetingId, table.userId] }),

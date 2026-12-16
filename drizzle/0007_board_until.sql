@@ -1,0 +1,1 @@
+ALTER TABLE "meeting_visit" ADD COLUMN "board_until" timestamp;

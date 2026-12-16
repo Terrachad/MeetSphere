@@ -17,12 +17,17 @@ const page = `<!doctype html>
     <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
     <script>
       window.received = [];
+      let opened = false;
       addEventListener('message', (event) => {
         if (event.source !== parent) return;
         window.received.push({ origin: event.origin, data: event.data });
+        // As xDocs does: the board opens on the call's pass, and stays theirs (no time) as the meeting's own.
+        if (event.data?.type === 'meetsphere:pass' && !opened) {
+          opened = true;
+          setTimeout(() => parent.postMessage({ type: 'xdocs:board-open', until: null }, '*'), 300);
+        }
       });
       parent.postMessage({ type: 'xdocs:ready' }, '*');
-      setTimeout(() => parent.postMessage({ type: 'xdocs:board-open' }, '*'), 300);
     </script>
   </body>
 </html>`;

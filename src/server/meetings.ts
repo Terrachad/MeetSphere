@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, desc, eq, gte, lt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, ne, or, sql } from 'drizzle-orm';
 import { createMeetingCode } from '@/lib/meeting-code';
 import type { Database } from './db';
 import { meeting, meetingVisit, user, type MeetingKind } from './db/schema';
@@ -126,15 +126,35 @@ export async function noteJoin(db: Database, meetingId: string, userId: string, 
     .onConflictDoUpdate({ target: [meetingVisit.meetingId, meetingVisit.userId], set: { lastJoinedAt: now } });
 }
 
-/** A board from xDocs opened for this person in the meeting's call: Home links them back to it. */
-export async function noteBoardOpen(db: Database, meetingId: string, userId: string, now: Date): Promise<void> {
+/** However far off xDocs says a board stays open for someone, Home links to it for no longer than this. */
+const BOARD_UNTIL_AT_MOST_MS = 30 * 24 * 60 * 60_000;
+
+/** A board that stays yours, or one that opens for you only until a time. */
+export type BoardOpen = 'kept' | Date;
+
+/**
+ * What xDocs said when a board opened for you: no time means it stays yours (as it was before xDocs said
+ * otherwise), a time that it opens for you until then. A time that is not one, or has passed, marks nothing.
+ */
+export function readBoardOpen(until: string | null, now: Date): BoardOpen | null {
+  if (until === null) return 'kept';
+  const at = new Date(until);
+  if (Number.isNaN(at.getTime()) || at <= now) return null;
+  return new Date(Math.min(at.getTime(), now.getTime() + BOARD_UNTIL_AT_MOST_MS));
+}
+
+/**
+ * A board from xDocs opened for this person in the meeting's call: Home links them back to it, for good once one
+ * stays theirs, and otherwise until the latest time one opens for them.
+ */
+export async function noteBoardOpen(db: Database, meetingId: string, userId: string, now: Date, open: BoardOpen = 'kept'): Promise<void> {
   await db
     .update(meetingVisit)
-    .set({ boardOpenedAt: now })
+    .set(open === 'kept' ? { boardOpenedAt: now } : { boardUntil: sql`greatest(${meetingVisit.boardUntil}, ${open.toISOString()}::timestamp)` })
     .where(and(eq(meetingVisit.meetingId, meetingId), eq(meetingVisit.userId, userId)));
 }
 
-export type Visit = { firstJoinedAt: Date; lastJoinedAt: Date; boardOpenedAt: Date | null };
+export type Visit = { firstJoinedAt: Date; lastJoinedAt: Date; boardOpenedAt: Date | null; boardUntil: Date | null };
 
 /** Takes a meeting off your list of earlier ones, handing back what Undo needs to put it back as it was. */
 export async function forgetVisit(db: Database, code: string, userId: string): Promise<Visit | null> {
@@ -143,7 +163,12 @@ export async function forgetVisit(db: Database, code: string, userId: string): P
   const [gone] = await db
     .delete(meetingVisit)
     .where(and(eq(meetingVisit.meetingId, found.id), eq(meetingVisit.userId, userId)))
-    .returning({ firstJoinedAt: meetingVisit.firstJoinedAt, lastJoinedAt: meetingVisit.lastJoinedAt, boardOpenedAt: meetingVisit.boardOpenedAt });
+    .returning({
+      firstJoinedAt: meetingVisit.firstJoinedAt,
+      lastJoinedAt: meetingVisit.lastJoinedAt,
+      boardOpenedAt: meetingVisit.boardOpenedAt,
+      boardUntil: meetingVisit.boardUntil,
+    });
   return gone ?? null;
 }
 
@@ -158,7 +183,7 @@ export async function restoreVisit(db: Database, code: string, userId: string, v
   return true;
 }
 
-/** `hostName` is set only when someone else hosted; `board`, when a board opened for you in its call. */
+/** `hostName` is set only when someone else hosted; `board`, when a board that opened for you in its call still opens. */
 export type PreviousMeeting = { code: string; title: string; joinedAt: Date; hostName: string | null; board: boolean };
 
 /**
@@ -174,6 +199,7 @@ export async function previousMeetings(db: Database, userId: string, now: Date, 
       hostId: meeting.hostId,
       hostName: user.name,
       boardOpenedAt: meetingVisit.boardOpenedAt,
+      boardUntil: meetingVisit.boardUntil,
     })
     .from(meetingVisit)
     .innerJoin(meeting, eq(meeting.id, meetingVisit.meetingId))
@@ -190,10 +216,10 @@ export async function previousMeetings(db: Database, userId: string, now: Date, 
     )
     .orderBy(desc(meetingVisit.lastJoinedAt))
     .limit(limit);
-  return rows.map(({ hostId, hostName, boardOpenedAt, ...row }) => ({
+  return rows.map(({ hostId, hostName, boardOpenedAt, boardUntil, ...row }) => ({
     ...row,
     hostName: hostId === userId ? null : hostName,
-    board: boardOpenedAt !== null,
+    board: boardOpenedAt !== null || (boardUntil !== null && boardUntil > now),
   }));
 }
 

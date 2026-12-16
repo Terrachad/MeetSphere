@@ -50,6 +50,13 @@
       "when": 1797426425380,
       "tag": "0006_boards_on_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797447387065,
+      "tag": "0007_board_until",
+      "breakpoints": true
     }
   ]
 }

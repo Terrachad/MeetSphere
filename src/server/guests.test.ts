@@ -110,7 +110,7 @@ describe('handOverGuest', () => {
     const made = await addPerson(db, { guest: false, made: daysAgo(0) });
     await createMeeting(db, { hostId: trying, title: 'New meeting', kind: 'instant' });
     const [started] = await db.select().from(meeting);
-    const joined = { firstJoinedAt: daysAgo(1), lastJoinedAt: daysAgo(0.5), boardOpenedAt: daysAgo(0.75) };
+    const joined = { firstJoinedAt: daysAgo(1), lastJoinedAt: daysAgo(0.5), boardOpenedAt: daysAgo(0.75), boardUntil: daysAgo(-0.25) };
     await db.insert(meetingVisit).values({ meetingId: started!.id, userId: trying, ...joined });
 
     await handOverGuest(db, trying, made);
