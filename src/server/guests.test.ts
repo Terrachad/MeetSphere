@@ -38,7 +38,7 @@ async function addPerson(db: Database, { guest, made, signedInAt }: { guest: boo
 const exists = async (db: Database, id: string) => (await db.select().from(user).where(eq(user.id, id))).length === 1;
 
 describe('forgetUnusedGuests', () => {
-  it(`deletes a temporary account unused for ${GUEST_KEPT_DAYS} days, with the meetings it started`, async () => {
+  it(`deletes a temporary account after ${GUEST_KEPT_DAYS} days once nobody is signed in to it, with its meetings`, async () => {
     const db = await freshDatabase();
     const idle = await addPerson(db, { guest: true, made: daysAgo(40), signedInAt: daysAgo(35) });
     const never = await addPerson(db, { guest: true, made: daysAgo(31) });
@@ -50,7 +50,7 @@ describe('forgetUnusedGuests', () => {
     expect(await db.select().from(meeting)).toHaveLength(0);
   });
 
-  it('keeps a guest who signed in lately, a new guest, and every member however idle', async () => {
+  it('keeps a guest still signed in, a new guest, and every member however idle', async () => {
     const db = await freshDatabase();
     const recent = await addPerson(db, { guest: true, made: daysAgo(90), signedInAt: daysAgo(3) });
     const fresh = await addPerson(db, { guest: true, made: daysAgo(2) });
@@ -58,6 +58,14 @@ describe('forgetUnusedGuests', () => {
 
     expect(await forgetUnusedGuests(db, NOW)).toBe(0);
     for (const id of [recent, fresh, member]) expect(await exists(db, id)).toBe(true);
+  });
+
+  it('deletes ended sign-ins, with their browser and address, and keeps live ones', async () => {
+    const db = await freshDatabase();
+    await addPerson(db, { guest: false, made: daysAgo(400), signedInAt: daysAgo(20) });
+    const live = await addPerson(db, { guest: false, made: daysAgo(400), signedInAt: daysAgo(2) });
+    await sweepNowAndThen(db, NOW.getTime());
+    expect((await db.select().from(session)).map((row) => row.userId)).toEqual([live]);
   });
 
   it('sweeps at most once an hour, however many people sign in', async () => {

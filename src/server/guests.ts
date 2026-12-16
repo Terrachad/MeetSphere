@@ -1,19 +1,19 @@
 import 'server-only';
-import { and, eq, gte, lt, notExists, sql } from 'drizzle-orm';
+import { and, eq, gt, lt, notExists, sql } from 'drizzle-orm';
 import type { Database } from './db';
 import { session, user } from './db/schema';
 import { forgetOldCounts, LONGEST_LIMIT_MS, withinLimit } from './rate-limit';
 
-/** A temporary account nobody has used for this long is deleted, with everything kept with it. */
+/** A temporary account is kept this long, then deleted with everything kept with it once nobody is signed in to it. */
 export const GUEST_KEPT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60_000;
 /** The sweep runs at most this often, whatever the number of guests arriving. */
 const SWEEP_EVERY_MS = LONGEST_LIMIT_MS;
 
 /**
- * Deletes temporary accounts (guests, and people trying MeetSphere) older than the kept days whose sign-in hasn't
- * been used in that time either. Their meetings, visits and sign-ins go with them (the database cascades); a guest
- * can't keep recordings online, so no file is left behind. Says how many went.
+ * Deletes temporary accounts (guests, and people trying MeetSphere) older than the kept days that nobody is still
+ * signed in to; without a sign-in, nobody can reach one again. Their meetings and visits go with them (the
+ * database cascades); a guest can't keep recordings online, so no file is left behind. Says how many went.
  */
 export async function forgetUnusedGuests(db: Database, now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - GUEST_KEPT_DAYS * DAY_MS);
@@ -27,7 +27,7 @@ export async function forgetUnusedGuests(db: Database, now = new Date()): Promis
           db
             .select({ one: sql`1` })
             .from(session)
-            .where(and(eq(session.userId, user.id), gte(session.updatedAt, cutoff))),
+            .where(and(eq(session.userId, user.id), gt(session.expiresAt, now))),
         ),
       ),
     )
@@ -35,13 +35,20 @@ export async function forgetUnusedGuests(db: Database, now = new Date()): Promis
   return gone.length;
 }
 
+/** A sign-in past its end, with the browser and address kept with it: nobody can use it again. */
+export async function forgetEndedSignIns(db: Database, now = new Date()): Promise<number> {
+  const gone = await db.delete(session).where(lt(session.expiresAt, now)).returning({ id: session.id });
+  return gone.length;
+}
+
 /**
- * Deletes what has outlived its use: temporary accounts unused for the kept days, and limit counts no limit reads
+ * Deletes what has outlived its use: ended sign-ins, temporary accounts past the kept days, and limit counts no limit reads
  * any more. Runs as people sign in and once a day, at most once an hour across every server instance.
  */
 export async function sweepNowAndThen(db: Database, now = Date.now()): Promise<boolean> {
   if (!(await withinLimit(db, 'sweep', 1, SWEEP_EVERY_MS, now))) return false;
   await forgetUnusedGuests(db, new Date(now));
+  await forgetEndedSignIns(db, new Date(now));
   await forgetOldCounts(db, now);
   return true;
 }
