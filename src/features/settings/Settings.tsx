@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AccountBand } from '@/components/AccountBand';
@@ -97,7 +98,9 @@ export function Settings({ name, email, hasPassword }: { name: string; email: st
         <div className={styles.layout}>
           <div className={styles.lead}>
             <NameTag lines={['Your', 'account']} size="display" as="h1" />
-            <p className={styles.sub}>Signed in as {email}.</p>
+            <p className={styles.sub}>
+              Signed in as {email}. See <Link href="/privacy">what we keep</Link>, and for how long.
+            </p>
           </div>
 
           <div className={styles.parts}>

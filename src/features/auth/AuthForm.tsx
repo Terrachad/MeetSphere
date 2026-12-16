@@ -101,6 +101,7 @@ export function AuthForm({ mode, returnTo, googleEnabled }: AuthFormProps) {
                 Continue with Google
               </button>
             )}
+            <Link href="/privacy">What we keep</Link>
           </p>
           <button type="submit" className={styles.submit} disabled={busy}>
             <span>{creating ? 'Create' : 'Sign in'}</span>

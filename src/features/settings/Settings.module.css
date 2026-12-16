@@ -38,6 +38,20 @@
   overflow-wrap: anywhere;
 }
 
+/* A link in it reads as the sign-in page's links do: the text's colour lifted, over a faint line. */
+.sub a {
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--faint);
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.sub a:hover,
+.sub a:focus-visible {
+  border-color: var(--fg);
+}
+
 .parts {
   display: flex;
   flex-direction: column;

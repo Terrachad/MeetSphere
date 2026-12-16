@@ -20,6 +20,7 @@ test('every page holds at every width, signed out and signed in', async ({ page 
     ['/sign-in?mode=create', 'make an account'],
     ['/this-page-is-not-here', 'not found'],
     ['/m/zzz-zzzz-zzz', 'no such meeting'],
+    ['/privacy', 'what we keep, signed out'],
   ] as const) {
     await page.goto(path);
     found.push(...(await sweep(page, screen)));
@@ -36,6 +37,7 @@ test('every page holds at every width, signed out and signed in', async ({ page 
     ['/schedule', 'schedule'],
     ['/recordings', 'recordings'],
     ['/settings', 'your account'],
+    ['/privacy', 'what we keep'],
   ] as const) {
     await page.goto(path);
     found.push(...(await sweep(page, screen)));

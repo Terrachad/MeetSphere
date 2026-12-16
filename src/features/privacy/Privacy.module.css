@@ -1,0 +1,13 @@
+/* A link in the text reads as the sign-in page's links do: the text's colour lifted, over a faint line. */
+.text a {
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--faint);
+  transition: border-color var(--t-hover) var(--ease-fade);
+}
+
+.text a:hover,
+.text a:focus-visible {
+  border-color: var(--fg);
+}

@@ -165,3 +165,16 @@ test('your account: a new name, a new password, signing out, and deleting it for
   await page.getByRole('button', { name: /sign in/i }).click();
   await expect(page.locator('form').getByRole('alert')).toHaveText('That email and password don’t match.');
 });
+
+test('what MeetSphere keeps is a link away from signing in and from Your account', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByRole('link', { name: 'What we keep' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/what\s*we\s*keep/i);
+
+  await signUp(page, PEOPLE.latin);
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'what we keep' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('navigation', { name: 'Account' })).toContainText(PEOPLE.latin);
+});
