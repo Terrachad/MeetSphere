@@ -4,8 +4,9 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Database } from './db';
-import { meeting, schema, session, user } from './db/schema';
-import { forgetUnusedGuests, GUEST_KEPT_DAYS, sweepGuestsNowAndThen } from './guests';
+import { meeting, rateLimit, schema, session, user } from './db/schema';
+import { forgetUnusedGuests, GUEST_KEPT_DAYS, sweepNowAndThen } from './guests';
+import { withinLimit } from './rate-limit';
 import { createMeeting } from './meetings';
 
 const DAY = 24 * 60 * 60_000;
@@ -59,16 +60,25 @@ describe('forgetUnusedGuests', () => {
     for (const id of [recent, fresh, member]) expect(await exists(db, id)).toBe(true);
   });
 
-  it('sweeps at most once an hour, however many guests arrive', async () => {
+  it('sweeps at most once an hour, however many people sign in', async () => {
     const db = await freshDatabase();
     const first = await addPerson(db, { guest: true, made: daysAgo(60) });
-    await sweepGuestsNowAndThen(db, NOW.getTime());
+    expect(await sweepNowAndThen(db, NOW.getTime())).toBe(true);
     expect(await exists(db, first)).toBe(false);
 
     const second = await addPerson(db, { guest: true, made: daysAgo(60) });
-    await sweepGuestsNowAndThen(db, NOW.getTime() + 10 * 60_000);
+    expect(await sweepNowAndThen(db, NOW.getTime() + 10 * 60_000)).toBe(false);
     expect(await exists(db, second)).toBe(true);
-    await sweepGuestsNowAndThen(db, NOW.getTime() + 61 * 60_000);
+    expect(await sweepNowAndThen(db, NOW.getTime() + 61 * 60_000)).toBe(true);
     expect(await exists(db, second)).toBe(false);
+  });
+
+  it('deletes the count of an address once no limit reads it, and keeps a count still in use', async () => {
+    const db = await freshDatabase();
+    await withinLimit(db, '203.0.113.7/sign-in/email', 10, 60_000, NOW.getTime() - 2 * 60 * 60_000);
+    await withinLimit(db, '203.0.113.8/sign-in/email', 10, 60_000, NOW.getTime() - 5 * 60_000);
+    await sweepNowAndThen(db, NOW.getTime());
+    const keys = (await db.select().from(rateLimit)).map((row) => row.key).sort();
+    expect(keys).toEqual(['203.0.113.8/sign-in/email', 'sweep']);
   });
 });

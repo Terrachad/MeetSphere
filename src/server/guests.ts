@@ -2,13 +2,13 @@ import 'server-only';
 import { and, eq, gte, lt, notExists, sql } from 'drizzle-orm';
 import type { Database } from './db';
 import { session, user } from './db/schema';
-import { withinLimit } from './rate-limit';
+import { forgetOldCounts, LONGEST_LIMIT_MS, withinLimit } from './rate-limit';
 
 /** A temporary account nobody has used for this long is deleted, with everything kept with it. */
 export const GUEST_KEPT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60_000;
 /** The sweep runs at most this often, whatever the number of guests arriving. */
-const SWEEP_EVERY_MS = 60 * 60_000;
+const SWEEP_EVERY_MS = LONGEST_LIMIT_MS;
 
 /**
  * Deletes temporary accounts (guests, and people trying MeetSphere) older than the kept days whose sign-in hasn't
@@ -35,8 +35,13 @@ export async function forgetUnusedGuests(db: Database, now = new Date()): Promis
   return gone.length;
 }
 
-/** Runs the sweep when a guest arrives, at most once an hour across every server instance. */
-export async function sweepGuestsNowAndThen(db: Database, now = Date.now()): Promise<void> {
-  if (!(await withinLimit(db, 'sweep:guests', 1, SWEEP_EVERY_MS, now))) return;
+/**
+ * Deletes what has outlived its use: temporary accounts unused for the kept days, and limit counts no limit reads
+ * any more. Runs as people sign in and once a day, at most once an hour across every server instance.
+ */
+export async function sweepNowAndThen(db: Database, now = Date.now()): Promise<boolean> {
+  if (!(await withinLimit(db, 'sweep', 1, SWEEP_EVERY_MS, now))) return false;
   await forgetUnusedGuests(db, new Date(now));
+  await forgetOldCounts(db, now);
+  return true;
 }

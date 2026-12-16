@@ -68,3 +68,9 @@ test('a guest who can’t get in is told so, with a way to try again, never show
   await host.close();
   await guest.close();
 });
+
+test('the daily job that deletes unused guests and old counts answers, and says nothing', async ({ request }) => {
+  const answer = await request.get('/api/sweep');
+  expect(answer.status()).toBe(204);
+  expect(await answer.text()).toBe('');
+});

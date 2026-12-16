@@ -6,7 +6,7 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/auth-rules';
 import { getDb } from './db';
 import { schema } from './db/schema';
 import { callsConfigured, endCall } from './calls';
-import { sweepGuestsNowAndThen } from './guests';
+import { sweepNowAndThen } from './guests';
 import { hostedCodes } from './meetings';
 import { objectKeysOf } from './recordings';
 import { deleteObject, storageConfigured } from './storage';
@@ -53,15 +53,9 @@ async function createAuth() {
         },
       },
     },
-    // Each new guest is a moment to delete temporary accounts nobody has used for a month (at most hourly).
+    // Each sign-in is a moment to delete what has outlived its use (at most hourly; a daily job does it too).
     databaseHooks: {
-      user: {
-        create: {
-          after: async (made) => {
-            if ((made as { isAnonymous?: boolean | null }).isAnonymous) await sweepGuestsNowAndThen(db).catch(() => undefined);
-          },
-        },
-      },
+      session: { create: { after: async () => void (await sweepNowAndThen(db).catch(() => false)) } },
     },
     // Guests join with just a name. Their account is temporary and is replaced if they sign up later.
     plugins: [anonymous({ emailDomainName: 'guest.meetsphere.invalid' })],

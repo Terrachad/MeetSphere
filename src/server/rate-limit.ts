@@ -1,5 +1,5 @@
 import 'server-only';
-import { sql } from 'drizzle-orm';
+import { lt, sql } from 'drizzle-orm';
 import type { Database } from './db';
 import { rateLimit } from './db/schema';
 
@@ -21,4 +21,13 @@ export async function withinLimit(db: Database, key: string, max: number, window
     })
     .returning({ count: rateLimit.count });
   return (row?.count ?? 1) <= max;
+}
+
+/** No limit counts over a longer time than this, so a count older than it is never read again. */
+export const LONGEST_LIMIT_MS = 60 * 60_000;
+
+/** Deletes counts nothing will read again, so no address or person is kept for longer than a limit needs. */
+export async function forgetOldCounts(db: Database, now = Date.now()): Promise<number> {
+  const gone = await db.delete(rateLimit).where(lt(rateLimit.lastRequest, now - LONGEST_LIMIT_MS)).returning({ id: rateLimit.id });
+  return gone.length;
 }
