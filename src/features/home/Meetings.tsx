@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, CheckIcon, CopyIcon, PencilIcon, RemoveIcon } from '@/components/icons';
+import { Popover } from '@/components/Popover';
 import { useMounted } from '@/components/useMounted';
 import { googleCalendarLink } from '@/lib/calendar';
 import { dayLabel } from '@/lib/schedule-rules';
@@ -37,51 +38,27 @@ function CopyLink({ code, title }: { code: string; title: string }) {
 
 /** Google Calendar, filled in; or a calendar file, which Apple Calendar, Outlook and the rest open. */
 function AddToCalendar({ item }: { item: MeetingItem }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeIfOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeIfOutside);
-    return () => document.removeEventListener('pointerdown', closeIfOutside);
-  }, [open]);
-
+  // The menu only opens in the browser, but its links are made with the page, on the server too.
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
   return (
-    <span
-      ref={root}
-      className={styles.calendar}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpen(false);
-      }}
+    <Popover
+      label={<CalendarIcon size={18} />}
+      ariaLabel={`Add ${item.title} to a calendar`}
+      panelLabel={`Add ${item.title} to a calendar`}
+      className={styles.copy}
     >
-      <button
-        type="button"
-        className={styles.copy}
-        aria-expanded={open}
-        aria-label={`Add ${item.title} to a calendar`}
-        onClick={() => setOpen(!open)}
+      <a
+        href={googleCalendarLink({ title: item.title, startsAt: new Date(item.at), url: `${origin}/m/${item.code}` })}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-dismiss
       >
-        <CalendarIcon size={18} />
-      </button>
-      {open && (
-        <span className={styles.menu} role="group" aria-label={`Add ${item.title} to a calendar`}>
-          <a
-            href={googleCalendarLink({ title: item.title, startsAt: new Date(item.at), url: `${window.location.origin}/m/${item.code}` })}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setOpen(false)}
-          >
-            Google Calendar
-          </a>
-          <a href={`/m/${item.code}/invite`} download onClick={() => setOpen(false)}>
-            Calendar file (.ics)
-          </a>
-        </span>
-      )}
-    </span>
+        Google Calendar
+      </a>
+      <a href={`/m/${item.code}/invite`} download data-dismiss>
+        Calendar file (.ics)
+      </a>
+    </Popover>
   );
 }
 
@@ -114,6 +91,22 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
   };
   const items = (view === 'upcoming' ? upcoming : earlier).filter((item) => !gone.includes(item.code) || item.code === removed?.item.code);
   const now = new Date();
+  // Whether the list runs past its column, so its end can fade to say there is more.
+  const list = useRef<HTMLOListElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const measure = () => setMore(element.scrollHeight - element.scrollTop - element.clientHeight > 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    element.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('scroll', measure);
+    };
+  }, [items.length, view]);
 
   return (
     <section className={styles.meetings} aria-label="Your meetings">
@@ -131,7 +124,7 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
       {items.length === 0 ? (
         <p className={styles.empty}>{EMPTY[view]}</p>
       ) : (
-        <ol className={styles.list} aria-label={view === 'upcoming' ? 'Coming up' : 'Earlier'}>
+        <ol ref={list} className={styles.list} data-more={more || undefined} aria-label={view === 'upcoming' ? 'Coming up' : 'Earlier'}>
           {items.map((item) => {
             const when = new Date(item.at);
             const day = mounted ? dayLabel(when, now) : '';

@@ -1,7 +1,12 @@
+/* Home's list column, from the title's line down to just above the Focus switch: every meeting is in it, and a
+   long list scrolls inside the column, never under the foot. */
 .meetings {
   position: absolute;
   right: var(--edge);
   top: var(--page-top);
+  bottom: calc(var(--page-bottom) + var(--gap-16) + var(--gap-6));
+  display: flex;
+  flex-direction: column;
   width: min(520px, 34vw);
 }
 
@@ -49,9 +54,18 @@
 }
 
 .list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* More below: the last rows fade into the column's end, so the list says it goes on. */
+.list[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gap-12)), transparent);
 }
 
 .row {
@@ -122,47 +136,6 @@
   color: var(--fg);
 }
 
-.calendar {
-  position: relative;
-}
-
-.menu {
-  position: absolute;
-  z-index: 1;
-  right: 0;
-  top: calc(100% + 2px);
-  display: flex;
-  flex-direction: column;
-  min-width: 190px;
-  padding: var(--gap-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  animation: open var(--t-hover) var(--ease-settle) both;
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-.menu a {
-  padding: var(--gap-2) var(--gap-2);
-  border-radius: 4px;
-  font-size: 14px;
-  color: var(--fg);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--t-hover) var(--ease-fade);
-}
-
-.menu a:hover,
-.menu a:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-}
-
 /* Where a removed meeting was, until Undo has gone: the same row, quieted, with Undo in place of its actions. */
 .removed .time,
 .removed .what b {
@@ -199,11 +172,8 @@
   .meetings {
     left: var(--edge);
     top: 330px;
+    bottom: calc(var(--page-bottom) + var(--gap-16) + var(--gap-8));
     width: auto;
-  }
-
-  .row:nth-child(n + 4) {
-    display: none;
   }
 
   /* The phone keeps the smaller rows, so a long title still shows most of itself. */
@@ -220,9 +190,3 @@
   }
 }
 
-/* A short phone has room for two, above the join field. */
-@media (max-width: 640px) and (max-height: 700px) {
-  .row:nth-child(n + 3) {
-    display: none;
-  }
-}

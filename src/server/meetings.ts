@@ -102,7 +102,7 @@ export type UpcomingMeeting = { code: string; title: string; startsAt: Date };
 const STILL_UPCOMING_MS = 60 * 60_000;
 
 /** Scheduled meetings you host, soonest first, including any that began within the last hour. */
-export async function upcomingMeetings(db: Database, hostId: string, now: Date, limit = 6): Promise<UpcomingMeeting[]> {
+export async function upcomingMeetings(db: Database, hostId: string, now: Date, limit = 100): Promise<UpcomingMeeting[]> {
   const rows = await db
     .select({ code: meeting.code, title: meeting.title, startsAt: meeting.startsAt })
     .from(meeting)
@@ -157,7 +157,7 @@ export type PreviousMeeting = { code: string; title: string; joinedAt: Date; hos
  * Meetings you joined, most recent first. Your own room is left out, being one click away, and so
  * are your scheduled meetings that are still listed as coming up.
  */
-export async function previousMeetings(db: Database, userId: string, now: Date, limit = 6): Promise<PreviousMeeting[]> {
+export async function previousMeetings(db: Database, userId: string, now: Date, limit = 100): Promise<PreviousMeeting[]> {
   const rows = await db
     .select({
       code: meeting.code,

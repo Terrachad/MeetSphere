@@ -103,3 +103,42 @@ test('its host can change a scheduled meeting under the same link, or cancel it 
   await page.goto(`/m/${code}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/no\s*such\s*meeting/i);
 });
+
+test('every meeting can be reached, however many, on a computer and on a phone', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (let k = 1; k <= 9; k++) {
+    await page.goto('/schedule');
+    await page.getByLabel('Title').fill(`Weekly sync ${k}`);
+    await page.getByRole('button', { name: /schedule/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+  }
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    const list = page.getByRole('list', { name: 'Coming up' });
+    await expect(list.getByRole('listitem')).toHaveCount(9);
+    // The list stays in its column, clear of the join field and Focus below it, and scrolls to its last row.
+    const [listBox, foot] = await Promise.all([list.boundingBox(), page.getByText('Join with a link or code').boundingBox()]);
+    expect(listBox!.y + listBox!.height).toBeLessThan(foot!.y);
+    const last = list.getByRole('listitem').filter({ hasText: 'Weekly sync 9' }).getByRole('link').first();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await last.click();
+    await expect(page).toHaveURL(/\/m\//);
+    await page.keyboard.press('Escape');
+    await page.goto('/');
+  }
+});
+
+test('a menu takes the keyboard when it opens, and Esc gives it back to its button', async ({ page }) => {
+  await page.goto('/schedule');
+  await page.getByLabel('Title').fill('Design review');
+  await page.getByRole('button', { name: /schedule/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const calendar = page.getByRole('button', { name: 'Add Design review to a calendar' });
+  await calendar.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: 'Google Calendar' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('link', { name: 'Google Calendar' })).toHaveCount(0);
+  await expect(calendar).toBeFocused();
+});
