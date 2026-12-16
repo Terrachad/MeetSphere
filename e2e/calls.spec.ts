@@ -846,3 +846,23 @@ test('the host can let someone back in after removing them, from the card it lea
   await host.close();
   await guest.close();
 });
+
+test('someone trying MeetSphere without an account hosts the meeting they start, host controls included', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await host.goto('/');
+  await host.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(host.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i, { timeout: 15_000 });
+  await host.getByLabel(/your name/i).fill(PEOPLE.latin);
+  await host.keyboard.press('Enter');
+  await expect(stage(host)).toHaveAttribute('data-phase', 'room');
+  const guest = await aThirdPerson(browser, meetingCodeFrom(host), PEOPLE.cyrillic);
+  await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
+
+  await expect(host.getByRole('button', { name: 'Host' })).toBeVisible();
+  await tileOf(host, PEOPLE.cyrillic).hover();
+  await tileOf(host, PEOPLE.cyrillic).getByRole('button', { name: 'Remove' }).click();
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/you\s*were\s*removed/i);
+
+  await host.close();
+  await guest.close();
+});

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCall } from '@/features/call/CallProvider';
+import type { GuestStep } from '@/lib/guests';
 import { Lobby } from './Lobby';
 import { MeetingOver, type Over } from './MeetingOver';
 import { Room, type MeetingRules } from './Room';
@@ -10,7 +11,8 @@ import styles from './MeetingScreen.module.css';
 type MeetingScreenProps = {
   code: string;
   title: [string, string];
-  asGuest: boolean;
+  /** What the lobby asks for first: an account made with a name, only a name, or nothing. */
+  guest: GuestStep;
   isHost: boolean;
   rules: MeetingRules;
   /** xDocs' address, when a board can be opened in the call. */
@@ -19,7 +21,8 @@ type MeetingScreenProps = {
   startBoard: string | null;
 };
 
-export function MeetingScreen({ code, title, asGuest, isHost, rules, board, startBoard }: MeetingScreenProps) {
+export function MeetingScreen({ code, title, guest, isHost, rules, board, startBoard }: MeetingScreenProps) {
+  const asGuest = guest !== null;
   const { phase, meeting, open, join, leave, media } = useCall();
   const [over, setOver] = useState<Over | null>(null);
 
@@ -64,7 +67,7 @@ export function MeetingScreen({ code, title, asGuest, isHost, rules, board, star
   if (phase === 'opening') {
     return <p className={styles.waiting}>Allow your camera and microphone to continue.</p>;
   }
-  if (phase === 'lobby') return <Lobby code={code} asGuest={asGuest} />;
+  if (phase === 'lobby') return <Lobby code={code} guest={guest} />;
   if (phase === 'joining' || phase === 'room' || phase === 'leaving') return <Room code={code} isHost={isHost} rules={rules} board={board} startBoard={startBoard} onOver={setOver} />;
   return null;
 }

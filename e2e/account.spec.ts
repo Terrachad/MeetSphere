@@ -2,11 +2,25 @@ import { expect, test } from '@playwright/test';
 import { PEOPLE, TEST_PASSWORD } from './fixtures';
 import { LANDING, meetingCodeFrom, pointDistanceTo, signUp, stage, startAndJoin } from './helpers';
 
-test('signed out, Start asks you to sign in first', async ({ page }) => {
+test('signed out, Start opens a meeting to try: a name, and you are in, no account asked', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByText('no account is needed')).toBeVisible();
   await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+  await page.getByRole('button', { name: /^join/i }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Add your name to join.' })).toBeVisible();
+  await page.getByLabel(/your name/i).fill(PEOPLE.cyrillic);
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  await expect(stage(page)).toContainText('Олена');
+
+  // Keeping things takes an account: Home still offers Sign in, and Your room asks for it.
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/room');
   await expect(page).toHaveURL(/\/sign-in/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/sign\s*in/i);
 });
 
 test('creating an account sets your name live, the way a meeting will show it', async ({ page }) => {

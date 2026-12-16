@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { Notice } from '@/components/Notice';
 import { MeetingScreen } from '@/features/meeting/MeetingScreen';
+import { guestStep } from '@/lib/guests';
 import { splitTitle } from '@/lib/names';
 import { isSurfaceLink } from '@/lib/board-links';
 import { isMeetingCode } from '@/lib/meeting-code';
@@ -41,7 +42,7 @@ export default async function MeetingPage({ params, searchParams }: Props) {
     <MeetingScreen
       code={code}
       title={splitTitle(title)}
-      asGuest={!viewer}
+      guest={guestStep(viewer)}
       isHost={isHost}
       rules={{ askToJoin: meeting.askToJoin, locked: meeting.locked }}
       board={board}

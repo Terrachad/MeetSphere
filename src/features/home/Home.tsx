@@ -7,6 +7,7 @@ import { FocusSwitch } from '@/components/FocusSwitch';
 import { ArrowRightIcon } from '@/components/icons';
 import { NameTag } from '@/components/NameTag';
 import { useCall } from '@/features/call/CallProvider';
+import { authClient } from '@/lib/auth-client';
 import { parseMeetingCode } from '@/lib/meeting-code';
 import { startInstantMeeting } from '@/server/meeting-actions';
 import type { Viewer } from '@/server/session';
@@ -34,10 +35,18 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
 
+  // Anyone can try it: signed out, a temporary account is made first, and the lobby asks for a name. An account
+  // is asked for only to keep things: schedule, your room, recordings.
   const startMeeting = () => {
-    if (!member) return router.push('/sign-in?next=/');
     // The meeting is created while the camera prompt is up, so the server never holds up the opening.
-    void open({ title: ['New', 'meeting'], code: newMeetingCode() });
+    const code = (async () => {
+      if (!viewer) {
+        const signedIn = await authClient.signIn.anonymous();
+        if (signedIn.error) throw new Error(signedIn.error.message);
+      }
+      return newMeetingCode();
+    })();
+    void open({ title: ['New', 'meeting'], code });
   };
 
   const joinMeeting = (event: FormEvent) => {
@@ -66,7 +75,7 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
             ? 'Allow your camera and microphone to continue.'
             : member
               ? 'Your camera opens first. Nobody sees you until you join.'
-              : 'Sign in to start one. Anyone with a link can join, without an account.'}
+              : 'Your camera opens first. Nobody sees you until you join, and no account is needed.'}
         </p>
       </section>
 

@@ -105,7 +105,7 @@ Recording happens in the browser: the whole room, every tile in the same layout 
 
 Works now:
 
-- Accounts with email and password, and guests who join a meeting with just a name
+- Accounts with email and password, and guests who join a meeting with just a name. Anyone can start a meeting to try MeetSphere, no account asked: they give a name and host it like anyone else. An account is asked for only to keep things: scheduled meetings, your own room, recordings kept online
 - Calls between people through LiveKit: tiles with names and voice bars, camera and mic state, joining and leaving. Tiles take the shape of the space, from 16:9 down to 4:3 on a computer, so a few people fill the screen's height
 - Screen sharing, shown whole at its own shape with everyone else in a column beside it, which takes the room the screen leaves. The screen can go full screen on its own, from its corner or with a double click; on Android a wide screen turns the phone on its side, and on an iPhone it opens in the phone's own player
 - Full screen for the whole call, from the top bar, More or the F key, with your own frame and the point still on it
@@ -115,7 +115,7 @@ Works now:
 - Pinning someone to the big frame, on your screen only (or double-clicking their tile), and a speaker view that gives it to whoever is talking
 - Chat in the call, with unread counts and links, sent over the call's data channel and gone when it ends
 - Pop out: in Chrome and Edge on a computer, the call floats in a small always-on-top window with your mic and camera switches (Document Picture-in-Picture), and Chrome can open it by itself when you switch tabs
-- Host controls: mute someone or everyone, remove someone (who then can't come straight back), lower every raised hand, and end the meeting for everyone (with a second click; the host then leaves, and everyone else gets a page saying the meeting ended, their camera off). Cancelling a scheduled meeting, or deleting the account that hosts it, ends a call running in it the same way. Being removed, refused, locked out or taken over by another window ends on such a page too, with the reason. On a computer they sit in the Host menu; on a phone, under More with recording and blur
+- Host controls: mute someone or everyone, remove someone (who then can't come straight back, unless the host lets them back in from the card it leaves or from People), lower every raised hand, and end the meeting for everyone (with a second click; the host then leaves, and everyone else gets a page saying the meeting ended, their camera off). Cancelling a scheduled meeting, or deleting the account that hosts it, ends a call running in it the same way. Being removed, refused, locked out or taken over by another window ends on such a page too, with the reason. On a computer they sit in the Host menu; on a phone, under More with recording and blur
 - Raised hands numbered in the order they went up, once more than one is up
 - A People list beside the tiles, in the chat's place: everyone's name with its voice bar, who is muted, whose hand is up and whose connection is weak, with mute and remove for the host. On a phone it is under More
 - Connection trouble said plainly: Reconnecting cut into the corner of your own tile while the call rejoins by itself, a note when your connection is weak, and Weak connection on someone else's tile
@@ -128,7 +128,7 @@ Works now:
 - The camera check, a choice of camera and microphone when there is more than one, mic and camera toggles (Ctrl D, Ctrl E), and leaving. Mid-call, More switches the camera, the mic and, where the browser allows, the speaker, without leaving the call
 - A phone held upright as someone's camera shows whole in a wide tile, rather than cut to a strip across their face
 - Background blur, worked out on your own device and remembered for next time. It can be switched in the lobby, or mid-call on a computer, and what others see and what you record are blurred too. The code that does it loads only when blur is first switched on: its runtime from jsDelivr, and the file that tells a person from a room from Google's storage
-- Recording the whole call (the host, or anyone alone in the room; a guest's recording stops when someone joins), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
+- Recording the whole call (the host, or anyone alone in the room, whose recording stops when someone joins; a host without an account saves it to their computer), with a notice to everyone: kept in your recordings on R2 within the free plan, or saved to your computer
 - A Recordings page to play and delete them
 - Your account: your name as calls show it, your password, signing out elsewhere or here, and deleting the account with everything in it
 - Phones: full-height tiles, forms that stay above the keyboard

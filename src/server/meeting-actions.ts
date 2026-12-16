@@ -19,9 +19,10 @@ import { cancelScheduled, changeScheduled, createMeeting, findMeeting, forgetVis
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
+/** Anyone can start one: someone trying MeetSphere hosts it from a temporary account, no account asked. */
 export async function startInstantMeeting(): Promise<{ code: string } | { error: 'signed-out' }> {
   const viewer = await getViewer();
-  if (!viewer || viewer.isGuest) return { error: 'signed-out' };
+  if (!viewer) return { error: 'signed-out' };
   const code = await createMeeting(await getDb(), { hostId: viewer.id, title: 'New meeting', kind: 'instant' });
   return { code };
 }
@@ -147,7 +148,7 @@ type HostResult = { ok: true } | { error: 'not-host' | 'calls-off' };
 /** The meeting, when the person asking hosts it. Every host control checks this on the server. */
 async function hostedMeeting(code: string): Promise<{ host: Viewer; meeting: MeetingRecord } | null> {
   const viewer = await getViewer();
-  const meeting = viewer && !viewer.isGuest ? await findMeeting(await getDb(), code) : null;
+  const meeting = viewer ? await findMeeting(await getDb(), code) : null;
   return viewer && meeting?.hostId === viewer.id ? { host: viewer, meeting } : null;
 }
 

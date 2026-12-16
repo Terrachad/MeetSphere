@@ -9,12 +9,14 @@ import { ToggleButton } from '@/components/ToggleButton';
 import { CAMERA_NOTE, useCall } from '@/features/call/CallProvider';
 import { blurSupported } from '@/features/call/useLocalMedia';
 import { authClient } from '@/lib/auth-client';
+import type { GuestStep } from '@/lib/guests';
 import { DevicePicker } from './DevicePicker';
 import styles from './Lobby.module.css';
 
 const GUEST_NAME_MAX = 60;
 
-export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
+export function Lobby({ code, guest }: { code: string; guest: GuestStep }) {
+  const asGuest = guest !== null;
   const router = useRouter();
   const { meeting, media, join, bindVoice, setGuestName, yourNameLines } = useCall();
   const [name, setName] = useState('');
@@ -27,15 +29,17 @@ export function Lobby({ code, asGuest }: { code: string; asGuest: boolean }) {
   const enter = async (event: FormEvent) => {
     event.preventDefault();
     if (!asGuest) return void join();
-    const guest = name.trim();
-    if (!guest) return setNameMissing(true);
-    // The tag shows the name at once; the temporary account is made while the frame moves,
-    // and the call waits for it. If it fails, the room says so.
-    setGuestName(guest);
+    const given = name.trim();
+    if (!given) return setNameMissing(true);
+    // The tag shows the name at once; the temporary account is made (or, for someone trying MeetSphere, given
+    // its name) while the frame moves, and the call waits for it. If it fails, the page says so.
+    setGuestName(given);
     const identity = (async () => {
-      const signedIn = await authClient.signIn.anonymous();
-      if (signedIn.error) throw new Error(signedIn.error.message);
-      const named = await authClient.updateUser({ name: guest });
+      if (guest === 'account') {
+        const signedIn = await authClient.signIn.anonymous();
+        if (signedIn.error) throw new Error(signedIn.error.message);
+      }
+      const named = await authClient.updateUser({ name: given });
       if (named.error) throw new Error(named.error.message);
       router.refresh();
     })();
