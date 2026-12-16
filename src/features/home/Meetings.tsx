@@ -169,7 +169,8 @@ export function Meetings({ upcoming, earlier, boards }: { upcoming: MeetingItem[
                 )}
                 {view === 'upcoming' && <AddToCalendar item={item} />}
                 {view === 'earlier' && boards && item.board && (
-                  // xDocs opens the board last shown in that call, for whoever it let in, and nobody else.
+                  // xDocs opens the board last shown in that call, for whoever it let in, and nobody else: a surface
+                  // pasted as a link only for 12 hours after it last opened for them, then the meeting's own board.
                   <a
                     href={`${boards}/meeting/${item.code}`}
                     target="_blank"
