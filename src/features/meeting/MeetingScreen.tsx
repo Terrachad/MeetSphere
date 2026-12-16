@@ -40,7 +40,8 @@ export function MeetingScreen({ code, title, guest, isHost, rules, board, startB
   useLayoutEffect(() => {
     current.current = { phase, join, leave, media, asGuest };
   });
-  useEffect(() => {
+  // Listening from before the lobby is painted, so no key pressed once it shows can come too early.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const { phase, join, leave, media, asGuest } = current.current;
       const typing = event.target instanceof HTMLInputElement;

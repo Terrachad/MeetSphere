@@ -259,6 +259,12 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       // The call library downloads while the camera prompt is up, so Join never waits for it.
       void loadLiveKit().catch(() => undefined);
       await media.start();
+      // Left while the camera prompt was up: nothing more opens, and the camera it gave goes back.
+      // (The ref changes while this waits, which the check above can't know.)
+      if ((phaseRef.current as Phase) !== 'opening') {
+        media.stop();
+        return;
+      }
       setPhase('lobby');
 
       const stage = stageEl.current;
@@ -283,15 +289,21 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
       let code: string;
       try {
         code = await request.code;
-        meetingCode.current = code;
       } catch {
         void leave();
         return;
       }
+      // Still opening this meeting: not left in the meantime, nor gone on to another.
+      const left = () => phaseRef.current === 'idle' || phaseRef.current === 'leaving';
+      if (left()) return;
+      meetingCode.current = code;
+      const stillHere = () => !left() && meetingCode.current === code;
       if (window.location.pathname !== meetingPath(code)) {
         // The meeting's page loads while the aperture opens, so its lobby arrives with the move.
         router.prefetch(meetingPath(code));
-        window.setTimeout(() => router.push(meetingPath(code)), Math.max(0, routeAt - Date.now()));
+        window.setTimeout(() => {
+          if (stillHere()) router.push(meetingPath(code));
+        }, Math.max(0, routeAt - Date.now()));
       }
     },
     [media, ms, pointHome, router, setPhase, leave],
