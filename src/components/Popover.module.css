@@ -1,0 +1,102 @@
+/* The one panel that opens from a button: menus, the More sheet on a phone, any list of actions. */
+.root {
+  position: relative;
+}
+
+.menu {
+  position: fixed;
+  z-index: var(--z-panel);
+  right: var(--menu-right);
+  top: var(--menu-top, auto);
+  bottom: var(--menu-bottom, auto);
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-height: var(--menu-room);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--panel-inset);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  animation: open var(--t-hover) var(--ease-settle) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: var(--row-pad-y) var(--row-pad-x);
+  border-radius: 4px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--fg);
+  text-decoration: none;
+  transition: background-color var(--t-hover) var(--ease-fade);
+}
+
+.menu :is(button, a):hover,
+.menu :is(button, a):focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.menu button span {
+  color: var(--dim);
+}
+
+.menu button[aria-checked='true'] span,
+.menu button[aria-pressed='true'] span {
+  color: var(--fg);
+}
+
+.menu hr {
+  width: 100%;
+  margin: var(--gap-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* On a phone the menu is a sheet from the bottom edge, over the controls, and the room dims behind it. */
+@media (max-width: 640px) {
+  .menu {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 84dvh;
+    /* Its words stand a little further in than the room's edge, as a sheet of its own: the rows carry their
+       own inset, so every word in it starts on one line. */
+    padding: var(--gap-4) calc(var(--gap-6) - var(--row-pad-x)) calc(var(--gap-4) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
+    animation: rise var(--t-panel) var(--ease-settle) both;
+  }
+
+  .menu :is(button, a) {
+    padding: var(--gap-3) var(--row-pad-x);
+    font-size: 16px;
+  }
+
+  /* With no row drawn around the words, the divider spans the words' column, not the rows'. */
+  .menu hr {
+    width: auto;
+    margin: var(--gap-2) var(--row-pad-x);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+  }
+}
