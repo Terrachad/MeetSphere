@@ -34,18 +34,23 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
   const { phase, open } = useCall();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
+  // Starting can fail (no connection, too many at once): Home says so when the call closes back to it.
+  const [startFailed, setStartFailed] = useState(false);
 
   // Anyone can try it: signed out, a temporary account is made first, and the lobby asks for a name. An account
   // is asked for only to keep things: schedule, your room, recordings.
   const startMeeting = () => {
     // The meeting is created while the camera prompt is up, so the server never holds up the opening.
+    setStartFailed(false);
     const code = (async () => {
-      if (!viewer) {
+      // Home may still show the visit before a temporary account was made: ask the session, not the page.
+      if (!viewer && !(await authClient.getSession()).data) {
         const signedIn = await authClient.signIn.anonymous();
         if (signedIn.error) throw new Error(signedIn.error.message);
       }
       return newMeetingCode();
     })();
+    code.catch(() => setStartFailed(true));
     void open({ title: ['New', 'meeting'], code });
   };
 
@@ -73,7 +78,9 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
         <p className={styles.sub} aria-live="polite">
           {phase === 'opening'
             ? 'Allow your camera and microphone to continue.'
-            : member
+            : startFailed
+              ? 'MeetSphere couldn’t start a meeting just now. Trying again usually works.'
+              : member
               ? 'Your camera opens first. Nobody sees you until you join.'
               : 'Your camera opens first. Nobody sees you until you join, and no account is needed.'}
         </p>

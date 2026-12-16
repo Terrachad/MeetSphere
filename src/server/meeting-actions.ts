@@ -19,11 +19,15 @@ import { cancelScheduled, changeScheduled, createMeeting, findMeeting, forgetVis
 import { withinLimit } from './rate-limit';
 import { getViewer, type Viewer } from './session';
 
+const STARTS_PER_HOUR = 30;
+
 /** Anyone can start one: someone trying MeetSphere hosts it from a temporary account, no account asked. */
-export async function startInstantMeeting(): Promise<{ code: string } | { error: 'signed-out' }> {
+export async function startInstantMeeting(): Promise<{ code: string } | { error: 'signed-out' | 'too-many' }> {
   const viewer = await getViewer();
   if (!viewer) return { error: 'signed-out' };
-  const code = await createMeeting(await getDb(), { hostId: viewer.id, title: 'New meeting', kind: 'instant' });
+  const db = await getDb();
+  if (!(await withinLimit(db, `start:${viewer.id}`, STARTS_PER_HOUR, 60 * 60_000))) return { error: 'too-many' };
+  const code = await createMeeting(db, { hostId: viewer.id, title: 'New meeting', kind: 'instant' });
   return { code };
 }
 

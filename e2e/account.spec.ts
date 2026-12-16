@@ -15,12 +15,47 @@ test('signed out, Start opens a meeting to try: a name, and you are in, no accou
   await expect(stage(page)).toHaveAttribute('data-phase', 'room');
   await expect(stage(page)).toContainText('Олена');
 
-  // Keeping things takes an account: Home still offers Sign in, and Your room asks for it.
+  const first = meetingCodeFrom(page);
+
+  // Keeping things takes an account: Home still offers Sign in.
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+  // Starting again from the same Home uses the same temporary account, and its name: nothing is asked.
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/m\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+  await expect(page.getByLabel(/your name/i)).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'room');
+  const second = meetingCodeFrom(page);
+  expect(second).not.toBe(first);
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/room');
   await expect(page).toHaveURL(/\/sign-in/);
+
+  // Making an account keeps what was tried: both meetings are theirs, among their earlier ones.
+  await signUp(page, PEOPLE.cyrillic);
+  await page.getByRole('button', { name: 'Earlier' }).click();
+  const earlier = page.getByRole('list', { name: 'Earlier' });
+  await expect(earlier.getByRole('link')).toHaveCount(2);
+  for (const code of [first, second]) await expect(earlier.locator(`a[href="/m/${code}"]`)).toHaveCount(1);
+});
+
+test('signed out, a Start that can’t make a temporary account says so on Home, and the next one works', async ({ page }) => {
+  await page.route('**/api/auth/sign-in/anonymous', (route) => route.fulfill({ status: 429, body: '{}' }));
+  await page.goto('/');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByText('MeetSphere couldn’t start a meeting just now. Trying again usually works.')).toBeVisible({ timeout: 15_000 });
+  await expect(stage(page)).toHaveAttribute('data-phase', 'idle');
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.unroute('**/api/auth/sign-in/anonymous');
+  await page.getByRole('button', { name: /start a meeting/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/new\s*meeting/i, { timeout: 15_000 });
+  await expect(page.getByText('couldn’t start a meeting')).toHaveCount(0);
 });
 
 test('creating an account sets your name live, the way a meeting will show it', async ({ page }) => {
