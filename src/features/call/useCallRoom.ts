@@ -265,9 +265,12 @@ export function useCallRoom(
   // Joining once let in runs the same connection again; a ref lets it reach itself.
   const reconnect = useRef<(code: string, stream: MediaStream | null) => Promise<CallStatus>>(async () => 'failed');
 
+  /** Couldn't get into the call at all, for whatever reason: said as such, never as an empty room. */
+  const fail = useCallback(() => setStatus('failed'), []);
+
   const connect = useCallback(
     async (code: string, stream: MediaStream | null): Promise<CallStatus> => {
-      const pass = await getCallPass(code);
+      const pass = await getCallPass(code).catch(() => ({ error: 'unreachable' as const }));
       if ('error' in pass) {
         if (pass.error === 'waiting') {
           waitingFor.current = code;
@@ -497,6 +500,7 @@ export function useCallRoom(
       yourLink,
       people,
       connect,
+      fail,
       disconnect,
       levelOf,
       yourScreen,
@@ -523,6 +527,7 @@ export function useCallRoom(
       yourLink,
       people,
       connect,
+      fail,
       disconnect,
       levelOf,
       yourScreen,

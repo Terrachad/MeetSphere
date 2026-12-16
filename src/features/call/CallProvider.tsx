@@ -305,10 +305,14 @@ export function CallProvider({ viewer, children }: { viewer: Viewer | null; chil
 
       // Connecting starts with the click and runs alongside the frame's travel.
       const code = meetingCode.current;
+      // A guest's account or the call itself failing ends the joining honestly, never in an empty room.
       const connection = (async () => {
         await identity;
         return code ? call.connect(code, media.stream) : 'solo';
-      })().catch(() => 'failed' as const);
+      })().catch(() => {
+        call.fail();
+        return 'failed' as const;
+      });
 
       const seat = (await waitForSeat()).getBoundingClientRect();
       const target: Box = { x: seat.left, y: seat.top, width: seat.width, height: seat.height };

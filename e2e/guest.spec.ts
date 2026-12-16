@@ -48,3 +48,23 @@ test('a guest can’t host: Start and Your room ask them to sign in', async ({ b
   await host.close();
   await guest.close();
 });
+
+test('a guest who can’t get in is told so, with a way to try again, never shown an empty room', async ({ browser }) => {
+  const { host, code } = await hostAMeeting(browser);
+  const guest = await browser.newPage();
+  // The guest's temporary account can't be made: as when too many people join from one address at once.
+  await guest.route('**/api/auth/sign-in/anonymous', (route) => route.fulfill({ status: 429, body: '{}' }));
+  await guest.goto(`/m/${code}`);
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await guest.getByLabel(/your name/i).fill(PEOPLE.cyrillic);
+  await guest.keyboard.press('Enter');
+
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/couldn.t\s*connect/i, { timeout: 15_000 });
+  await expect(guest.getByText('You’re the only one here.')).toHaveCount(0);
+  await guest.unroute('**/api/auth/sign-in/anonymous');
+  await guest.getByRole('button', { name: 'Try again' }).click();
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+
+  await host.close();
+  await guest.close();
+});

@@ -30,7 +30,8 @@ async function createAuth() {
       customRules: {
         '/sign-up/email': { window: 60, max: 5 },
         '/sign-in/email': { window: 60, max: 10 },
-        '/sign-in/anonymous': { window: 60, max: 5 },
+        // Guests join with just a name, often several from one office behind one address at the start of a call.
+        '/sign-in/anonymous': { window: 60, max: 30 },
       },
     },
     // Deleting an account takes its meetings, visits and recordings with it (the database cascades). First, any
