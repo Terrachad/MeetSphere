@@ -3,16 +3,19 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { CalendarIcon, CheckIcon, CopyIcon, PencilIcon, RemoveIcon } from '@/components/icons';
+import { BoardIcon, CalendarIcon, CheckIcon, CopyIcon, PencilIcon, RemoveIcon } from '@/components/icons';
 import { Popover } from '@/components/Popover';
 import { useMounted } from '@/components/useMounted';
 import { googleCalendarLink } from '@/lib/calendar';
 import { dayLabel } from '@/lib/schedule-rules';
-import { forgetMeeting, rememberMeeting } from '@/server/meeting-actions';
+import { forgetMeeting, rememberMeeting, type ForgottenVisit } from '@/server/meeting-actions';
 import styles from './Meetings.module.css';
 
-/** `at` is when it starts, or when you last joined it. `host` is set when someone else hosts. */
-export type MeetingItem = { code: string; title: string; at: string; host?: string | null };
+/**
+ * `at` is when it starts, or when you last joined it. `host` is set when someone else hosts; `board`, when a board
+ * from xDocs opened for you in its call.
+ */
+export type MeetingItem = { code: string; title: string; at: string; host?: string | null; board?: boolean };
 
 type View = 'upcoming' | 'earlier';
 
@@ -62,13 +65,13 @@ function AddToCalendar({ item }: { item: MeetingItem }) {
   );
 }
 
-/** Your meetings on Home: what's coming up, or the ones you were in. */
-export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earlier: MeetingItem[] }) {
+/** Your meetings on Home: what's coming up, or the ones you were in. `boards` is xDocs' address, when calls have boards. */
+export function Meetings({ upcoming, earlier, boards }: { upcoming: MeetingItem[]; earlier: MeetingItem[]; boards: string | null }) {
   const mounted = useMounted();
   const [view, setView] = useState<View>(upcoming.length === 0 && earlier.length > 0 ? 'earlier' : 'upcoming');
   const router = useRouter();
   // A meeting taken off Earlier leaves a line in its place, with Undo, for a few seconds.
-  const [removed, setRemoved] = useState<{ item: MeetingItem; visit: { first: string; last: string } } | null>(null);
+  const [removed, setRemoved] = useState<{ item: MeetingItem; visit: ForgottenVisit } | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   useEffect(() => {
     if (!removed) return;
@@ -165,6 +168,18 @@ export function Meetings({ upcoming, earlier }: { upcoming: MeetingItem[]; earli
                   </Link>
                 )}
                 {view === 'upcoming' && <AddToCalendar item={item} />}
+                {view === 'earlier' && boards && item.board && (
+                  // xDocs opens the board last shown in that call, for whoever it let in, and nobody else.
+                  <a
+                    href={`${boards}/meeting/${item.code}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.copy}
+                    aria-label={`Open the board from ${item.title}`}
+                  >
+                    <BoardIcon size={18} />
+                  </a>
+                )}
                 <CopyLink code={item.code} title={item.title} />
                 {view === 'earlier' && (
                   <button type="button" className={styles.copy} aria-label={`Remove ${item.title} from your list`} onClick={() => void remove(item)}>

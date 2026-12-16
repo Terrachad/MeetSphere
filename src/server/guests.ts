@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, gt, lt, notExists, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from './db';
 import { meeting, meetingEntry, meetingVisit, session, user } from './db/schema';
@@ -45,9 +45,22 @@ export async function handOverGuest(db: Database, from: string, to: string): Pro
   if (from === to) return;
   const hosted = await db.update(meeting).set({ hostId: to }).where(eq(meeting.hostId, from)).returning({ id: meeting.id, at: meeting.createdAt });
   if (hosted.length > 0) {
+    // Listed as they were in it, a board opened there included; one they never joined, from when it was made.
+    const visits = await db
+      .select()
+      .from(meetingVisit)
+      .where(and(eq(meetingVisit.userId, from), inArray(meetingVisit.meetingId, hosted.map((one) => one.id))));
+    const visitTo = new Map(visits.map((visit) => [visit.meetingId, visit]));
     await db
       .insert(meetingVisit)
-      .values(hosted.map((one) => ({ meetingId: one.id, userId: to, firstJoinedAt: one.at, lastJoinedAt: one.at })))
+      .values(
+        hosted.map((one) => {
+          const visit = visitTo.get(one.id);
+          return visit
+            ? { ...visit, userId: to }
+            : { meetingId: one.id, userId: to, firstJoinedAt: one.at, lastJoinedAt: one.at };
+        }),
+      )
       .onConflictDoNothing();
   }
   // An answer about the account they sign in to wins over one about the temporary account.

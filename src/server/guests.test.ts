@@ -104,6 +104,20 @@ describe('handOverGuest', () => {
     expect(await db.select().from(meetingVisit)).toEqual([expect.objectContaining({ meetingId: moved!.id, userId: made })]);
   });
 
+  it('keeps when they were in a meeting they started, and the board that opened in it', async () => {
+    const db = await freshDatabase();
+    const trying = await addPerson(db, { guest: true, made: daysAgo(1) });
+    const made = await addPerson(db, { guest: false, made: daysAgo(0) });
+    await createMeeting(db, { hostId: trying, title: 'New meeting', kind: 'instant' });
+    const [started] = await db.select().from(meeting);
+    const joined = { firstJoinedAt: daysAgo(1), lastJoinedAt: daysAgo(0.5), boardOpenedAt: daysAgo(0.75) };
+    await db.insert(meetingVisit).values({ meetingId: started!.id, userId: trying, ...joined });
+
+    await handOverGuest(db, trying, made);
+    const visits = await db.select().from(meetingVisit).where(eq(meetingVisit.userId, made));
+    expect(visits).toEqual([{ meetingId: started!.id, userId: made, ...joined }]);
+  });
+
   it('keeps what hosts said about letting a guest in, unless the account they sign in to has its own answer', async () => {
     const db = await freshDatabase();
     const host = await addPerson(db, { guest: false, made: daysAgo(10) });

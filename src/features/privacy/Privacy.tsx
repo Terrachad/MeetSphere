@@ -48,8 +48,8 @@ export function Privacy({ name }: { name: string | null }) {
               call, and a copy of the page shown when you’re offline. Nothing that follows you to other sites.
             </Kept>
             <Kept title="Your meetings">
-              Their titles and times, the meetings you were in and when, and for a meeting you host, who asked to
-              join, whether you let them in, and anyone you removed. Take a meeting off your list at any time;
+              Their titles and times; the meetings you were in, when, and whether a board opened for you there; and
+              for a meeting you host, who asked to join, whether you let them in, and anyone you removed. Take a meeting off your list at any time;
               cancelling one deletes it.
             </Kept>
             <Kept title="Recordings">

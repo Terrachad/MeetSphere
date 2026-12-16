@@ -126,7 +126,15 @@ export async function noteJoin(db: Database, meetingId: string, userId: string, 
     .onConflictDoUpdate({ target: [meetingVisit.meetingId, meetingVisit.userId], set: { lastJoinedAt: now } });
 }
 
-export type Visit = { firstJoinedAt: Date; lastJoinedAt: Date };
+/** A board from xDocs opened for this person in the meeting's call: Home links them back to it. */
+export async function noteBoardOpen(db: Database, meetingId: string, userId: string, now: Date): Promise<void> {
+  await db
+    .update(meetingVisit)
+    .set({ boardOpenedAt: now })
+    .where(and(eq(meetingVisit.meetingId, meetingId), eq(meetingVisit.userId, userId)));
+}
+
+export type Visit = { firstJoinedAt: Date; lastJoinedAt: Date; boardOpenedAt: Date | null };
 
 /** Takes a meeting off your list of earlier ones, handing back what Undo needs to put it back as it was. */
 export async function forgetVisit(db: Database, code: string, userId: string): Promise<Visit | null> {
@@ -135,7 +143,7 @@ export async function forgetVisit(db: Database, code: string, userId: string): P
   const [gone] = await db
     .delete(meetingVisit)
     .where(and(eq(meetingVisit.meetingId, found.id), eq(meetingVisit.userId, userId)))
-    .returning({ firstJoinedAt: meetingVisit.firstJoinedAt, lastJoinedAt: meetingVisit.lastJoinedAt });
+    .returning({ firstJoinedAt: meetingVisit.firstJoinedAt, lastJoinedAt: meetingVisit.lastJoinedAt, boardOpenedAt: meetingVisit.boardOpenedAt });
   return gone ?? null;
 }
 
@@ -150,8 +158,8 @@ export async function restoreVisit(db: Database, code: string, userId: string, v
   return true;
 }
 
-/** `hostName` is set only when someone else hosted. */
-export type PreviousMeeting = { code: string; title: string; joinedAt: Date; hostName: string | null };
+/** `hostName` is set only when someone else hosted; `board`, when a board opened for you in its call. */
+export type PreviousMeeting = { code: string; title: string; joinedAt: Date; hostName: string | null; board: boolean };
 
 /**
  * Meetings you joined, most recent first. Your own room is left out, being one click away, and so
@@ -165,6 +173,7 @@ export async function previousMeetings(db: Database, userId: string, now: Date, 
       joinedAt: meetingVisit.lastJoinedAt,
       hostId: meeting.hostId,
       hostName: user.name,
+      boardOpenedAt: meetingVisit.boardOpenedAt,
     })
     .from(meetingVisit)
     .innerJoin(meeting, eq(meeting.id, meetingVisit.meetingId))
@@ -181,7 +190,11 @@ export async function previousMeetings(db: Database, userId: string, now: Date, 
     )
     .orderBy(desc(meetingVisit.lastJoinedAt))
     .limit(limit);
-  return rows.map(({ hostId, hostName, ...row }) => ({ ...row, hostName: hostId === userId ? null : hostName }));
+  return rows.map(({ hostId, hostName, boardOpenedAt, ...row }) => ({
+    ...row,
+    hostName: hostId === userId ? null : hostName,
+    board: boardOpenedAt !== null,
+  }));
 }
 
 /** Every person has one room with a link that never changes. */

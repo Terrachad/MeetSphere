@@ -687,6 +687,13 @@ test('on a phone, one other person fills the screen and your floating tile can b
 
 test('the board opens in a frame for everyone, speaks only to xDocs, and nothing of the room lies on it', async ({ browser }) => {
   const { host, guest } = await hostAndGuest(browser);
+  // Home links back to a meeting's board only once a board has opened for you in it.
+  const home = await host.context().newPage();
+  await home.goto('/');
+  const backToBoard = home.getByRole('link', { name: 'Open the board from New meeting' });
+  await expect(home.getByRole('list', { name: 'Earlier' })).toContainText('New meeting');
+  await expect(backToBoard).toHaveCount(0);
+
   const board = host.getByRole('button', { name: /^Board$/ });
   // The calls server is started with the stand-in's address; without it there is no board to test.
   await expect(board, 'no Board button: the calls server runs without XDOCS_URL and CALL_BOARD_SECRET').toHaveCount(1);
@@ -699,6 +706,15 @@ test('the board opens in a frame for everyone, speaks only to xDocs, and nothing
   await expect(frameOf(guest)).toBeVisible();
   await expect(guest.locator('figure figcaption')).toContainText(`Board · opened by ${PEOPLE.latin}`);
   await expect(host.locator('figure figcaption')).toContainText('Board · opened by you');
+  // Now it does, by the meeting's code alone: xDocs decides who may see that board.
+  await expect
+    .poll(async () => {
+      await home.reload();
+      return (await backToBoard.count()) ? backToBoard.getAttribute('href') : null;
+    })
+    .toBe(`http://localhost:3108/meeting/${meetingCodeFrom(host)}`);
+  await expect(backToBoard).toHaveAttribute('target', '_blank');
+  await home.close();
 
   // The opener's frame got a pass from the page that holds it, and everyone's frame gets voices.
   const received = (page: Page) =>

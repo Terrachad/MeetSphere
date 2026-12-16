@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import type { Rect } from '@/features/call/tile-layout';
-import { getBoardPass } from '@/server/meeting-actions';
+import { getBoardPass, noteBoardOpened } from '@/server/meeting-actions';
 import { useFullScreenOf } from './useFullScreen';
 import styles from './BoardFrame.module.css';
 
@@ -63,7 +63,11 @@ export function BoardFrame({ rect, origin, code, label, opening, link, onOpen, l
           passed.current = true;
           tellSpeaker(target);
         });
-      } else if (type === 'xdocs:board-open') latest.current.onOpen();
+      } else if (type === 'xdocs:board-open') {
+        latest.current.onOpen();
+        // Open on your pass, so xDocs lets you back in: Home links to it among your earlier meetings.
+        if (passed.current) void noteBoardOpened(code).catch(() => undefined);
+      }
     };
     window.addEventListener('message', onMessage);
     const voices = window.setInterval(() => {

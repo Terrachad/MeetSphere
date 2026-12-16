@@ -9,10 +9,13 @@ import {
   changeScheduled,
   createMeeting,
   findMeeting,
+  forgetVisit,
   hostedCodes,
+  noteBoardOpen,
   noteJoin,
   personalRoomCode,
   previousMeetings,
+  restoreVisit,
   scheduledMeetingOf,
   upcomingMeetings,
 } from './meetings';
@@ -107,8 +110,8 @@ describe('earlier meetings', () => {
     await join(theirs, you.id, hoursAgo(2));
 
     expect(await previousMeetings(db, you.id, now)).toEqual([
-      { code: theirs, title: 'Review', joinedAt: hoursAgo(2), hostName: 'Олена Шевченко' },
-      { code: yours, title: 'Standup', joinedAt: hoursAgo(5), hostName: null },
+      { code: theirs, title: 'Review', joinedAt: hoursAgo(2), hostName: 'Олена Шевченко', board: false },
+      { code: yours, title: 'Standup', joinedAt: hoursAgo(5), hostName: null, board: false },
     ]);
   });
 
@@ -138,6 +141,36 @@ describe('earlier meetings', () => {
     expect(titles).not.toContain('Soon');
     expect(titles.filter((t) => t !== 'Done')).toHaveLength(1);
     expect((await previousMeetings(db, you.id, now)).find((m) => m.title !== 'Done')?.hostName).toBe('Mei');
+  });
+
+  it('marks a board only for whoever it opened for, through joining again and through Undo', async () => {
+    const you = await addPerson(db, 'Ana Ruiz');
+    const other = await addPerson(db, 'Олена Шевченко');
+    const code = await createMeeting(db, { hostId: you.id, title: 'Review', kind: 'instant' });
+    const id = (await findMeeting(db, code))!.id;
+    await join(code, you.id, hoursAgo(3));
+    await join(code, other.id, hoursAgo(3));
+    const boardOf = async (userId: string) => (await previousMeetings(db, userId, now))[0]?.board;
+
+    await noteBoardOpen(db, id, you.id, hoursAgo(2));
+    expect(await boardOf(you.id)).toBe(true);
+    expect(await boardOf(other.id)).toBe(false);
+
+    await join(code, you.id, hoursAgo(1));
+    expect(await boardOf(you.id)).toBe(true);
+
+    const visit = await forgetVisit(db, code, you.id);
+    expect(visit).toEqual({ firstJoinedAt: hoursAgo(3), lastJoinedAt: hoursAgo(1), boardOpenedAt: hoursAgo(2) });
+    expect(await previousMeetings(db, you.id, now)).toEqual([]);
+    await restoreVisit(db, code, you.id, visit!);
+    expect(await boardOf(you.id)).toBe(true);
+  });
+
+  it('marks no board for someone who never joined the meeting', async () => {
+    const you = await addPerson(db, 'Ana Ruiz');
+    const code = await createMeeting(db, { hostId: you.id, title: 'Review', kind: 'instant' });
+    await noteBoardOpen(db, (await findMeeting(db, code))!.id, you.id, hoursAgo(1));
+    expect(await previousMeetings(db, you.id, now)).toEqual([]);
   });
 
   it('shows nobody else’s visits', async () => {

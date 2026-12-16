@@ -23,7 +23,8 @@ async function newMeetingCode(): Promise<string> {
 
 type HomeProps = {
   viewer: Viewer | null;
-  meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[] } | null;
+  /** `boards` is xDocs' address, when calls have boards. */
+  meetings: { upcoming: MeetingItem[]; earlier: MeetingItem[]; boards: string | null } | null;
   /** Black and white when on, colour when off. */
   focus: boolean;
 };
@@ -115,7 +116,7 @@ export function Home({ viewer, meetings, focus }: HomeProps) {
         )}
       </form>
 
-      {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} />}
+      {meetings && <Meetings upcoming={meetings.upcoming} earlier={meetings.earlier} boards={meetings.boards} />}
 
       <FocusSwitch initial={focus} className={styles.focus} />
       <Clock className={styles.clock} />
