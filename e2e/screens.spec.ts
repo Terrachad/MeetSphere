@@ -7,6 +7,13 @@ import { sweep } from './screen-checks';
 test('every page holds at every width, signed out and signed in', async ({ page }) => {
   test.setTimeout(240_000);
   const found: string[] = [];
+  // Nothing thrown or logged as an error along the way: a broken page can look fine for a while.
+  page.on('pageerror', (error) => found.push(`page error: ${String(error).slice(0, 200)}`));
+  page.on('console', (message) => {
+    const text = message.text();
+    // The not-found pages answer 404 on purpose.
+    if (message.type() === 'error' && !/status of 404/.test(text)) found.push(`console error: ${text.slice(0, 200)}`);
+  });
   for (const [path, screen] of [
     ['/', 'home, signed out'],
     ['/sign-in', 'sign in'],
