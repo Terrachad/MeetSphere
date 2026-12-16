@@ -18,6 +18,7 @@ import {
   RecordIcon,
   ScreenIcon,
 } from '@/components/icons';
+import { Popover } from '@/components/Popover';
 import { ToggleButton } from '@/components/ToggleButton';
 import { useMounted } from '@/components/useMounted';
 import { useCall } from '@/features/call/CallProvider';
@@ -29,6 +30,7 @@ import { blurSupported } from '@/features/call/useLocalMedia';
 import type { CallStatus, YourLink } from '@/features/call/useCallRoom';
 import { smoothLevel } from '@/features/call/useVoiceLevel';
 import { formatElapsed } from '@/lib/time';
+import { letBack, removeParticipant } from '@/server/meeting-actions';
 import styles from './Room.module.css';
 import { RemoteTile, RemoteVoice } from './RemoteTile';
 import { DevicePicker } from './DevicePicker';
@@ -40,8 +42,8 @@ import { BoardFrame } from './BoardFrame';
 import { BoardPicker } from './BoardPicker';
 import { ChatPanel } from './ChatPanel';
 import { PeoplePanel } from './PeoplePanel';
-import { HostControls, HostMenu, Popover } from './HostMenu';
-import { Knocks } from './Knocks';
+import { HostControls, HostMenu } from './HostMenu';
+import { Knocks, type TurnedAway } from './Knocks';
 import { PipView } from './PipView';
 import { pictureInPictureSupported, usePictureInPicture } from './usePictureInPicture';
 import { ReactionTray } from './ReactionTray';
@@ -51,11 +53,12 @@ import { useRecording, type RecordingSources } from './useRecording';
 import { splitName } from '@/lib/names';
 
 const COPIED_FOR_MS = 1400;
+/** How long a removal or a refusal can be taken back from the card it leaves. */
+const UNDO_FOR_MS = 10_000;
 
 const STATUS_LINE: Partial<Record<CallStatus, string>> = {
   connecting: 'Connecting…',
   waiting: 'Waiting for the host to let you in.',
-  failed: 'Couldn’t connect to the call. Only you can see this.',
 };
 
 const YOU_ENDED = 'You ended the meeting for everyone.';
@@ -71,7 +74,7 @@ const LINK_LINE: Record<YourLink, string | undefined> = {
 const screenSharingSupported = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
 
 /** The call is over for you, though you are still on the page. */
-const OVER: CallStatus[] = ['refused', 'locked', 'replaced', 'removed', 'ended'];
+const OVER: CallStatus[] = ['refused', 'locked', 'replaced', 'removed', 'ended', 'failed'];
 
 /** Who may come in: ask to join makes everyone but the host wait; locked keeps everyone new out. */
 export type MeetingRules = { askToJoin: boolean; locked: boolean };
@@ -453,6 +456,25 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
     recorder.notice ??
     (call.mutedByHost ? 'The host muted your mic.' : others.length === 0 ? 'You’re the only one here.' : '');
 
+  // Removed or refused just now: offered back for a few seconds, and always from the people list.
+  const [away, setAway] = useState<TurnedAway[]>([]);
+  useEffect(() => {
+    if (away.length === 0) return;
+    const timer = window.setTimeout(() => setAway((all) => all.slice(1)), UNDO_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [away]);
+  const turnAway = (person: { id: string; name: string }, how: TurnedAway['how']) =>
+    setAway((all) => [...all.filter((one) => one.id !== person.id), { ...person, how }]);
+  const remove = (person: { id: string; name: string }) => {
+    void removeParticipant(code, person.id).catch(() => undefined);
+    turnAway(person, 'removed');
+  };
+  // Gone from the card and the list only once the server has it, so trying again at once gets in.
+  const letBackIn = async (person: { id: string }) => {
+    await letBack(code, person.id).catch(() => undefined);
+    setAway((all) => all.filter((one) => one.id !== person.id));
+  };
+
   // A running recording is saved before the call closes, never lost.
   const leaveRoom = async () => {
     await recorder.stop();
@@ -598,6 +620,7 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
               voiceRef={voiceOf(person.id)}
               onVideo={(element) => (element ? videos.current.set(person.id, element) : videos.current.delete(person.id))}
               hostOf={isHost && call.status === 'connected' ? code : undefined}
+              onRemove={() => remove(person)}
               handPlace={handPlace(person.id)}
               speaking={call.speakers.includes(person.id)}
               pinned={pinned === person.id}
@@ -708,7 +731,16 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
           />,
           pip.floating.document.body,
         )}
-      {isHost && <Knocks code={code} active={connected} refreshKey={`${call.knocks} ${rules.askToJoin}`} />}
+      {isHost && (
+        <Knocks
+          code={code}
+          active={connected}
+          refreshKey={`${call.knocks} ${rules.askToJoin}`}
+          away={away}
+          onRefuse={(person) => turnAway(person, 'refused')}
+          onLetBack={letBackIn}
+        />
+      )}
       {showChat && (
         <ChatPanel
           messages={call.messages}
@@ -727,6 +759,8 @@ export function Room({ code, isHost, rules: initialRules, board, startBoard = nu
           hostOf={isHost ? code : undefined}
           pinned={pinned}
           onPin={pins ? setPinned : undefined}
+          onRemove={isHost ? remove : undefined}
+          onLetBack={letBackIn}
           onClose={() => togglePeople(false)}
         />
       )}

@@ -7,7 +7,7 @@ import { NameTag } from '@/components/NameTag';
 import type { RemotePerson } from '@/features/call/useCallRoom';
 import type { Rect } from '@/features/call/tile-layout';
 import { tileVars } from '@/features/call/tile-scale';
-import { muteParticipant, removeParticipant } from '@/server/meeting-actions';
+import { muteParticipant } from '@/server/meeting-actions';
 import styles from './RemoteTile.module.css';
 
 function useAttached<E extends HTMLMediaElement>(track: RemoteTrack | null) {
@@ -53,6 +53,8 @@ type RemoteTileProps = {
   pinned: boolean;
   /** Missing when the layout pins nobody, as Tiles doesn't. */
   onPin?: (pin: boolean) => void;
+  /** For the host: takes this person out of the call, with a way to let them back in. */
+  onRemove?: () => void;
   /** The top corner its states and controls sit in: the left when your floating tile covers the right. */
   corner?: 'left' | 'right';
 };
@@ -72,6 +74,7 @@ export function RemoteTile({
   speaking = false,
   pinned,
   onPin,
+  onRemove,
   corner = 'right',
 }: RemoteTileProps) {
   const video = useAttached<HTMLVideoElement>(person.video);
@@ -146,7 +149,7 @@ export function RemoteTile({
               <button
                 type="button"
                 className={styles.host}
-                onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}
+                onClick={onRemove}
               >
                 Remove
               </button>

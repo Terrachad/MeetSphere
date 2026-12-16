@@ -12,7 +12,7 @@ import {
   sendHostNotice,
   type CallPass,
 } from './calls';
-import { admissionOf, admit, answer, setRules, startAfresh, turnAway, waitingFor, type Admission, type Knock } from './admission';
+import { admissionOf, admit, answer, letBackIn, setRules, startAfresh, turnAway, turnedAwayFrom, waitingFor, type Admission, type Knock } from './admission';
 import { boardEnabled, boardPass } from './board';
 import { getDb } from './db';
 import { cancelScheduled, changeScheduled, createMeeting, findMeeting, forgetVisit, noteJoin, restoreVisit, type MeetingRecord } from './meetings';
@@ -163,6 +163,20 @@ async function asHost(code: string, act: (host: Viewer, meeting: MeetingRecord) 
 export async function waitingToJoin(code: string): Promise<Knock[]> {
   const hosted = await hostedMeeting(code);
   return hosted ? waitingFor(await getDb(), hosted.meeting.id) : [];
+}
+
+/** For the host: everyone removed or refused in this call. */
+export async function turnedAway(code: string): Promise<Knock[]> {
+  const hosted = await hostedMeeting(code);
+  return hosted ? turnedAwayFrom(await getDb(), hosted.meeting.id) : [];
+}
+
+/** For the host: undoes a removal or a refusal; the person can join again. */
+export async function letBack(code: string, userId: string): Promise<HostResult> {
+  const hosted = await hostedMeeting(code);
+  if (!hosted) return { error: 'not-host' };
+  await letBackIn(await getDb(), hosted.meeting.id, userId);
+  return { ok: true };
 }
 
 export async function letIn(code: string, userId: string, yes: boolean): Promise<HostResult> {

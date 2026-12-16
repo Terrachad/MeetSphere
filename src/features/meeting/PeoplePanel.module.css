@@ -53,3 +53,22 @@
   color: var(--fg);
   border-color: var(--fg);
 }
+
+/* Who was turned away this call: a second head, as the panel's own, over their names, each with its way back. */
+.away {
+  flex: none;
+  margin-top: var(--gap-6);
+}
+
+.away h3 {
+  margin: 0;
+  padding-bottom: var(--gap-4);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--chrome-text);
+  font-weight: 400;
+  color: var(--dim);
+}
+
+.away .person {
+  grid-template-rows: auto;
+}

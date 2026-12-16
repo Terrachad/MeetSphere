@@ -1,10 +1,11 @@
 'use client';
 
-import type { Ref } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { NameTag } from '@/components/NameTag';
 import type { RemotePerson } from '@/features/call/useCallRoom';
-import { muteParticipant, removeParticipant } from '@/server/meeting-actions';
+import type { Knock } from '@/server/admission';
+import { muteParticipant, turnedAway } from '@/server/meeting-actions';
 import shell from './ChatPanel.module.css';
 import styles from './PeoplePanel.module.css';
 
@@ -19,11 +20,28 @@ type PeoplePanelProps = {
   pinned: string | null;
   /** Missing when the layout pins nobody. */
   onPin?: (id: string | null) => void;
+  /** For the host: takes someone out of the call, with a way to let them back in. */
+  onRemove?: (person: { id: string; name: string }) => void;
+  /** For the host: lets someone removed or refused in this call come back. */
+  onLetBack?: (person: Knock) => Promise<void>;
   onClose: () => void;
 };
 
 /** Everyone in the call, in the chat's place: who is muted, whose hand is up, whose connection is weak. */
-export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, onPin, onClose }: PeoplePanelProps) {
+export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, onPin, onRemove, onLetBack, onClose }: PeoplePanelProps) {
+  // Everyone turned away in this call, read again whenever the list of people changes.
+  const [away, setAway] = useState<Knock[]>([]);
+  const inCall = people.map((person) => person.id).join();
+  useEffect(() => {
+    if (!hostOf) return;
+    let current = true;
+    void turnedAway(hostOf)
+      .then((list) => current && setAway(list))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [hostOf, inCall]);
   const about = (micOn: boolean, handRaised: boolean, place: number | undefined, weak: boolean) =>
     [
       handRaised && `Hand raised${place ? ` · ${place}` : ''}`,
@@ -69,8 +87,8 @@ export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, o
                   Mute
                 </button>
               )}
-              {hostOf && (
-                <button type="button" onClick={() => void removeParticipant(hostOf, person.id).catch(() => undefined)}>
+              {hostOf && onRemove && (
+                <button type="button" onClick={() => onRemove({ id: person.id, name: person.name })}>
                   Remove
                 </button>
               )}
@@ -78,6 +96,29 @@ export function PeoplePanel({ you, people, handPlace, voiceOf, hostOf, pinned, o
           </li>
         ))}
       </ol>
+      {hostOf && away.length > 0 && (
+        <section className={styles.away} aria-label="Turned away">
+          <h3>Turned away this call</h3>
+          <ol className={styles.list}>
+            {away.map((person) => (
+              <li key={person.id} className={styles.person}>
+                <NameTag name={person.name} size="small" muted />
+                <span className={styles.actions}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onLetBack?.(person);
+                      setAway((all) => all.filter((one) => one.id !== person.id));
+                    }}
+                  >
+                    Let back in
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </aside>,
     document.body,
   );

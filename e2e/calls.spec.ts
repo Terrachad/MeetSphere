@@ -810,3 +810,39 @@ test('a host deleting their account ends the call they host', async ({ browser }
 
   for (const page of [settings, host, guest]) await page.close();
 });
+
+test('the host can let someone back in after removing them, from the card it leaves or from People', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
+  const guestTile = tileOf(host, PEOPLE.cyrillic);
+  await guestTile.hover();
+  await guestTile.getByRole('button', { name: 'Remove' }).click();
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/you\s*were\s*removed/i);
+
+  // From the card: let back in, and the guest's Try again takes them back into the call.
+  const card = host.getByRole('region', { name: 'Asking to join' }).getByRole('status');
+  await expect(card).toContainText(`${PEOPLE.cyrillic} was removed`);
+  await card.getByRole('button', { name: 'Let back in' }).click();
+  await guest.getByRole('button', { name: 'Try again' }).click();
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await guest.keyboard.press('Enter');
+  await expect(tileOf(host, PEOPLE.cyrillic)).toBeVisible({ timeout: 30_000 });
+
+  // From People: removed again, the card left alone, then let back in from the list.
+  await tileOf(host, PEOPLE.cyrillic).hover();
+  await tileOf(host, PEOPLE.cyrillic).getByRole('button', { name: 'Remove' }).click();
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/you\s*were\s*removed/i);
+  await host.getByRole('button', { name: /^People/ }).first().click();
+  const away = host.getByRole('region', { name: 'Turned away' });
+  // Names are set in two lines, as on a tile.
+  await expect(away).toContainText(PEOPLE.cyrillic.split(' ')[0]!);
+  await away.getByRole('button', { name: 'Let back in' }).click();
+  await expect(away).toHaveCount(0);
+  await guest.getByRole('button', { name: 'Try again' }).click();
+  await expect(stage(guest)).toHaveAttribute('data-phase', 'lobby');
+  await guest.keyboard.press('Enter');
+  await expect(tileOf(host, PEOPLE.cyrillic).first()).toBeVisible({ timeout: 30_000 });
+
+  void code;
+  await host.close();
+  await guest.close();
+});

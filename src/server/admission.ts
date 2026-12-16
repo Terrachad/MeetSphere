@@ -66,6 +66,24 @@ export async function waitingFor(db: Database, meetingId: string): Promise<Knock
     .orderBy(asc(meetingEntry.askedAt));
 }
 
+/** Everyone turned away in this call, removed or refused, for the host to let back in. */
+export async function turnedAwayFrom(db: Database, meetingId: string): Promise<Knock[]> {
+  return db
+    .select({ id: meetingEntry.userId, name: user.name })
+    .from(meetingEntry)
+    .innerJoin(user, eq(user.id, meetingEntry.userId))
+    .where(and(eq(meetingEntry.meetingId, meetingId), eq(meetingEntry.status, 'refused')))
+    .orderBy(asc(meetingEntry.askedAt));
+}
+
+/** Changing their mind: someone turned away may come in again, as if let in, even into a locked meeting. */
+export async function letBackIn(db: Database, meetingId: string, userId: string): Promise<void> {
+  await db
+    .update(meetingEntry)
+    .set({ status: 'admitted' })
+    .where(and(eq(meetingEntry.meetingId, meetingId), eq(meetingEntry.userId, userId), eq(meetingEntry.status, 'refused')));
+}
+
 /** The host's answer to someone waiting. Only someone who is waiting can be answered. */
 export async function answer(db: Database, meetingId: string, userId: string, letIn: boolean): Promise<void> {
   await db
