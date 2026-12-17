@@ -5,6 +5,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { MIN_PASSWORD_LENGTH } from '@/lib/auth-rules';
 import { getDb } from './db';
 import { schema } from './db/schema';
+import { endBoardsLater } from './board';
 import { callsConfigured, endCall } from './calls';
 import { handOverGuest, sweepNowAndThen } from './guests';
 import { hostedCodes } from './meetings';
@@ -14,6 +15,9 @@ import { deleteObject, storageConfigured } from './storage';
 export function googleSignInEnabled(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
+
+/** The meetings of an account being deleted, between finding them and the account having gone. */
+const meetingsOfDeleted = new Map<string, string[]>();
 
 async function createAuth() {
   const db = await getDb();
@@ -37,19 +41,23 @@ async function createAuth() {
     },
     // Deleting an account takes its meetings, visits and recordings with it (the database cascades). First, any
     // call running in a meeting it hosts ends for everyone in it, and the recordings' files leave the bucket, so
-    // nothing is left running or stored without a row to find it by.
+    // nothing is left running or stored without a row to find it by. Once it has gone, xDocs hears its meetings
+    // are gone, and ends the access their calls gave anyone to its boards.
     user: {
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
-          if (callsConfigured()) {
-            const codes = await hostedCodes(db, user.id);
-            await Promise.all(codes.map((code) => endCall(code).catch(() => undefined)));
-          }
+          const codes = await hostedCodes(db, user.id);
+          meetingsOfDeleted.set(user.id, codes);
+          if (callsConfigured()) await Promise.all(codes.map((code) => endCall(code).catch(() => undefined)));
           if (storageConfigured()) {
             const keys = await objectKeysOf(db, user.id);
             await Promise.all(keys.map((key) => deleteObject(key).catch(() => undefined)));
           }
+        },
+        afterDelete: async (user) => {
+          endBoardsLater(meetingsOfDeleted.get(user.id) ?? []);
+          meetingsOfDeleted.delete(user.id);
         },
       },
     },

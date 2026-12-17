@@ -42,9 +42,9 @@ describe('forgetUnusedGuests', () => {
     const db = await freshDatabase();
     const idle = await addPerson(db, { guest: true, made: daysAgo(40), signedInAt: daysAgo(35) });
     const never = await addPerson(db, { guest: true, made: daysAgo(31) });
-    await createMeeting(db, { hostId: idle, title: 'New meeting', kind: 'instant' });
+    const code = await createMeeting(db, { hostId: idle, title: 'New meeting', kind: 'instant' });
 
-    expect(await forgetUnusedGuests(db, NOW)).toBe(2);
+    expect(await forgetUnusedGuests(db, NOW)).toEqual({ people: 2, meetings: [code] });
     expect(await exists(db, idle)).toBe(false);
     expect(await exists(db, never)).toBe(false);
     expect(await db.select().from(meeting)).toHaveLength(0);
@@ -56,7 +56,11 @@ describe('forgetUnusedGuests', () => {
     const fresh = await addPerson(db, { guest: true, made: daysAgo(2) });
     const member = await addPerson(db, { guest: false, made: daysAgo(400), signedInAt: daysAgo(300) });
 
-    expect(await forgetUnusedGuests(db, NOW)).toBe(0);
+    await createMeeting(db, { hostId: recent, title: 'New meeting', kind: 'instant' });
+    await createMeeting(db, { hostId: member, title: 'Standup', kind: 'instant' });
+
+    expect(await forgetUnusedGuests(db, NOW)).toEqual({ people: 0, meetings: [] });
+    expect(await db.select().from(meeting)).toHaveLength(2);
     for (const id of [recent, fresh, member]) expect(await exists(db, id)).toBe(true);
   });
 

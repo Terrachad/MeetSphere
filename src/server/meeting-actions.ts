@@ -13,7 +13,7 @@ import {
   type CallPass,
 } from './calls';
 import { admissionOf, admit, answer, letBackIn, setRules, startAfresh, turnAway, turnedAwayFrom, waitingFor, type Admission, type Knock } from './admission';
-import { boardEnabled, boardPass } from './board';
+import { boardEnabled, boardPass, endBoardsLater } from './board';
 import { getDb } from './db';
 import {
   cancelScheduled,
@@ -74,6 +74,7 @@ export async function cancelMeeting(code: string): Promise<{ ok: boolean }> {
   if (!viewer || viewer.isGuest) return { ok: false };
   const cancelled = await cancelScheduled(await getDb(), code, viewer.id);
   if (cancelled && callsConfigured()) await endCall(code).catch(() => undefined);
+  if (cancelled) endBoardsLater([code]);
   return { ok: cancelled };
 }
 

@@ -794,7 +794,11 @@ test('a call started from a board: sign in, a new meeting, and that board open f
   await guest.close();
 });
 
-test('cancelling a scheduled meeting ends a call already running in it', async ({ browser }) => {
+/** What the xDocs stand-in heard about a meeting being gone, as xDocs would read it. */
+const goneNotesFor = async (page: Page, code: string) =>
+  ((await (await page.request.get('http://localhost:3108/notes')).json()) as { m: string }[]).filter((note) => note.m === code);
+
+test('cancelling a scheduled meeting ends a call already running in it, and xDocs hears it is gone', async ({ browser }) => {
   const host = await (await browser.newContext()).newPage();
   await signUp(host, PEOPLE.latin);
   await host.goto('/schedule');
@@ -817,12 +821,14 @@ test('cancelling a scheduled meeting ends a call already running in it', async (
   await second.getByRole('button', { name: 'Click again to cancel it' }).click();
   await expect(second).toHaveURL(/\/$/);
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*ended/i);
+  // xDocs hears it is gone, once, and ends the access its calls gave anyone to boards there.
+  await expect.poll(() => goneNotesFor(second, code)).toEqual([{ type: 'application/json', k: 'meeting-deleted', m: code, e: expect.any(Number) }]);
 
   for (const page of [second, host, guest]) await page.close();
 });
 
-test('a host deleting their account ends the call they host', async ({ browser }) => {
-  const { host, guest } = await hostAndGuest(browser);
+test('a host deleting their account ends the call they host, and xDocs hears the meeting is gone', async ({ browser }) => {
+  const { host, guest, code } = await hostAndGuest(browser);
   await expect(tileOf(guest, PEOPLE.latin)).toBeVisible();
   const settings = await host.context().newPage();
   await settings.goto('/settings');
@@ -832,6 +838,7 @@ test('a host deleting their account ends the call they host', async ({ browser }
   await remove.getByRole('button', { name: 'Click again to delete it' }).click();
   await expect(settings).toHaveURL(/\/$/);
   await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/meeting\s*ended/i);
+  await expect.poll(() => goneNotesFor(guest, code)).toEqual([{ type: 'application/json', k: 'meeting-deleted', m: code, e: expect.any(Number) }]);
 
   for (const page of [settings, host, guest]) await page.close();
 });

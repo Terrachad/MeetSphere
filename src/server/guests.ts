@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, eq, gt, inArray, lt, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { endBoardsLater } from './board';
 import type { Database } from './db';
 import { meeting, meetingEntry, meetingVisit, session, user } from './db/schema';
 import { forgetOldCounts, LONGEST_LIMIT_MS, withinLimit } from './rate-limit';
@@ -13,27 +14,28 @@ const SWEEP_EVERY_MS = LONGEST_LIMIT_MS;
 
 /**
  * Deletes temporary accounts (guests, and people trying MeetSphere) older than the kept days that nobody is still
- * signed in to; without a sign-in, nobody can reach one again. Their meetings and visits go with them (the
- * database cascades); a guest can't keep recordings online, so no file is left behind. Says how many went.
+ * signed in to; without a sign-in, nobody can reach one again. Their meetings and visits go with them; a guest
+ * can't keep recordings online, so no file is left behind. Says how many people went, and which meetings.
  */
-export async function forgetUnusedGuests(db: Database, now = new Date()): Promise<number> {
+export async function forgetUnusedGuests(db: Database, now = new Date()): Promise<{ people: number; meetings: string[] }> {
   const cutoff = new Date(now.getTime() - GUEST_KEPT_DAYS * DAY_MS);
-  const gone = await db
-    .delete(user)
-    .where(
-      and(
-        eq(user.isAnonymous, true),
-        lt(user.createdAt, cutoff),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(session)
-            .where(and(eq(session.userId, user.id), gt(session.expiresAt, now))),
-        ),
-      ),
-    )
-    .returning({ id: user.id });
-  return gone.length;
+  const unused = and(
+    eq(user.isAnonymous, true),
+    lt(user.createdAt, cutoff),
+    notExists(
+      db
+        .select({ one: sql`1` })
+        .from(session)
+        .where(and(eq(session.userId, user.id), gt(session.expiresAt, now))),
+    ),
+  );
+  // Their meetings first, to know which went; then the people, with everything else of theirs (the database cascades).
+  const meetings = await db
+    .delete(meeting)
+    .where(inArray(meeting.hostId, db.select({ id: user.id }).from(user).where(unused)))
+    .returning({ code: meeting.code });
+  const gone = await db.delete(user).where(unused).returning({ id: user.id });
+  return { people: gone.length, meetings: meetings.map((row) => row.code) };
 }
 
 /**
@@ -88,12 +90,14 @@ export async function forgetEndedSignIns(db: Database, now = new Date()): Promis
 }
 
 /**
- * Deletes what has outlived its use: ended sign-ins, temporary accounts past the kept days, and limit counts no limit reads
- * any more. Runs as people sign in and once a day, at most once an hour across every server instance.
+ * Deletes what has outlived its use: ended sign-ins, temporary accounts past the kept days (xDocs hears their meetings
+ * are gone), and limit counts no limit reads any more. Runs as people sign in and once a day, at most once an hour
+ * across every server instance.
  */
 export async function sweepNowAndThen(db: Database, now = Date.now()): Promise<boolean> {
   if (!(await withinLimit(db, 'sweep', 1, SWEEP_EVERY_MS, now))) return false;
-  await forgetUnusedGuests(db, new Date(now));
+  const { meetings } = await forgetUnusedGuests(db, new Date(now));
+  endBoardsLater(meetings);
   await forgetEndedSignIns(db, new Date(now));
   await forgetOldCounts(db, now);
   return true;
